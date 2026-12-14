@@ -253,7 +253,8 @@ def install_homeassistant() -> None:
     mod("homeassistant.util", __path__=[])
     mod("homeassistant.util.dt", now=None, as_local=lambda d: d)
     sys.modules["homeassistant.util"].dt = sys.modules["homeassistant.util.dt"]
-    if importlib.util.find_spec("voluptuous") is None:
+    # A stub from an earlier call has no __spec__, which find_spec rejects.
+    if "voluptuous" not in sys.modules and importlib.util.find_spec("voluptuous") is None:
         mod("voluptuous", Required=lambda k, **kw: k, Optional=lambda k, **kw: k)
     mod("homeassistant.components.websocket_api",
         ActiveConnection=object,
