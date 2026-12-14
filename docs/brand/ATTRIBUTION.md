@@ -1,7 +1,8 @@
 # Brand assets — attribution and licence
 
-The artwork in this directory is **not** covered by this repository's GPL-3.0
-licence. It is the property of its owner and is included under the terms below.
+The artwork in this directory, and the icons Home Assistant uses in
+`custom_components/truma_inetx/brand/` (`icon.png`, `icon@2x.png`), is **not**
+covered by this repository's GPL-3.0 licence. It is the property of its owner and is included under the terms below.
 
 ## Truma iNet X system mark
 
@@ -10,7 +11,7 @@ licence. It is the property of its owner and is included under the terms below.
 | Owner | Truma Gerätetechnik GmbH & Co. KG |
 | Source | <https://camp.truma.com/wp-content/uploads/2025/05/truma-inet-x-system-logo-wordmark1-dark-rgb.svg> |
 | Retrieved | 2026-07-26 |
-| Original file | `truma-inet-x-system-logo-wordmark1-dark-rgb.svg` (kept here unmodified) |
+| Original file | `truma-inet-x-system-logo-wordmark1-dark-rgb.svg` (kept here unmodified, in `docs/brand/`) |
 
 `icon.svg`, `icon.png` and `icon@2x.png` are derived from that file:
 
@@ -20,6 +21,12 @@ licence. It is the property of its owner and is included under the terms below.
   [Home Assistant brands](https://github.com/home-assistant/brands) icon spec.
 
 No colours, proportions or shapes within the mark itself were altered.
+
+## Where the files live
+
+Home Assistant only accepts its own image names in an integration's `brand/`
+folder, so the PNG icons it uses are there and the sources (`icon.svg`, the
+original wordmark) and this note are here.
 
 ## Why it is here
 

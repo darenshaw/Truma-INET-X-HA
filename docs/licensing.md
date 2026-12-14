@@ -33,7 +33,7 @@ The integration ships its own artwork in `custom_components/truma_inetx/brand/`
 (`icon.png` 256×256, `icon@2x.png` 512×512) — the Truma iNet X system mark, with
 the "iNet X" wordmark removed and the mark re-centred. It is **Truma's
 trademark, not covered by this repository's GPL-3.0 licence**; see
-[`brand/ATTRIBUTION.md`](../custom_components/truma_inetx/brand/ATTRIBUTION.md)
+[`docs/brand/ATTRIBUTION.md`](brand/ATTRIBUTION.md)
 for the source, what was changed and the trademark notice. Since
 [Home Assistant 2026.3](https://developers.home-assistant.io/blog/2026/02/24/brands-proxy-api/)
 these are served straight from the integration through HA's brands proxy and
