@@ -4,7 +4,11 @@ Changes to the Alde Compact 3020 build of the Truma iNet X integration.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
-## 3.6.0 — unreleased
+## 3.6.0b1 — 2026-12-14 (beta)
+
+A beta while the timers are tested on the van. Tested so far: a hot water
+timer started, left a manual change to the electric level alone mid-run,
+switched off at its end and was deleted cleanly.
 
 ### Added
 - **Home Assistant timers** for the Alde: up to ten, each with a start and end

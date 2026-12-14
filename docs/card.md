@@ -138,6 +138,10 @@ version bump. It adds about 28 KB to every page load.
 
 ## Timers card
 
+![Truma timers card: the list, and a timer open for editing with an overlap warning](images/truma-timers-card.png)
+
+*Sample timers. Beta from 3.6.0b1.*
+
 `custom:truma-timers-card`, shown in the picker as **Truma timers**, edits the
 Home Assistant timers (up to ten). Tap a timer to edit it in place, use its
 switch to arm or disarm it, and **+ Add timer** for a new one. Delete asks

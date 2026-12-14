@@ -12,6 +12,14 @@
 > adds a power button, an optional HVAC mode row and up to two rows of
 > switch/select/button tiles. See [dashboard cards](docs/card.md).
 >
+> **New in 3.6.0b1 (beta): Home Assistant timers.** Up to ten heating and hot
+> water timers with start and end times, days, temperature, energy priority,
+> electric level and gas, edited in place on the **Truma timers** card. They
+> set things once at the start and switch off at the end, so the Alde's load
+> monitor and manual changes are never overridden. See [timers card](docs/card.md#timers-card).
+>
+> ![Truma timers card](docs/images/truma-timers-card.png)
+>
 > The Alde changes have been offered upstream. Please report problems with
 > this build [here](https://github.com/darenshaw/truma-inet-x-to-alde-3020/issues).
 
