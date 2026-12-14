@@ -4,6 +4,16 @@ Changes to the Alde Compact 3020 build of the Truma iNet X integration.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.6.0b3 — 2026-12-14 (beta)
+
+### Added
+- **Set timer** (`truma_inetx.set_timer`) and **Delete timer**
+  (`truma_inetx.delete_timer`) actions, so scripts, automations and voice can
+  set up Home Assistant timers without the card. Set timer adds a timer, or
+  changes one named in `timer` (by name or id); only the fields given change,
+  and a new timer starts from the card's defaults. An overlap is refused
+  unless `allow_overlap` is set. Both return the timer as a response.
+
 ## 3.6.0b2 — 2026-12-14 (beta)
 
 ### Added

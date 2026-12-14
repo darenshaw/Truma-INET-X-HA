@@ -253,5 +253,99 @@
         }
       }
     }
+  },
+  "services": {
+    "set_timer": {
+      "name": "Timer festlegen",
+      "description": "Legt einen Home-Assistant-Timer an oder ändert einen. Nur die angegebenen Felder ändern sich; ein neuer Timer übernimmt die Vorgaben der Timer-Karte.",
+      "fields": {
+        "timer": {
+          "name": "Zu ändernder Timer",
+          "description": "Name (oder ID) eines vorhandenen Timers. Leer lassen, um einen neuen anzulegen."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name des Timers. Pflicht bei einem neuen Timer; benennt einen geänderten um."
+        },
+        "mode": {
+          "name": "Modus",
+          "description": "Was der Timer steuert: Heizung, Warmwasser oder beides."
+        },
+        "start": {
+          "name": "Beginn",
+          "description": "Wann der Timer beginnt."
+        },
+        "end": {
+          "name": "Ende",
+          "description": "Wann er endet. Früher als der Beginn läuft über Mitternacht."
+        },
+        "days": {
+          "name": "Tage",
+          "description": "An welchen Tagen er läuft. Standard: jeden Tag."
+        },
+        "temperature": {
+          "name": "Temperatur",
+          "description": "Heiz-Solltemperatur, 5-30 °C."
+        },
+        "priority": {
+          "name": "Energiepriorität",
+          "description": "Elektro oder Gas, wie das Heizgerät sie anbietet."
+        },
+        "electric": {
+          "name": "Elektrostufe",
+          "description": "Stufe des Heizstabs, wie das Heizgerät sie anbietet (z. B. off, 1 kW, 2 kW, 3 kW)."
+        },
+        "gas": {
+          "name": "Gas",
+          "description": "Ob Gas eingeschaltet ist, solange der Timer läuft."
+        },
+        "enabled": {
+          "name": "Aktiv",
+          "description": "Ob der Timer scharf geschaltet ist."
+        },
+        "allow_overlap": {
+          "name": "Überschneidung erlauben",
+          "description": "Auch speichern, wenn er sich mit einem anderen Timer überschneidet; der spätere Beginn übernimmt."
+        },
+        "entry_id": {
+          "name": "Integrationseintrag",
+          "description": "Nur nötig bei mehr als einem Truma iNet X."
+        }
+      }
+    },
+    "delete_timer": {
+      "name": "Timer löschen",
+      "description": "Löscht einen Home-Assistant-Timer und seinen Schalter. Ein laufender Timer wird zuerst beendet.",
+      "fields": {
+        "timer": {
+          "name": "Timer",
+          "description": "Name (oder ID) des zu löschenden Timers."
+        },
+        "entry_id": {
+          "name": "Integrationseintrag",
+          "description": "Nur nötig bei mehr als einem Truma iNet X."
+        }
+      }
+    }
+  },
+  "selector": {
+    "timer_mode": {
+      "options": {
+        "heating": "Heizung",
+        "water": "Warmwasser",
+        "both": "Heizung und Warmwasser"
+      }
+    },
+    "timer_day": {
+      "options": {
+        "mon": "Montag",
+        "tue": "Dienstag",
+        "wed": "Mittwoch",
+        "thu": "Donnerstag",
+        "fri": "Freitag",
+        "sat": "Samstag",
+        "sun": "Sonntag"
+      }
+    }
   }
 }

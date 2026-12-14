@@ -22,7 +22,7 @@ from .const import (
 )
 from .coordinator import TrumaConfigEntry, TrumaCoordinator
 from .profiles import rows_for
-from .timers import TimerManager, async_register_websocket
+from .timers import TimerManager, async_register_services, async_register_websocket
 from .truma.const import DEV_PANEL
 
 PLATFORMS: list[Platform] = [
@@ -192,6 +192,7 @@ async def _async_finish_setup(
     await coordinator.timers.async_start()
     entry.async_on_unload(coordinator.timers.async_stop)
     async_register_websocket(hass)
+    async_register_services(hass)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 

@@ -167,6 +167,72 @@ class TimerManager:
         """One timer by id."""
         return next((t for t in self.timers if t["id"] == timer_id), None)
 
+    def find(self, ref: str) -> dict[str, Any] | None:
+        """One timer by id, or by name ignoring case -- what an action names."""
+        ref = str(ref).strip()
+        return self.get(ref) or next(
+            (t for t in self.timers if t["name"].casefold() == ref.casefold()), None
+        )
+
+    # -- actions (truma_inetx.set_timer / delete_timer) ---------------------
+
+    def _new_timer_defaults(self) -> dict[str, Any]:
+        """What a new timer starts from: the card's own defaults."""
+        opts = self.options()
+        return {
+            "start": "07:00",
+            "end": "08:00",
+            "days": [True] * 7,
+            "mode": logic.HEATING,
+            "temperature": 21,
+            "priority": "Gas" if "Gas" in opts["priority"] else opts["priority"][0],
+            "electric": "1 kW" if "1 kW" in opts["electric"] else opts["electric"][0],
+            "gas": True,
+            "enabled": True,
+        }
+
+    async def async_action_set(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Add a timer, or change one named by ``timer``. ``TimerError`` if not.
+
+        Only the fields given change; the rest keep their value (or, for a new
+        timer, the card's defaults). An overlap is refused unless
+        ``allow_overlap`` is set, the same rule as the card's confirm step.
+        """
+        ref = data.get("timer")
+        existing = self.find(ref) if ref else None
+        if ref and existing is None:
+            raise logic.TimerError(f"No timer called {ref!r}")
+        if existing is None:
+            name = str(data.get("name") or "").strip()
+            if name and self.find(name):
+                raise logic.TimerError(
+                    f"There is already a timer called {name!r}; name it in 'timer' to change it"
+                )
+        raw = dict(existing) if existing else self._new_timer_defaults()
+        for key in ("name", "mode", "temperature", "priority", "electric", "gas", "enabled"):
+            if key in data:
+                raw[key] = data[key]
+        for key in ("start", "end"):
+            if key in data:
+                raw[key] = str(data[key])[:5]  # a time selector sends HH:MM:SS
+        if "days" in data:
+            raw["days"] = [day in data["days"] for day in logic.DAYS]
+        result = await self.async_save_timer(raw, bool(data.get("allow_overlap", False)))
+        if result.get("conflicts"):
+            names = ", ".join(f"{c['name']} ({c['start']}-{c['end']})" for c in result["conflicts"])
+            raise logic.TimerError(f"Overlaps {names}; set allow_overlap to save it anyway")
+        if not result.get("saved"):
+            raise logic.TimerError(result.get("error") or "Not saved")
+        return result["timer"]
+
+    async def async_action_delete(self, ref: str) -> dict[str, Any]:
+        """Delete the timer ``ref`` names. ``TimerError`` if there is none."""
+        timer = self.find(ref)
+        if timer is None:
+            raise logic.TimerError(f"No timer called {ref!r}")
+        await self.async_delete_timer(timer["id"])
+        return timer
+
     async def async_save_timer(self, raw: dict[str, Any], confirm_overlap: bool) -> dict[str, Any]:
         """Add or change a timer.
 
@@ -464,6 +530,80 @@ class TimersMasterSwitch(SwitchEntity):
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Pause every timer, ending any run in progress."""
         await self._manager.async_set_all_enabled(False)
+
+
+# -- actions -------------------------------------------------------------------
+
+_SERVICES_REGISTERED = f"{DOMAIN}_timer_services_registered"
+SERVICE_SET_TIMER = "set_timer"
+SERVICE_DELETE_TIMER = "delete_timer"
+
+
+@callback
+def async_register_services(hass: HomeAssistant) -> None:
+    """``truma_inetx.set_timer`` and ``delete_timer``: the card's edits as actions.
+
+    For scripts, automations and voice -- set up a timer without the card.
+    Registered once, whatever the number of entries; ``entry_id`` picks one
+    where there are several.
+    """
+    if hass.data.get(_SERVICES_REGISTERED):
+        return
+    hass.data[_SERVICES_REGISTERED] = True
+    from homeassistant.core import ServiceCall, SupportsResponse
+    from homeassistant.exceptions import HomeAssistantError
+
+    def manager_for(call: ServiceCall) -> TimerManager:
+        manager = _manager(hass, call.data.get("entry_id"))
+        if manager is None:
+            raise HomeAssistantError("No Truma iNet X integration is loaded")
+        return manager
+
+    async def set_timer(call: ServiceCall) -> dict[str, Any]:
+        try:
+            timer = await manager_for(call).async_action_set(dict(call.data))
+        except logic.TimerError as err:
+            raise HomeAssistantError(str(err)) from err
+        return {"timer": timer}
+
+    async def delete_timer(call: ServiceCall) -> dict[str, Any]:
+        try:
+            timer = await manager_for(call).async_action_delete(call.data["timer"])
+        except logic.TimerError as err:
+            raise HomeAssistantError(str(err)) from err
+        return {"deleted": timer["name"]}
+
+    time = vol.Match(r"^\d{1,2}:\d{2}(:\d{2})?$")
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SET_TIMER,
+        set_timer,
+        schema=vol.Schema(
+            {
+                vol.Optional("entry_id"): str,
+                vol.Optional("timer"): str,
+                vol.Optional("name"): str,
+                vol.Optional("mode"): vol.In(tuple(logic.FUNCTIONS)),
+                vol.Optional("start"): time,
+                vol.Optional("end"): time,
+                vol.Optional("days"): [vol.In(logic.DAYS)],
+                vol.Optional("temperature"): vol.Coerce(float),
+                vol.Optional("priority"): str,
+                vol.Optional("electric"): str,
+                vol.Optional("gas"): bool,
+                vol.Optional("enabled"): bool,
+                vol.Optional("allow_overlap", default=False): bool,
+            }
+        ),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_DELETE_TIMER,
+        delete_timer,
+        schema=vol.Schema({vol.Optional("entry_id"): str, vol.Required("timer"): str}),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
 
 
 # -- websocket API -------------------------------------------------------------

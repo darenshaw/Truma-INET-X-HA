@@ -175,3 +175,41 @@ automation:
         target:
           entity_id: switch.alde_compact_3020_he_all_home_assistant_timers  # check yours
 ```
+
+### Timers from scripts and automations
+
+From 3.6.0b3 two actions do what the card does, without it:
+
+- **Set timer** (`truma_inetx.set_timer`) adds a timer, or changes the one
+  named in `timer`. Only the fields given change; a new timer starts from the
+  card's defaults (07:00-08:00 every day, heating at 21 °C, gas on, 1 kW).
+  An overlap is refused unless `allow_overlap: true`.
+- **Delete timer** (`truma_inetx.delete_timer`) deletes the timer named in
+  `timer`, ending it first if it is running.
+
+```yaml
+# Add a weekend warm-up
+action: truma_inetx.set_timer
+data:
+  name: Weekend warm-up
+  start: "08:00"
+  end: "10:00"
+  days: [sat, sun]
+  mode: heating
+  temperature: 21
+
+# Later, just change its temperature
+action: truma_inetx.set_timer
+data:
+  timer: Weekend warm-up
+  temperature: 22.5
+
+# And remove it
+action: truma_inetx.delete_timer
+data:
+  timer: Weekend warm-up
+```
+
+`mode` is `heating`, `water` or `both`; `days` are `mon` to `sun`;
+`priority` and `electric` take the values the heater offers (for an Alde
+Compact: `Electric` / `Gas`, and `off`, `1 kW`, `2 kW`, `3 kW`).

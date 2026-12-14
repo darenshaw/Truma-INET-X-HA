@@ -1,0 +1,81 @@
+set_timer:
+  fields:
+    timer:
+      example: "Morning warm-up"
+      selector:
+        text:
+    name:
+      example: "Morning warm-up"
+      selector:
+        text:
+    mode:
+      selector:
+        select:
+          options:
+            - heating
+            - water
+            - both
+          translation_key: timer_mode
+    start:
+      example: "07:00"
+      selector:
+        time:
+    end:
+      example: "08:00"
+      selector:
+        time:
+    days:
+      selector:
+        select:
+          multiple: true
+          options:
+            - mon
+            - tue
+            - wed
+            - thu
+            - fri
+            - sat
+            - sun
+          translation_key: timer_day
+    temperature:
+      selector:
+        number:
+          min: 5
+          max: 30
+          step: 0.5
+          unit_of_measurement: "°C"
+    priority:
+      example: "Electric"
+      selector:
+        text:
+    electric:
+      example: "2 kW"
+      selector:
+        text:
+    gas:
+      selector:
+        boolean:
+    enabled:
+      selector:
+        boolean:
+    allow_overlap:
+      default: false
+      selector:
+        boolean:
+    entry_id:
+      advanced: true
+      selector:
+        config_entry:
+          integration: truma_inetx
+delete_timer:
+  fields:
+    timer:
+      required: true
+      example: "Morning warm-up"
+      selector:
+        text:
+    entry_id:
+      advanced: true
+      selector:
+        config_entry:
+          integration: truma_inetx

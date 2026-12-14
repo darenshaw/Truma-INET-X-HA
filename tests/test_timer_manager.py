@@ -19,6 +19,10 @@ against a fake hass that records every service call. What it pins:
 10. paused survives a restart, and nothing is taken as running,
 11. the switch platform gets one master switch, once, and it and every
     timer's switch sit on the Timers (HA) device, not the panel.
+12. the set_timer / delete_timer actions: a new timer from a few fields and
+    the card's defaults, a change by name that touches only what is given,
+    overlaps refused unless allowed, and clear errors for unknown or
+    duplicate names.
 
 Run: ``python3 tests/test_timer_manager.py``
 """
@@ -347,6 +351,52 @@ def test_one_master_switch():
 
     asyncio.run(run())
 
+
+
+def test_actions_set_change_and_delete():
+    async def run():
+        STORED.clear()
+        NOW["t"] = datetime(2026, 12, 14, 5, 0)
+        m, calls = make()
+        await m.async_start()
+        TimerError = TIMERS.logic.TimerError
+
+        new = await m.async_action_set({"name": "Morning", "start": "06:30:00", "end": "07:30:00",
+                                        "days": ["mon", "fri"], "temperature": 20})
+        assert (new["start"], new["end"], new["mode"]) == ("06:30", "07:30", "heating")
+        assert new["days"] == [True, False, False, False, True, False, False]
+        assert (new["priority"], new["electric"], new["gas"], new["enabled"]) == ("Gas", "1 kW", True, True)
+
+        changed = await m.async_action_set({"timer": "morning", "temperature": 22.5})
+        assert changed["id"] == new["id"] and changed["temperature"] == 22.5
+        assert changed["start"] == "06:30" and changed["days"] == new["days"], "untouched fields keep"
+
+        for bad, words in (({"timer": "Nope", "temperature": 20}, "No timer"),
+                           ({"name": "Morning"}, "already a timer"),
+                           ({"name": "Clash", "start": "07:00", "end": "08:00", "days": ["mon"]}, "Overlaps Morning")):
+            try:
+                await m.async_action_set(bad)
+            except TimerError as err:
+                assert words in str(err), str(err)
+            else:
+                raise AssertionError(f"{bad} was accepted")
+        assert len(m.timers) == 1, "a refused action saves nothing"
+
+        await m.async_action_set({"name": "Clash", "start": "07:00", "end": "08:00", "days": ["mon"],
+                                  "allow_overlap": True})
+        assert len(m.timers) == 2
+
+        gone = await m.async_action_delete("Clash")
+        assert gone["name"] == "Clash" and [t["name"] for t in m.timers] == ["Morning"]
+        try:
+            await m.async_action_delete("Clash")
+        except TimerError:
+            pass
+        else:
+            raise AssertionError("deleting twice should say there is no such timer")
+        assert calls == [], "setting up timers sends nothing to the van"
+
+    asyncio.run(run())
 
 if __name__ == "__main__":
     stubs.run_tests(globals(), "timer manager")

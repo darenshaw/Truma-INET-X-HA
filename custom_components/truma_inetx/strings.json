@@ -253,5 +253,99 @@
         }
       }
     }
+  },
+  "services": {
+    "set_timer": {
+      "name": "Set timer",
+      "description": "Adds a Home Assistant timer, or changes one. Only the fields you give change; a new timer starts from the timer card's defaults.",
+      "fields": {
+        "timer": {
+          "name": "Timer to change",
+          "description": "Name (or id) of an existing timer to change. Leave empty to add a new one."
+        },
+        "name": {
+          "name": "Name",
+          "description": "The timer's name. Required for a new timer; renames one you are changing."
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "What the timer runs: heating, hot water or both."
+        },
+        "start": {
+          "name": "Start",
+          "description": "When the timer starts."
+        },
+        "end": {
+          "name": "End",
+          "description": "When it ends. Earlier than the start runs past midnight."
+        },
+        "days": {
+          "name": "Days",
+          "description": "The days it runs. Default: every day."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "Heating target, 5-30 °C."
+        },
+        "priority": {
+          "name": "Energy priority",
+          "description": "Electric or Gas, as the heater offers them."
+        },
+        "electric": {
+          "name": "Electric level",
+          "description": "Electric element level, as the heater offers it (e.g. off, 1 kW, 2 kW, 3 kW)."
+        },
+        "gas": {
+          "name": "Gas",
+          "description": "Whether gas is on while the timer runs."
+        },
+        "enabled": {
+          "name": "Enabled",
+          "description": "Whether the timer is armed."
+        },
+        "allow_overlap": {
+          "name": "Allow overlap",
+          "description": "Save even if it overlaps another timer; the later start takes over."
+        },
+        "entry_id": {
+          "name": "Integration entry",
+          "description": "Only needed with more than one Truma iNet X."
+        }
+      }
+    },
+    "delete_timer": {
+      "name": "Delete timer",
+      "description": "Deletes a Home Assistant timer and its switch. A timer that is running ends first.",
+      "fields": {
+        "timer": {
+          "name": "Timer",
+          "description": "Name (or id) of the timer to delete."
+        },
+        "entry_id": {
+          "name": "Integration entry",
+          "description": "Only needed with more than one Truma iNet X."
+        }
+      }
+    }
+  },
+  "selector": {
+    "timer_mode": {
+      "options": {
+        "heating": "Heating",
+        "water": "Hot water",
+        "both": "Heating and hot water"
+      }
+    },
+    "timer_day": {
+      "options": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      }
+    }
   }
 }
