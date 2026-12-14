@@ -4,6 +4,17 @@ Changes to the Alde Compact 3020 build of the Truma iNet X integration.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.6.1 — 2026-12-15
+
+### Fixed
+- Timers card: the **All timers** switch sits on the right of its label, like
+  each timer's switch. In 3.6.0 the form's label style stacked it, centred,
+  under the words.
+
+### Changed
+- The timers card screenshot shows the sliding switches and the **All
+  timers** row.
+
 ## 3.6.0 — 2026-12-14
 
 ### Added

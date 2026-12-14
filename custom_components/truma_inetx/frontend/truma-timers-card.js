@@ -365,7 +365,7 @@ class TrumaTimersCard extends HTMLElement {
         .error { color: var(--error-color, #db4437); font-size: 13px; margin: 6px 0; }
         .error.small { font-size: 12px; margin: 2px 0 0; }
         .add { width: 100%; margin-top: 8px; }
-        .master { display: flex; justify-content: space-between; align-items: center; padding: 4px 0 8px; font-weight: 500; }
+        .master { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 0 10px; font-size: 14px; font-weight: 500; color: var(--primary-text-color); cursor: pointer; }
         .paused { background: var(--secondary-background-color, #eee); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-bottom: 8px; }
       </style>
       <ha-card>
