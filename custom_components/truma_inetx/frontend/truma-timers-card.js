@@ -193,6 +193,9 @@ class TrumaTimersCard extends HTMLElement {
       this._conflicts = null;
       return this._render();
     }
+    if (action === "toggle-all") {
+      return this._run(() => this._ws("enable_all", { enabled: el.checked }));
+    }
     if (action === "toggle") {
       e.stopPropagation();
       return this._run(() => this._ws("enable", { timer_id: id, enabled: el.checked }));
@@ -316,6 +319,8 @@ class TrumaTimersCard extends HTMLElement {
     } else {
       const missing = s.options.missing.filter((r) => r !== "gas");
       body = `
+        ${s.timers.length ? `<label class="master"><span>All timers</span><input type="checkbox" class="toggle" data-action="toggle-all" ${s.all_enabled === false ? "" : "checked"} aria-label="All timers on"></label>` : ""}
+        ${s.all_enabled === false ? `<div class="paused">All timers are paused. None will start until you turn them back on.</div>` : ""}
         ${missing.length ? `<div class="error">This vehicle has no ${esc(missing.join(", "))} entity, so timers can't control it.</div>` : ""}
         ${s.timers.length ? s.timers.map((t) => this._row(t)).join("") : (this._openId === "new" ? "" : `<div class="sub empty">Add a timer to heat the van or the water on a schedule.</div>`)}
         ${this._openId === "new" ? `<div class="timer open"><div class="head"><ha-icon icon="mdi:timer-plus-outline"></ha-icon><div class="text"><div class="name">New timer</div></div></div>${this._editor()}</div>` : ""}
@@ -356,6 +361,8 @@ class TrumaTimersCard extends HTMLElement {
         .error { color: var(--error-color, #db4437); font-size: 13px; margin: 6px 0; }
         .error.small { font-size: 12px; margin: 2px 0 0; }
         .add { width: 100%; margin-top: 8px; }
+        .master { display: flex; justify-content: space-between; align-items: center; padding: 4px 0 8px; font-weight: 500; }
+        .paused { background: var(--secondary-background-color, #eee); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-bottom: 8px; }
       </style>
       <ha-card>
         <div class="title"><h2>${title}</h2>${s ? `<span class="count">${s.timers.length} of ${s.max}</span>` : ""}</div>

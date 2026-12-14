@@ -4,6 +4,18 @@ Changes to the Alde Compact 3020 build of the Truma iNet X integration.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.6.0b2 — 2026-12-14 (beta)
+
+### Added
+- **All Home Assistant timers** switch, a master on/off for every timer.
+  Off ends anything running and starts nothing; each timer keeps its own
+  on/off, so back on brings back exactly the timers that were on. Turning it
+  back on starts nothing mid-period: each timer next runs at its own start.
+  The choice survives a restart. Useful in an automation (away, storage, or
+  your own frost guard).
+- The timers card shows the same switch as **All timers**, with a note while
+  timers are paused.
+
 ## 3.6.0b1 — 2026-12-14 (beta)
 
 A beta while the timers are tested on the van. Tested so far: a hot water

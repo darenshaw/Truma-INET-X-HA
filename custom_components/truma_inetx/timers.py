@@ -56,12 +56,15 @@ class TimerManager:
         self.coordinator = coordinator
         self._store: Store = Store(hass, STORAGE_VERSION, f"{DOMAIN}.timers.{entry_id}")
         self.timers: list[dict[str, Any]] = []
+        # The master switch: paused, no timer starts and none is running.
+        self.paused = False
         self.owners: dict[str, str] = {}
         self.last_run: dict[str, dict[str, Any]] = {}
         self._unsub_tick: Callable[[], None] | None = None
         self._listeners: list[Callable[[], None]] = []
         self._add_switches: Callable[[list[SwitchEntity]], None] | None = None
         self._switch_ids: set[str] = set()
+        self._master_added = False
 
     # -- lifecycle -------------------------------------------------------
 
@@ -74,8 +77,12 @@ class TimerManager:
         """
         data = await self._store.async_load() or {}
         self.timers = [t for t in data.get("timers", []) if isinstance(t, dict)]
+        self.paused = bool(data.get("paused", False))
         now = dt_util.now()
-        self.owners = logic.owners_at(self.timers, now.weekday(), now.hour * 60 + now.minute)
+        self.owners = (
+            {} if self.paused
+            else logic.owners_at(self.timers, now.weekday(), now.hour * 60 + now.minute)
+        )
         if self.owners:
             LOGGER.info("Truma timers: running after start-up, not re-sent: %s", self.owners)
         self._unsub_tick = async_track_time_change(self.hass, self._async_tick, second=0)
@@ -88,7 +95,7 @@ class TimerManager:
             self._unsub_tick = None
 
     async def _async_save(self) -> None:
-        await self._store.async_save({"timers": self.timers})
+        await self._store.async_save({"timers": self.timers, "paused": self.paused})
         for listener in list(self._listeners):
             listener()
 
@@ -133,6 +140,9 @@ class TimerManager:
     def attach_switch_platform(self, add: Callable[[list[SwitchEntity]], None]) -> None:
         """Called by the switch platform: one on/off switch per timer."""
         self._add_switches = add
+        if not self._master_added:
+            self._master_added = True
+            add([TimersMasterSwitch(self)])
         self._add_missing_switches()
 
     @callback
@@ -143,6 +153,10 @@ class TimerManager:
         if new:
             self._switch_ids.update(t["id"] for t in new)
             self._add_switches([TimerSwitch(self, t["id"]) for t in new])
+
+    def master_unique_id(self) -> str:
+        """The unique_id of the switch that pauses every timer."""
+        return f"{self.coordinator.unique_id}_timers_all"
 
     def switch_unique_id(self, timer_id: str) -> str:
         """The unique_id of a timer's switch."""
@@ -215,6 +229,26 @@ class TimerManager:
         await self._async_save()
         return True
 
+    async def async_set_all_enabled(self, enabled: bool) -> bool:
+        """The master switch. Off ends every run now and starts nothing.
+
+        Back on, nothing is started mid-period: each timer next runs at its
+        own start time, the same "send once, at the start" rule as ever.
+        Each timer keeps its own on/off, so turning this back on brings back
+        exactly the timers that were on before.
+        """
+        if enabled == (not self.paused):
+            return False
+        if not enabled:
+            for timer_id in sorted(set(self.owners.values())):
+                timer = self.get(timer_id)
+                if timer:
+                    await self._async_end_now(timer)
+            self.owners = {}
+        self.paused = not enabled
+        await self._async_save()
+        return True
+
     async def _async_end_now(self, timer: dict[str, Any]) -> None:
         owned = sorted(f for f, owner in self.owners.items() if owner == timer["id"])
         for function in owned:
@@ -225,6 +259,8 @@ class TimerManager:
     # -- running -----------------------------------------------------------
 
     async def _async_tick(self, now: datetime) -> None:
+        if self.paused:
+            return
         now = dt_util.as_local(now)
         minute = now.hour * 60 + now.minute
         to_start, to_stop, self.owners = logic.plan_minute(
@@ -314,6 +350,7 @@ class TimerManager:
         return {
             "entry_id": self.entry_id,
             "max": logic.MAX_TIMERS,
+            "all_enabled": not self.paused,
             "options": self.options(),
             "timers": [
                 {
@@ -393,6 +430,43 @@ class TimerSwitch(SwitchEntity):
         await self._manager.async_set_enabled(self._timer_id, False)
 
 
+class TimersMasterSwitch(SwitchEntity):
+    """Every Home Assistant timer at once: off pauses them all.
+
+    Off ends anything running and stops any timer starting; each timer keeps
+    its own on/off, so on brings back exactly what was on before. Handy for
+    an automation -- away, storage, or a frost guard of your own.
+    """
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+    _attr_icon = "mdi:timer-cog-outline"
+    _attr_name = "All Home Assistant timers"
+
+    def __init__(self, manager: TimerManager) -> None:
+        """The one master switch of a config entry."""
+        self._manager = manager
+        self._attr_unique_id = manager.master_unique_id()
+        self._attr_device_info = manager.coordinator.device_info(DEV_PANEL)
+
+    @property
+    def is_on(self) -> bool:
+        """On unless paused."""
+        return not self._manager.paused
+
+    async def async_added_to_hass(self) -> None:
+        """Follow the manager."""
+        self.async_on_remove(self._manager.add_listener(self.async_write_ha_state))
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Let the timers run again, each at its next start."""
+        await self._manager.async_set_all_enabled(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Pause every timer, ending any run in progress."""
+        await self._manager.async_set_all_enabled(False)
+
+
 # -- websocket API -------------------------------------------------------------
 
 _REGISTERED = f"{DOMAIN}_timer_ws_registered"
@@ -414,7 +488,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     if hass.data.get(_REGISTERED):
         return
     hass.data[_REGISTERED] = True
-    for handler in (_ws_list, _ws_save, _ws_delete, _ws_enable):
+    for handler in (_ws_list, _ws_save, _ws_delete, _ws_enable, _ws_enable_all):
         websocket_api.async_register_command(hass, handler)
 
 
@@ -474,4 +548,21 @@ async def _ws_enable(hass: HomeAssistant, connection: websocket_api.ActiveConnec
         connection.send_error(msg["id"], "not_found", "No Truma iNet X integration is loaded")
         return
     changed = await manager.async_set_enabled(msg["timer_id"], msg["enabled"])
+    connection.send_result(msg["id"], {"changed": changed, "state": manager.as_dict()})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/timers/enable_all",
+        vol.Optional("entry_id"): str,
+        vol.Required("enabled"): bool,
+    }
+)
+@websocket_api.async_response
+async def _ws_enable_all(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    manager = _manager(hass, msg.get("entry_id"))
+    if manager is None:
+        connection.send_error(msg["id"], "not_found", "No Truma iNet X integration is loaded")
+        return
+    changed = await manager.async_set_all_enabled(msg["enabled"])
     connection.send_result(msg["id"], {"changed": changed, "state": manager.as_dict()})

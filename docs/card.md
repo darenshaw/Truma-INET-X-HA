@@ -156,3 +156,22 @@ title: Heating timers   # optional
 Timers send their settings once at the start and switch off at the end. They
 never re-send in between, so the Alde's load monitor and manual changes are
 left alone. The rules are in `timer_logic.py`.
+
+**All timers** at the top pauses every timer at once (from 3.6.0b2). Off ends
+anything running and starts nothing; each timer keeps its own switch, so back
+on brings back the ones that were on, each at its next start time. The same
+switch is on the device page as **All Home Assistant timers**, for
+automations -- for example pausing the timers while you are away:
+
+```yaml
+automation:
+  - alias: Pause van timers while away
+    triggers:
+      - trigger: state
+        entity_id: input_boolean.away   # your own away / frost guard signal
+    actions:
+      - action: >-
+          switch.turn_{{ 'off' if trigger.to_state.state == 'on' else 'on' }}
+        target:
+          entity_id: switch.alde_compact_3020_he_all_home_assistant_timers  # check yours
+```

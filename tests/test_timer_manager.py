@@ -13,6 +13,11 @@ against a fake hass that records every service call. What it pins:
 7. no more than ten timers,
 8. heating ending while another timer runs the hot water puts the water back
    on, because an Alde switches it off along with room climate.
+9. the master switch: off ends every run and starts nothing; back on starts
+   nothing mid-period, each timer next runs at its own start, and each
+   timer's own on/off is kept,
+10. paused survives a restart, and nothing is taken as running,
+11. the switch platform gets one master switch, once.
 
 Run: ``python3 tests/test_timer_manager.py``
 """
@@ -256,6 +261,83 @@ def test_heating_end_leaves_water_off_if_it_was_off():
         calls.clear()
         await tick(m, 7, 0)
         assert calls == [("climate.set_hvac_mode", "climate.alde", "off")], calls
+
+    asyncio.run(run())
+
+
+def test_master_off_ends_runs_and_starts_nothing():
+    async def run():
+        STORED.clear()
+        NOW["t"] = datetime(2026, 12, 14, 5, 0)
+        m, calls = make()
+        await m.async_start()
+        await m.async_save_timer(timer("W", "water", "06:00", "07:00"), False)
+        off = (await m.async_save_timer(timer("H", "heating", "08:00", "09:00"), False))["timer"]
+        await m.async_set_enabled(off["id"], False)
+        await tick(m, 6, 0)
+        calls.clear()
+
+        assert await m.async_set_all_enabled(False)
+        assert calls == [("switch.turn_off", "switch.hot_water", None)], calls
+        assert m.owners == {} and m.as_dict()["all_enabled"] is False
+        assert not await m.async_set_all_enabled(False), "already off is no change"
+
+        calls.clear()
+        await tick(m, 6, 0)
+        await tick(m, 7, 0)
+        assert calls == [], "a paused timer must neither start nor end"
+
+        # Back on mid-period: nothing is sent until the next start.
+        NOW["t"] = datetime(2026, 12, 14, 6, 30)
+        assert await m.async_set_all_enabled(True)
+        await tick(m, 6, 31)
+        assert calls == [] and m.owners == {}
+        await tick(m, 7, 0)
+        assert calls == [], "the run it never started is not ended"
+
+        # Next day's start runs as normal; the timer that was off stays off.
+        NOW["t"] = datetime(2026, 12, 15, 6, 0)
+        await m._async_tick(NOW["t"])
+        assert ("switch.turn_on", "switch.hot_water", None) in calls
+        assert m.get(off["id"])["enabled"] is False
+        LIVE["switch.hot_water"] = "off"  # leave the van as the other tests expect
+
+    asyncio.run(run())
+
+
+def test_paused_survives_restart():
+    async def run():
+        STORED.clear()
+        NOW["t"] = datetime(2026, 12, 14, 5, 0)
+        m, _ = make()
+        await m.async_start()
+        await m.async_save_timer(timer("H", "heating", "06:00", "08:00"), False)
+        await m.async_set_all_enabled(False)
+
+        NOW["t"] = datetime(2026, 12, 14, 7, 0)
+        again, calls = make()
+        await again.async_start()
+        assert again.paused and again.owners == {}
+        await tick(again, 8, 0)
+        assert calls == []
+
+    asyncio.run(run())
+
+
+def test_one_master_switch():
+    async def run():
+        STORED.clear()
+        m, _ = make()
+        await m.async_start()
+        added = []
+        m.attach_switch_platform(added.extend)
+        m.attach_switch_platform(added.extend)
+        masters = [e for e in added if isinstance(e, TIMERS.TimersMasterSwitch)]
+        assert len(masters) == 1
+        assert masters[0]._attr_unique_id == "P_timers_all"
+        assert masters[0].is_on is True
+        await masters[0].async_turn_off()
+        assert masters[0].is_on is False and m.paused
 
     asyncio.run(run())
 
