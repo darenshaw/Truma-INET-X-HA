@@ -10,6 +10,13 @@ A beta while the timers are tested on the van. Tested so far: a hot water
 timer started, left a manual change to the electric level alone mid-run,
 switched off at its end and was deleted cleanly.
 
+### Fixed (since 3.6.0b1)
+- A heating timer ending no longer leaves hot water off that another timer
+  (or a hand) had on: on an Alde, room climate off switches the hot water off
+  with it, so the timer puts it back.
+- CI: the test stubs, the brand folder (only the icons Home Assistant uses)
+  and the manifest keys' order.
+
 ### Added
 - **Home Assistant timers** for the Alde: up to ten, each with a start and end
   time, days of the week, heating / hot water / both, temperature, energy

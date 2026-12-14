@@ -10,7 +10,9 @@ against a fake hass that records every service call. What it pins:
 4. an unconfirmed overlap saves nothing and lists the clash; confirmed, it saves,
 5. switching a running timer off ends its run; deleting one removes its switch,
 6. after a restart inside a run nothing is sent, but the end still switches off,
-7. no more than ten timers.
+7. no more than ten timers,
+8. heating ending while another timer runs the hot water puts the water back
+   on, because an Alde switches it off along with room climate.
 
 Run: ``python3 tests/test_timer_manager.py``
 """
@@ -77,6 +79,9 @@ stubs.load("timer_logic")
 TIMERS = stubs.load("timers")
 
 
+LIVE = {"switch.hot_water": "off"}
+
+
 class States:
     def get(self, entity_id):
         attrs = {
@@ -84,13 +89,18 @@ class States:
             "select.electric": {"options": ["off", "1 kW", "2 kW", "3 kW"]},
             "climate.alde": {"min_temp": 5, "max_temp": 30},
         }.get(entity_id, {})
-        return SimpleNamespace(attributes=attrs)
+        return SimpleNamespace(attributes=attrs, state=LIVE.get(entity_id, "unknown"))
 
 
 def make():
     calls = []
 
     async def async_call(domain, service, data, blocking=False):
+        # The Alde: room climate off takes the hot water with it.
+        if domain == "climate" and data.get("hvac_mode") == "off":
+            LIVE["switch.hot_water"] = "off"
+        if data.get("entity_id") == "switch.hot_water":
+            LIVE["switch.hot_water"] = "on" if service == "turn_on" else "off"
         calls.append((f"{domain}.{service}", data.get("entity_id"),
                       data.get("option") or data.get("hvac_mode") or data.get("temperature")))
 
@@ -203,6 +213,49 @@ def test_ten_at_most():
             assert (await m.async_save_timer(timer(f"T{i}", "heating", f"{hh}:00", f"{hh}:30"), False))["saved"]
         result = await m.async_save_timer(timer("T10", "heating", "11:00", "11:30"), False)
         assert not result["saved"] and "10" in result["error"]
+
+    asyncio.run(run())
+
+
+def test_heating_end_keeps_another_timers_water_on():
+    async def run():
+        STORED.clear()
+        LIVE["switch.hot_water"] = "off"
+        TIMERS.WATER_SETTLE_SECONDS = 0
+        NOW["t"] = datetime(2026, 12, 14, 5, 0)
+        m, calls = make()
+        await m.async_start()
+        await m.async_save_timer(timer("H", "heating", "06:00", "07:00"), False)
+        await m.async_save_timer(timer("W", "water", "06:30", "07:30"), False)
+        await tick(m, 6, 0)
+        await tick(m, 6, 30)
+        calls.clear()
+        await tick(m, 7, 0)
+        assert calls == [
+            ("climate.set_hvac_mode", "climate.alde", "off"),
+            ("switch.turn_on", "switch.hot_water", None),
+        ], calls
+        assert LIVE["switch.hot_water"] == "on"
+        calls.clear()
+        await tick(m, 7, 30)
+        assert calls == [("switch.turn_off", "switch.hot_water", None)], calls
+
+    asyncio.run(run())
+
+
+def test_heating_end_leaves_water_off_if_it_was_off():
+    async def run():
+        STORED.clear()
+        LIVE["switch.hot_water"] = "off"
+        TIMERS.WATER_SETTLE_SECONDS = 0
+        NOW["t"] = datetime(2026, 12, 14, 5, 0)
+        m, calls = make()
+        await m.async_start()
+        await m.async_save_timer(timer("H", "heating", "06:00", "07:00"), False)
+        await tick(m, 6, 0)
+        calls.clear()
+        await tick(m, 7, 0)
+        assert calls == [("climate.set_hvac_mode", "climate.alde", "off")], calls
 
     asyncio.run(run())
 

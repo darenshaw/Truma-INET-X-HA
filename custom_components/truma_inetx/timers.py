@@ -12,6 +12,7 @@ does exactly what a person would, no more.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from datetime import datetime
 from typing import Any
@@ -31,6 +32,8 @@ from .const import DOMAIN, LOGGER
 from .truma.const import DEV_PANEL
 
 STORAGE_VERSION = 1
+# How long to let the panel echo room climate off before checking hot water.
+WATER_SETTLE_SECONDS = 3
 
 # What a timer drives, found by the end of each entity's unique_id so nothing
 # depends on the names Home Assistant gave them.
@@ -275,7 +278,20 @@ class TimerManager:
         ids = self.entity_ids()
         errors: list[str] = []
         if logic.HEATING in functions and ids["climate"]:
+            # On an Alde, room climate off takes the hot water off with it,
+            # about 0.3 s later (measured 2026-12-14, Compact 3020 HE). Hot
+            # water this timer is not ending -- another timer's, or switched
+            # on by hand -- is put back once the panel has done that.
+            water = self.hass.states.get(ids["water"]) if ids["water"] else None
+            keep_water = (
+                logic.WATER not in functions and water is not None and water.state == "on"
+            )
             await self._async_call(errors, "climate", "set_hvac_mode", {"entity_id": ids["climate"], "hvac_mode": "off"})
+            if keep_water:
+                await asyncio.sleep(WATER_SETTLE_SECONDS)
+                water = self.hass.states.get(ids["water"])
+                if water is not None and water.state != "on":
+                    await self._async_call(errors, "switch", "turn_on", {"entity_id": ids["water"]})
         if logic.WATER in functions and ids["water"]:
             await self._async_call(errors, "switch", "turn_off", {"entity_id": ids["water"]})
         self._record(timer, "ended", errors)
