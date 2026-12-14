@@ -22,6 +22,7 @@ from .const import (
 )
 from .coordinator import TrumaConfigEntry, TrumaCoordinator
 from .profiles import rows_for
+from .timers import TimerManager, async_register_websocket
 from .truma.const import DEV_PANEL
 
 PLATFORMS: list[Platform] = [
@@ -38,6 +39,8 @@ CARD_FILENAME = "truma-climate-dial-card.js"
 CARD_URL = f"/{DOMAIN}/{CARD_FILENAME}"
 CUSTOM_CARD_FILENAME = "truma-climate-dial-custom-card.js"
 CUSTOM_CARD_URL = f"/{DOMAIN}/{CUSTOM_CARD_FILENAME}"
+TIMERS_CARD_FILENAME = "truma-timers-card.js"
+TIMERS_CARD_URL = f"/{DOMAIN}/{TIMERS_CARD_FILENAME}"
 _CARD_REGISTERED = f"{DOMAIN}_card_registered"
 
 
@@ -77,6 +80,11 @@ async def _async_register_card(hass: HomeAssistant) -> None:
                 str(Path(__file__).parent / "frontend" / CUSTOM_CARD_FILENAME),
                 True,
             ),
+            StaticPathConfig(
+                TIMERS_CARD_URL,
+                str(Path(__file__).parent / "frontend" / TIMERS_CARD_FILENAME),
+                True,
+            ),
         ]
     )
 
@@ -84,6 +92,8 @@ async def _async_register_card(hass: HomeAssistant) -> None:
     add_extra_js_url(hass, f"{CARD_URL}?v={integration.version}")
     custom_mtime = int((Path(__file__).parent / "frontend" / CUSTOM_CARD_FILENAME).stat().st_mtime)
     add_extra_js_url(hass, f"{CUSTOM_CARD_URL}?v={integration.version}-{custom_mtime}")
+    timers_mtime = int((Path(__file__).parent / "frontend" / TIMERS_CARD_FILENAME).stat().st_mtime)
+    add_extra_js_url(hass, f"{TIMERS_CARD_URL}?v={integration.version}-{timers_mtime}")
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: TrumaConfigEntry) -> bool:
@@ -175,6 +185,13 @@ async def _async_finish_setup(
     # The "detected hardware only" option decides which entities exist, so a
     # change to it takes a reload to apply.
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
+
+    # Home Assistant timers: loaded and armed before the switch platform asks
+    # for their switches. Nothing is sent at load -- see timer_logic.py.
+    coordinator.timers = TimerManager(hass, entry.entry_id, coordinator)
+    await coordinator.timers.async_start()
+    entry.async_on_unload(coordinator.timers.async_stop)
+    async_register_websocket(hass)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 

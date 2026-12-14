@@ -1,0 +1,461 @@
+"""Home Assistant timers for the Alde: storage, the minute tick and the API.
+
+The rules themselves are in ``timer_logic.py``. This module keeps the timers
+in Home Assistant's own storage, runs them off a once-a-minute tick, drives
+the integration's own entities through their services -- the same path a tap
+on a card takes -- and gives the timers card a websocket API.
+
+Why services and not bus writes: the entities already know how to write each
+parameter to the device that owns it, and going through them means a timer
+does exactly what a person would, no more.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import datetime
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.components import websocket_api
+from homeassistant.components.switch import SwitchEntity
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+
+from . import timer_logic as logic
+from .const import DOMAIN, LOGGER
+from .truma.const import DEV_PANEL
+
+STORAGE_VERSION = 1
+
+# What a timer drives, found by the end of each entity's unique_id so nothing
+# depends on the names Home Assistant gave them.
+_ROLES = {
+    "climate": ("climate", "_room_climate"),
+    "water": ("switch", "_WaterHeating.Active_switch"),
+    "priority": ("select", "_EnergySrc.EnergySourcePrio_select"),
+    "electric": ("select", "_EnergySrc.ElectricLevel_select"),
+    "gas": ("switch", "_EnergySrc.GasLevel_switch"),
+}
+
+
+class TimerManager:
+    """The timers of one config entry."""
+
+    def __init__(self, hass: HomeAssistant, entry_id: str, coordinator: Any) -> None:
+        """Set up empty; ``async_start`` loads and arms."""
+        self.hass = hass
+        self.entry_id = entry_id
+        self.coordinator = coordinator
+        self._store: Store = Store(hass, STORAGE_VERSION, f"{DOMAIN}.timers.{entry_id}")
+        self.timers: list[dict[str, Any]] = []
+        self.owners: dict[str, str] = {}
+        self.last_run: dict[str, dict[str, Any]] = {}
+        self._unsub_tick: Callable[[], None] | None = None
+        self._listeners: list[Callable[[], None]] = []
+        self._add_switches: Callable[[list[SwitchEntity]], None] | None = None
+        self._switch_ids: set[str] = set()
+
+    # -- lifecycle -------------------------------------------------------
+
+    async def async_start(self) -> None:
+        """Load the timers and start the tick, without sending anything.
+
+        Timers already inside their period are taken as running so that their
+        end still switches off, but nothing is re-sent: the load monitor or a
+        hand may have changed things since, and those changes stand.
+        """
+        data = await self._store.async_load() or {}
+        self.timers = [t for t in data.get("timers", []) if isinstance(t, dict)]
+        now = dt_util.now()
+        self.owners = logic.owners_at(self.timers, now.weekday(), now.hour * 60 + now.minute)
+        if self.owners:
+            LOGGER.info("Truma timers: running after start-up, not re-sent: %s", self.owners)
+        self._unsub_tick = async_track_time_change(self.hass, self._async_tick, second=0)
+
+    @callback
+    def async_stop(self) -> None:
+        """Stop the tick."""
+        if self._unsub_tick:
+            self._unsub_tick()
+            self._unsub_tick = None
+
+    async def _async_save(self) -> None:
+        await self._store.async_save({"timers": self.timers})
+        for listener in list(self._listeners):
+            listener()
+
+    @callback
+    def add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
+        """Be told when anything changes."""
+        self._listeners.append(listener)
+        return lambda: self._listeners.remove(listener)
+
+    # -- entities ----------------------------------------------------------
+
+    def entity_ids(self) -> dict[str, str | None]:
+        """The entity behind each role, or None where the vehicle has none."""
+        registry = er.async_get(self.hass)
+        found: dict[str, str | None] = dict.fromkeys(_ROLES)
+        for item in er.async_entries_for_config_entry(registry, self.entry_id):
+            for role, (domain, suffix) in _ROLES.items():
+                if found[role] is None and item.domain == domain and item.unique_id.endswith(suffix):
+                    found[role] = item.entity_id
+        return found
+
+    def options(self) -> dict[str, Any]:
+        """The choices the card offers, read off the live entities."""
+        ids = self.entity_ids()
+
+        def opts(role: str, fallback: tuple[str, ...]) -> list[str]:
+            state = self.hass.states.get(ids[role]) if ids[role] else None
+            values = state.attributes.get("options") if state else None
+            return list(values) if values else list(fallback)
+
+        climate = self.hass.states.get(ids["climate"]) if ids["climate"] else None
+        return {
+            "priority": opts("priority", logic.PRIORITIES),
+            "electric": opts("electric", logic.ELECTRIC_LEVELS),
+            "temp_min": float(climate.attributes.get("min_temp", logic.TEMP_MIN)) if climate else logic.TEMP_MIN,
+            "temp_max": float(climate.attributes.get("max_temp", logic.TEMP_MAX)) if climate else logic.TEMP_MAX,
+            "has_gas": ids["gas"] is not None,
+            "missing": [role for role, entity_id in ids.items() if entity_id is None],
+        }
+
+    @callback
+    def attach_switch_platform(self, add: Callable[[list[SwitchEntity]], None]) -> None:
+        """Called by the switch platform: one on/off switch per timer."""
+        self._add_switches = add
+        self._add_missing_switches()
+
+    @callback
+    def _add_missing_switches(self) -> None:
+        if self._add_switches is None:
+            return
+        new = [t for t in self.timers if t["id"] not in self._switch_ids]
+        if new:
+            self._switch_ids.update(t["id"] for t in new)
+            self._add_switches([TimerSwitch(self, t["id"]) for t in new])
+
+    def switch_unique_id(self, timer_id: str) -> str:
+        """The unique_id of a timer's switch."""
+        return f"{self.coordinator.unique_id}_timer_{timer_id}"
+
+    # -- editing -----------------------------------------------------------
+
+    def get(self, timer_id: str) -> dict[str, Any] | None:
+        """One timer by id."""
+        return next((t for t in self.timers if t["id"] == timer_id), None)
+
+    async def async_save_timer(self, raw: dict[str, Any], confirm_overlap: bool) -> dict[str, Any]:
+        """Add or change a timer.
+
+        Unconfirmed, an overlap comes back as a list for the card to show in
+        red and nothing is saved; confirmed, it is saved and the later start
+        takes the shared function over.
+        """
+        opts = self.options()
+        try:
+            timer = logic.normalise(
+                raw,
+                priorities=opts["priority"],
+                electric_levels=opts["electric"],
+                temp_min=opts["temp_min"],
+                temp_max=opts["temp_max"],
+            )
+        except logic.TimerError as err:
+            return {"saved": False, "error": str(err)}
+        existing = self.get(timer["id"])
+        if existing is None and len(self.timers) >= logic.MAX_TIMERS:
+            return {"saved": False, "error": f"You can have up to {logic.MAX_TIMERS} timers"}
+        if existing is not None:
+            timer["enabled"] = raw.get("enabled", existing["enabled"])
+        clashes = logic.conflicts(timer, self.timers)
+        if clashes and not confirm_overlap:
+            return {"saved": False, "conflicts": clashes}
+        if existing is None:
+            self.timers.append(timer)
+        else:
+            self.timers[self.timers.index(existing)] = timer
+        await self._async_save()
+        self._add_missing_switches()
+        return {"saved": True, "timer": timer}
+
+    async def async_delete_timer(self, timer_id: str) -> bool:
+        """Delete a timer, its switch with it. A running one ends first."""
+        timer = self.get(timer_id)
+        if timer is None:
+            return False
+        await self._async_end_now(timer)
+        self.timers.remove(timer)
+        self.last_run.pop(timer_id, None)
+        registry = er.async_get(self.hass)
+        entity_id = registry.async_get_entity_id("switch", DOMAIN, self.switch_unique_id(timer_id))
+        if entity_id:
+            registry.async_remove(entity_id)
+        self._switch_ids.discard(timer_id)
+        await self._async_save()
+        return True
+
+    async def async_set_enabled(self, timer_id: str, enabled: bool) -> bool:
+        """Turn a timer on or off. Off during its run ends the run now."""
+        timer = self.get(timer_id)
+        if timer is None:
+            return False
+        if not enabled:
+            await self._async_end_now(timer)
+        timer["enabled"] = enabled
+        await self._async_save()
+        return True
+
+    async def _async_end_now(self, timer: dict[str, Any]) -> None:
+        owned = sorted(f for f, owner in self.owners.items() if owner == timer["id"])
+        for function in owned:
+            del self.owners[function]
+        if owned:
+            await self._async_switch_off(timer, owned)
+
+    # -- running -----------------------------------------------------------
+
+    async def _async_tick(self, now: datetime) -> None:
+        now = dt_util.as_local(now)
+        minute = now.hour * 60 + now.minute
+        to_start, to_stop, self.owners = logic.plan_minute(
+            self.timers, self.owners, now.weekday(), minute
+        )
+        for timer_id, functions in to_stop.items():
+            timer = self.get(timer_id)
+            if timer:
+                await self._async_switch_off(timer, functions)
+        for timer_id in to_start:
+            timer = self.get(timer_id)
+            if timer:
+                await self._async_switch_on(timer)
+        if to_start or to_stop:
+            for listener in list(self._listeners):
+                listener()
+
+    async def _async_call(self, errors: list[str], domain: str, service: str, data: dict[str, Any]) -> None:
+        try:
+            await self.hass.services.async_call(domain, service, data, blocking=True)
+        except Exception as err:  # noqa: BLE001 -- recorded and shown, never fatal to the tick
+            LOGGER.warning("Truma timer: %s.%s %s failed: %s", domain, service, data, err)
+            errors.append(f"{domain}.{service}: {err}")
+
+    async def _async_switch_on(self, timer: dict[str, Any]) -> None:
+        """Send the timer's settings, once."""
+        ids = self.entity_ids()
+        errors: list[str] = []
+        functions = logic.FUNCTIONS[timer["mode"]]
+        if ids["priority"]:
+            await self._async_call(errors, "select", "select_option", {"entity_id": ids["priority"], "option": timer["priority"]})
+        if ids["gas"]:
+            await self._async_call(errors, "switch", "turn_on" if timer["gas"] else "turn_off", {"entity_id": ids["gas"]})
+        if ids["electric"]:
+            await self._async_call(errors, "select", "select_option", {"entity_id": ids["electric"], "option": timer["electric"]})
+        if logic.HEATING in functions:
+            if ids["climate"]:
+                await self._async_call(errors, "climate", "set_hvac_mode", {"entity_id": ids["climate"], "hvac_mode": "heat"})
+                await self._async_call(errors, "climate", "set_temperature", {"entity_id": ids["climate"], "temperature": timer["temperature"]})
+            else:
+                errors.append("No heating entity found")
+        if logic.WATER in functions:
+            if ids["water"]:
+                await self._async_call(errors, "switch", "turn_on", {"entity_id": ids["water"]})
+            else:
+                errors.append("No hot water entity found")
+        self._record(timer, "started", errors)
+
+    async def _async_switch_off(self, timer: dict[str, Any], functions: list[str]) -> None:
+        """Switch off what the timer still owns, and nothing else."""
+        ids = self.entity_ids()
+        errors: list[str] = []
+        if logic.HEATING in functions and ids["climate"]:
+            await self._async_call(errors, "climate", "set_hvac_mode", {"entity_id": ids["climate"], "hvac_mode": "off"})
+        if logic.WATER in functions and ids["water"]:
+            await self._async_call(errors, "switch", "turn_off", {"entity_id": ids["water"]})
+        self._record(timer, "ended", errors)
+
+    def _record(self, timer: dict[str, Any], what: str, errors: list[str]) -> None:
+        self.last_run[timer["id"]] = {
+            "what": what,
+            "at": dt_util.now().isoformat(timespec="minutes"),
+            "errors": errors,
+        }
+        LOGGER.info("Truma timer %r %s%s", timer["name"], what, f" with errors: {errors}" if errors else "")
+
+    # -- for the card ------------------------------------------------------
+
+    def as_dict(self) -> dict[str, Any]:
+        """Everything the card shows."""
+        running = {}
+        for function, timer_id in self.owners.items():
+            running.setdefault(timer_id, []).append(function)
+        return {
+            "entry_id": self.entry_id,
+            "max": logic.MAX_TIMERS,
+            "options": self.options(),
+            "timers": [
+                {
+                    **t,
+                    "running": sorted(running.get(t["id"], [])),
+                    "last_run": self.last_run.get(t["id"]),
+                }
+                for t in self.timers
+            ],
+        }
+
+
+class TimerSwitch(SwitchEntity):
+    """A timer's on/off, so automations and the device page can see it."""
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+    _attr_icon = "mdi:timer-outline"
+
+    def __init__(self, manager: TimerManager, timer_id: str) -> None:
+        """One switch for one timer."""
+        self._manager = manager
+        self._timer_id = timer_id
+        self._attr_unique_id = manager.switch_unique_id(timer_id)
+        self._attr_device_info = manager.coordinator.device_info(DEV_PANEL)
+
+    @property
+    def _timer(self) -> dict[str, Any] | None:
+        return self._manager.get(self._timer_id)
+
+    @property
+    def name(self) -> str:
+        """The timer's own name."""
+        timer = self._timer
+        return f"Timer {timer['name']}" if timer else "Timer"
+
+    @property
+    def available(self) -> bool:
+        """Gone once the timer is deleted."""
+        return self._timer is not None
+
+    @property
+    def is_on(self) -> bool | None:
+        """Whether the timer is armed."""
+        timer = self._timer
+        return timer["enabled"] if timer else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """What the timer does."""
+        timer = self._timer
+        if not timer:
+            return {}
+        days = [d for d, on in zip(logic.DAYS, timer["days"], strict=True) if on]
+        return {
+            "start": timer["start"],
+            "end": timer["end"],
+            "days": days,
+            "mode": timer["mode"],
+            "temperature": timer["temperature"],
+            "priority": timer["priority"],
+            "electric": timer["electric"],
+            "gas": timer["gas"],
+            "running": sorted(f for f, owner in self._manager.owners.items() if owner == self._timer_id),
+        }
+
+    async def async_added_to_hass(self) -> None:
+        """Follow the manager."""
+        self.async_on_remove(self._manager.add_listener(self.async_write_ha_state))
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Arm the timer."""
+        await self._manager.async_set_enabled(self._timer_id, True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Disarm the timer, ending a run in progress."""
+        await self._manager.async_set_enabled(self._timer_id, False)
+
+
+# -- websocket API -------------------------------------------------------------
+
+_REGISTERED = f"{DOMAIN}_timer_ws_registered"
+
+
+def _manager(hass: HomeAssistant, entry_id: str | None) -> TimerManager | None:
+    entries = [
+        e for e in hass.config_entries.async_entries(DOMAIN)
+        if getattr(e, "runtime_data", None) is not None and hasattr(e.runtime_data, "timers")
+    ]
+    if entry_id:
+        entries = [e for e in entries if e.entry_id == entry_id]
+    return entries[0].runtime_data.timers if entries else None
+
+
+@callback
+def async_register_websocket(hass: HomeAssistant) -> None:
+    """Register the card's API once, whatever the number of entries."""
+    if hass.data.get(_REGISTERED):
+        return
+    hass.data[_REGISTERED] = True
+    for handler in (_ws_list, _ws_save, _ws_delete, _ws_enable):
+        websocket_api.async_register_command(hass, handler)
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/timers/list", vol.Optional("entry_id"): str})
+@websocket_api.async_response
+async def _ws_list(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    manager = _manager(hass, msg.get("entry_id"))
+    if manager is None:
+        connection.send_error(msg["id"], "not_found", "No Truma iNet X integration is loaded")
+        return
+    connection.send_result(msg["id"], manager.as_dict())
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/timers/save",
+        vol.Optional("entry_id"): str,
+        vol.Required("timer"): dict,
+        vol.Optional("confirm_overlap", default=False): bool,
+    }
+)
+@websocket_api.async_response
+async def _ws_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    manager = _manager(hass, msg.get("entry_id"))
+    if manager is None:
+        connection.send_error(msg["id"], "not_found", "No Truma iNet X integration is loaded")
+        return
+    result = await manager.async_save_timer(msg["timer"], msg["confirm_overlap"])
+    connection.send_result(msg["id"], {**result, "state": manager.as_dict()})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/timers/delete", vol.Optional("entry_id"): str, vol.Required("timer_id"): str}
+)
+@websocket_api.async_response
+async def _ws_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    manager = _manager(hass, msg.get("entry_id"))
+    if manager is None:
+        connection.send_error(msg["id"], "not_found", "No Truma iNet X integration is loaded")
+        return
+    deleted = await manager.async_delete_timer(msg["timer_id"])
+    connection.send_result(msg["id"], {"deleted": deleted, "state": manager.as_dict()})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/timers/enable",
+        vol.Optional("entry_id"): str,
+        vol.Required("timer_id"): str,
+        vol.Required("enabled"): bool,
+    }
+)
+@websocket_api.async_response
+async def _ws_enable(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    manager = _manager(hass, msg.get("entry_id"))
+    if manager is None:
+        connection.send_error(msg["id"], "not_found", "No Truma iNet X integration is loaded")
+        return
+    changed = await manager.async_set_enabled(msg["timer_id"], msg["enabled"])
+    connection.send_result(msg["id"], {"changed": changed, "state": manager.as_dict()})

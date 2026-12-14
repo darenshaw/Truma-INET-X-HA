@@ -187,6 +187,8 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         # it has registered it (see __init__.py). None until then, and on any
         # Home Assistant too old to want it.
         self.hub_device_id: str | None = None
+        # Home Assistant timers (timers.py), set once setup reaches them.
+        self.timers = None
         self._bus = Bus()
         self._client: TrumaBleClient | None = None
         self._session_task: asyncio.Task[None] | None = None

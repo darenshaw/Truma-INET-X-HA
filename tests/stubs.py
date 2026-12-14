@@ -248,6 +248,18 @@ def install_homeassistant() -> None:
     mod("homeassistant.helpers.entity_platform",
         AddConfigEntryEntitiesCallback=object)
     mod("homeassistant.helpers.storage", Store=object)
+    # For timers.py: imported by the package __init__, never run here.
+    mod("homeassistant.helpers.event", async_track_time_change=lambda *a, **kw: (lambda: None))
+    mod("homeassistant.util", __path__=[])
+    mod("homeassistant.util.dt", now=None, as_local=lambda d: d)
+    sys.modules["homeassistant.util"].dt = sys.modules["homeassistant.util.dt"]
+    if importlib.util.find_spec("voluptuous") is None:
+        mod("voluptuous", Required=lambda k, **kw: k, Optional=lambda k, **kw: k)
+    mod("homeassistant.components.websocket_api",
+        ActiveConnection=object,
+        websocket_command=lambda schema: (lambda f: f),
+        async_response=lambda f: f,
+        async_register_command=lambda *a: None)
     mod("homeassistant.helpers.update_coordinator",
         CoordinatorEntity=CoordinatorEntity, DataUpdateCoordinator=_Coordinator)
 

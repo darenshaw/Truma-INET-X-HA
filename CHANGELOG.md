@@ -4,6 +4,26 @@ Changes to the Alde Compact 3020 build of the Truma iNet X integration.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.6.0 — unreleased
+
+### Added
+- **Home Assistant timers** for the Alde: up to ten, each with a start and end
+  time, days of the week, heating / hot water / both, temperature, energy
+  priority (Electric or Gas), electric level and gas on/off. They live in Home
+  Assistant because the panel's own timers are read-only over BLE.
+- A timer sends its settings **once at the start** and switches off **at the
+  end** only what it still owns. It never re-sends in between, so the Alde's
+  load monitor and changes made by hand are left alone.
+- Overlaps over the same function (heating/heating, water/water, or "both"
+  against either) are flagged; the later start takes priority once confirmed.
+  Heating against water is no overlap.
+- After a restart nothing is re-sent; timers already running still switch off
+  at their end.
+- One **switch per timer** on the panel device (`Timer <name>`), for
+  automations and the device page.
+- New **Truma timers card** (`custom:truma-timers-card`): edit in place, arm /
+  disarm, add, delete with a confirmation, overlap warning in red.
+
 ## 3.5.0 — 2026-12-11
 
 ### Added

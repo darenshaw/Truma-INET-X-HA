@@ -40,6 +40,10 @@ async def async_setup_entry(
             coordinator, addr, topic, param, row
         ),
     )
+    # One on/off switch per Home Assistant timer (timers.py).
+    timers = getattr(coordinator, "timers", None)
+    if timers is not None:
+        timers.attach_switch_platform(async_add_entities)
 
 
 class TrumaSwitch(TrumaParamEntity, SwitchEntity):

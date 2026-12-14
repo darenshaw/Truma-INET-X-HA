@@ -135,3 +135,20 @@ It is served and registered the same way as the base card
 Its URL carries the integration version and the file's modification time, so an
 edit to the card reaches the browser past the service-worker cache without a
 version bump. It adds about 28 KB to every page load.
+
+## Timers card
+
+`custom:truma-timers-card`, shown in the picker as **Truma timers**, edits the
+Home Assistant timers (up to ten). Tap a timer to edit it in place, use its
+switch to arm or disarm it, and **+ Add timer** for a new one. Delete asks
+first. Saving a timer that overlaps another over the same function shows the
+clash in red; confirming saves it, and the later start takes priority.
+
+```yaml
+type: custom:truma-timers-card
+title: Heating timers   # optional
+```
+
+Timers send their settings once at the start and switch off at the end. They
+never re-send in between, so the Alde's load monitor and manual changes are
+left alone. The rules are in `timer_logic.py`.

@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Offline checks for ``timers.py``: what a timer actually sends, and when.
+
+Home Assistant is stubbed (see stubs.py) and the real ``timers.py`` runs
+against a fake hass that records every service call. What it pins:
+
+1. the start sends priority, gas, electric, then heating and water -- once,
+2. a minute later nothing is sent again (the load monitor is left alone),
+3. the end switches off only heating and water, never the energy settings,
+4. an unconfirmed overlap saves nothing and lists the clash; confirmed, it saves,
+5. switching a running timer off ends its run; deleting one removes its switch,
+6. after a restart inside a run nothing is sent, but the end still switches off,
+7. no more than ten timers.
+
+Run: ``python3 tests/test_timer_manager.py``
+"""
+
+from __future__ import annotations
+
+import asyncio
+import sys
+from datetime import datetime
+from pathlib import Path
+from types import SimpleNamespace
+
+sys.path.insert(0, str(Path(__file__).parent))
+import stubs  # noqa: E402
+
+stubs.install_homeassistant()
+
+NOW = {"t": datetime(2026, 12, 14, 6, 0)}  # a Monday
+STORED: dict = {}
+
+
+class Store:
+    def __init__(self, hass, version, key):
+        self.key = key
+
+    async def async_load(self):
+        return STORED.get(self.key)
+
+    async def async_save(self, data):
+        STORED[self.key] = data
+
+
+class Registry:
+    def __init__(self, items):
+        self.items = items
+        self.removed = []
+
+    def async_get_entity_id(self, domain, platform, unique_id):
+        return next((i.entity_id for i in self.items if i.unique_id == unique_id), None)
+
+    def async_remove(self, entity_id):
+        self.removed.append(entity_id)
+
+
+ENTITIES = [
+    SimpleNamespace(domain="climate", entity_id="climate.alde", unique_id="P_0404_room_climate"),
+    SimpleNamespace(domain="switch", entity_id="switch.hot_water", unique_id="P_0404_WaterHeating.Active_switch"),
+    SimpleNamespace(domain="select", entity_id="select.prio", unique_id="P_0404_EnergySrc.EnergySourcePrio_select"),
+    SimpleNamespace(domain="select", entity_id="select.electric", unique_id="P_0404_EnergySrc.ElectricLevel_select"),
+    SimpleNamespace(domain="switch", entity_id="switch.gas", unique_id="P_0404_EnergySrc.GasLevel_switch"),
+]
+REGISTRY = Registry(ENTITIES)
+
+stubs.mod("homeassistant.helpers.storage", Store=Store)
+stubs.mod("homeassistant.helpers.entity_registry",
+          async_get=lambda hass: REGISTRY,
+          async_entries_for_config_entry=lambda reg, entry_id: reg.items)
+stubs.mod("homeassistant.util.dt", now=lambda: NOW["t"], as_local=lambda d: d)
+sys.modules["homeassistant.util"].dt = sys.modules["homeassistant.util.dt"]
+stubs.mod("truma_pkg.truma.const", DEV_PANEL=0x0101)
+stubs.mod("truma_pkg.const", DOMAIN="truma_inetx",
+          LOGGER=SimpleNamespace(info=lambda *a: None, warning=lambda *a: None))
+stubs.load("timer_logic")
+TIMERS = stubs.load("timers")
+
+
+class States:
+    def get(self, entity_id):
+        attrs = {
+            "select.prio": {"options": ["Electric", "Gas"]},
+            "select.electric": {"options": ["off", "1 kW", "2 kW", "3 kW"]},
+            "climate.alde": {"min_temp": 5, "max_temp": 30},
+        }.get(entity_id, {})
+        return SimpleNamespace(attributes=attrs)
+
+
+def make():
+    calls = []
+
+    async def async_call(domain, service, data, blocking=False):
+        calls.append((f"{domain}.{service}", data.get("entity_id"),
+                      data.get("option") or data.get("hvac_mode") or data.get("temperature")))
+
+    hass = SimpleNamespace(services=SimpleNamespace(async_call=async_call), states=States(), data={})
+    coordinator = SimpleNamespace(unique_id="P", device_info=lambda addr: {})
+    return TIMERS.TimerManager(hass, "entry1", coordinator), calls
+
+
+def timer(name, mode, start, end, **kw):
+    return {"name": name, "mode": mode, "start": start, "end": end, "days": [True] * 7,
+            "temperature": kw.get("temperature", 21), "priority": kw.get("priority", "Gas"),
+            "electric": kw.get("electric", "2 kW"), "gas": kw.get("gas", True)}
+
+
+async def tick(manager, hh, mm):
+    NOW["t"] = datetime(2026, 12, 14, hh, mm)
+    await manager._async_tick(NOW["t"])
+
+
+def test_start_once_end_off():
+    async def run():
+        STORED.clear()
+        NOW["t"] = datetime(2026, 12, 14, 5, 0)
+        m, calls = make()
+        await m.async_start()
+        assert (await m.async_save_timer(timer("Morning", "both", "06:30", "08:00"), False))["saved"]
+        await tick(m, 6, 30)
+        assert calls == [
+            ("select.select_option", "select.prio", "Gas"),
+            ("switch.turn_on", "switch.gas", None),
+            ("select.select_option", "select.electric", "2 kW"),
+            ("climate.set_hvac_mode", "climate.alde", "heat"),
+            ("climate.set_temperature", "climate.alde", 21.0),
+            ("switch.turn_on", "switch.hot_water", None),
+        ], calls
+        calls.clear()
+        await tick(m, 6, 31)
+        await tick(m, 7, 45)
+        assert calls == [], "settings re-sent mid-run would fight the load monitor"
+        await tick(m, 8, 0)
+        assert calls == [
+            ("climate.set_hvac_mode", "climate.alde", "off"),
+            ("switch.turn_off", "switch.hot_water", None),
+        ], calls
+
+    asyncio.run(run())
+
+
+def test_overlap_needs_confirming():
+    async def run():
+        STORED.clear()
+        m, _ = make()
+        await m.async_start()
+        await m.async_save_timer(timer("A", "heating", "06:00", "08:00"), False)
+        result = await m.async_save_timer(timer("B", "heating", "07:00", "09:00"), False)
+        assert not result["saved"] and [c["name"] for c in result["conflicts"]] == ["A"]
+        assert len(m.timers) == 1
+        assert (await m.async_save_timer(timer("B", "heating", "07:00", "09:00"), True))["saved"]
+        result = await m.async_save_timer(timer("C", "water", "07:00", "09:00"), False)
+        assert result["saved"], "water against heating is no overlap"
+
+    asyncio.run(run())
+
+
+def test_switch_off_mid_run_and_delete():
+    async def run():
+        STORED.clear()
+        NOW["t"] = datetime(2026, 12, 14, 5, 0)
+        m, calls = make()
+        await m.async_start()
+        saved = await m.async_save_timer(timer("W", "water", "06:00", "07:00"), False)
+        tid = saved["timer"]["id"]
+        await tick(m, 6, 0)
+        calls.clear()
+        await m.async_set_enabled(tid, False)
+        assert calls == [("switch.turn_off", "switch.hot_water", None)]
+        REGISTRY.items.append(SimpleNamespace(domain="switch", entity_id="switch.timer_w",
+                                              unique_id=m.switch_unique_id(tid)))
+        assert await m.async_delete_timer(tid)
+        assert REGISTRY.removed == ["switch.timer_w"] and m.timers == []
+        REGISTRY.items.pop()
+
+    asyncio.run(run())
+
+
+def test_restart_mid_run_sends_nothing_but_still_ends():
+    async def run():
+        STORED.clear()
+        NOW["t"] = datetime(2026, 12, 14, 5, 0)
+        m, _ = make()
+        await m.async_start()
+        await m.async_save_timer(timer("H", "heating", "06:00", "08:00"), False)
+        NOW["t"] = datetime(2026, 12, 14, 7, 0)
+        again, calls = make()
+        await again.async_start()
+        assert calls == [] and list(again.owners) == ["heating"]
+        await tick(again, 8, 0)
+        assert calls == [("climate.set_hvac_mode", "climate.alde", "off")]
+
+    asyncio.run(run())
+
+
+def test_ten_at_most():
+    async def run():
+        STORED.clear()
+        m, _ = make()
+        await m.async_start()
+        for i in range(10):
+            hh = f"{i:02d}"
+            assert (await m.async_save_timer(timer(f"T{i}", "heating", f"{hh}:00", f"{hh}:30"), False))["saved"]
+        result = await m.async_save_timer(timer("T10", "heating", "11:00", "11:30"), False)
+        assert not result["saved"] and "10" in result["error"]
+
+    asyncio.run(run())
+
+
+if __name__ == "__main__":
+    stubs.run_tests(globals(), "timer manager")
