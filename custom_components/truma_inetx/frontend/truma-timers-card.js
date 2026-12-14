@@ -303,7 +303,7 @@ class TrumaTimersCard extends HTMLElement {
             <div class="sub">${esc(summary(t))}</div>
             ${failed}
           </div>
-          <input type="checkbox" class="toggle" data-action="toggle" data-id="${esc(t.id)}" ${t.enabled ? "checked" : ""} aria-label="Timer on">
+          <input type="checkbox" role="switch" class="toggle" data-action="toggle" data-id="${esc(t.id)}" ${t.enabled ? "checked" : ""} aria-label="Timer on">
         </div>
         ${open ? this._editor() : ""}
       </div>`;
@@ -319,7 +319,7 @@ class TrumaTimersCard extends HTMLElement {
     } else {
       const missing = s.options.missing.filter((r) => r !== "gas");
       body = `
-        ${s.timers.length ? `<label class="master"><span>All timers</span><input type="checkbox" class="toggle" data-action="toggle-all" ${s.all_enabled === false ? "" : "checked"} aria-label="All timers on"></label>` : ""}
+        ${s.timers.length ? `<label class="master"><span>All timers</span><input type="checkbox" role="switch" class="toggle" data-action="toggle-all" ${s.all_enabled === false ? "" : "checked"} aria-label="All timers on"></label>` : ""}
         ${s.all_enabled === false ? `<div class="paused">All timers are paused. None will start until you turn them back on.</div>` : ""}
         ${missing.length ? `<div class="error">This vehicle has no ${esc(missing.join(", "))} entity, so timers can't control it.</div>` : ""}
         ${s.timers.length ? s.timers.map((t) => this._row(t)).join("") : (this._openId === "new" ? "" : `<div class="sub empty">Add a timer to heat the van or the water on a schedule.</div>`)}
@@ -342,7 +342,11 @@ class TrumaTimersCard extends HTMLElement {
         .text { flex: 1; min-width: 0; }
         .name { font-weight: 500; }
         .badge { font-size: 11px; padding: 2px 6px; border-radius: 8px; background: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); margin-left: 6px; }
-        .toggle { width: 20px; height: 20px; accent-color: var(--primary-color, #03a9f4); }
+        .toggle { appearance: none; -webkit-appearance: none; flex: none; position: relative; margin: 0 4px; width: 44px; height: 24px; border-radius: 12px; cursor: pointer; background: var(--switch-unchecked-track-color, var(--disabled-color, #9e9e9e)); transition: background 0.2s; }
+        .toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--switch-unchecked-button-color, #fafafa); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); transition: transform 0.2s, background 0.2s; }
+        .toggle:checked { background: var(--switch-checked-track-color, var(--primary-color, #03a9f4)); }
+        .toggle:checked::after { transform: translateX(20px); background: var(--switch-checked-button-color, #fff); }
+        .toggle:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
         .editor { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 0 12px; }
         .editor .wide { grid-column: 1 / -1; }
         label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--secondary-text-color, #727272); }

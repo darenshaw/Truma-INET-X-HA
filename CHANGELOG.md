@@ -4,6 +4,13 @@ Changes to the Alde Compact 3020 build of the Truma iNet X integration.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.6.0b4 — 2026-12-14 (beta)
+
+### Changed
+- The timers card's on/off controls, for each timer and for **All timers**,
+  are now sliding switches in Home Assistant's switch colours instead of
+  checkboxes, and screen readers announce them as switches.
+
 ## 3.6.0b3 — 2026-12-14 (beta)
 
 ### Added
