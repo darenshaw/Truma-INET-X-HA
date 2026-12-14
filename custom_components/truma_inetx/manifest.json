@@ -1,6 +1,9 @@
 {
   "domain": "truma_inetx",
   "name": "Truma iNet X (Alde 3020)",
+  "categories": [
+    "climate.thermostats_heating"
+  ],
   "bluetooth": [
     {
       "local_name": "Truma iNetX*"
