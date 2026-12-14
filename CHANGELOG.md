@@ -16,6 +16,12 @@ Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 - The timers card shows the same switch as **All timers**, with a note while
   timers are paused.
 
+### Changed
+- The Home Assistant timers' switches, and the new master switch, move to a
+  device of their own, **Timers (HA)**, below the panel. The panel keeps only
+  its own **Timer 1–6** slot switches, so the two kinds of timer no longer
+  share a device. Entity IDs do not change.
+
 ## 3.6.0b1 — 2026-12-14 (beta)
 
 A beta while the timers are tested on the van. Tested so far: a hot water

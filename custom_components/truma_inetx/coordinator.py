@@ -870,6 +870,26 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
             info["via_device"] = (DOMAIN, self.unique_id)
         return info
 
+    def ha_timers_device_info(self) -> DeviceInfo:
+        """The device the Home Assistant timers sit on, below the panel.
+
+        Not a bus device: these timers live in Home Assistant (timers.py), so
+        they get a device of their own, "Timers (HA)", rather than sitting on
+        the panel beside its own six timer slots -- two kinds of timer on one
+        device with nothing saying which was which.
+        """
+        info = DeviceInfo(
+            identifiers={(DOMAIN, f"{self.unique_id}_ha_timers")},
+            name="Timers (HA)",
+            manufacturer=MANUFACTURER,
+            model="Home Assistant timers",
+        )
+        if _VIA_DEVICE_ID and self.hub_device_id is not None:
+            info["via_device_id"] = self.hub_device_id
+        else:
+            info["via_device"] = (DOMAIN, self.unique_id)
+        return info
+
     def device_is_named(self, addr: int) -> bool:
         """Whether this address's device name is the one it will keep.
 

@@ -17,7 +17,8 @@ against a fake hass that records every service call. What it pins:
    nothing mid-period, each timer next runs at its own start, and each
    timer's own on/off is kept,
 10. paused survives a restart, and nothing is taken as running,
-11. the switch platform gets one master switch, once.
+11. the switch platform gets one master switch, once, and it and every
+    timer's switch sit on the Timers (HA) device, not the panel.
 
 Run: ``python3 tests/test_timer_manager.py``
 """
@@ -110,7 +111,8 @@ def make():
                       data.get("option") or data.get("hvac_mode") or data.get("temperature")))
 
     hass = SimpleNamespace(services=SimpleNamespace(async_call=async_call), states=States(), data={})
-    coordinator = SimpleNamespace(unique_id="P", device_info=lambda addr: {})
+    coordinator = SimpleNamespace(unique_id="P", device_info=lambda addr: {},
+                                  ha_timers_device_info=lambda: {"name": "Timers (HA)"})
     return TIMERS.TimerManager(hass, "entry1", coordinator), calls
 
 
@@ -336,6 +338,10 @@ def test_one_master_switch():
         assert len(masters) == 1
         assert masters[0]._attr_unique_id == "P_timers_all"
         assert masters[0].is_on is True
+        assert masters[0]._attr_device_info == {"name": "Timers (HA)"}, "master belongs on Timers (HA)"
+        await m.async_save_timer(timer("W", "water", "06:00", "07:00"), False)
+        per_timer = [e for e in added if isinstance(e, TIMERS.TimerSwitch)]
+        assert per_timer and all(e._attr_device_info == {"name": "Timers (HA)"} for e in per_timer)
         await masters[0].async_turn_off()
         assert masters[0].is_on is False and m.paused
 

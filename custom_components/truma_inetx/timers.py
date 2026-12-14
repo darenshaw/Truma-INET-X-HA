@@ -29,7 +29,6 @@ from homeassistant.util import dt as dt_util
 
 from . import timer_logic as logic
 from .const import DOMAIN, LOGGER
-from .truma.const import DEV_PANEL
 
 STORAGE_VERSION = 1
 # How long to let the panel echo room climate off before checking hot water.
@@ -375,7 +374,7 @@ class TimerSwitch(SwitchEntity):
         self._manager = manager
         self._timer_id = timer_id
         self._attr_unique_id = manager.switch_unique_id(timer_id)
-        self._attr_device_info = manager.coordinator.device_info(DEV_PANEL)
+        self._attr_device_info = manager.coordinator.ha_timers_device_info()
 
     @property
     def _timer(self) -> dict[str, Any] | None:
@@ -447,7 +446,7 @@ class TimersMasterSwitch(SwitchEntity):
         """The one master switch of a config entry."""
         self._manager = manager
         self._attr_unique_id = manager.master_unique_id()
-        self._attr_device_info = manager.coordinator.device_info(DEV_PANEL)
+        self._attr_device_info = manager.coordinator.ha_timers_device_info()
 
     @property
     def is_on(self) -> bool:

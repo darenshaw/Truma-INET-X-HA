@@ -160,8 +160,8 @@ left alone. The rules are in `timer_logic.py`.
 **All timers** at the top pauses every timer at once (from 3.6.0b2). Off ends
 anything running and starts nothing; each timer keeps its own switch, so back
 on brings back the ones that were on, each at its next start time. The same
-switch is on the device page as **All Home Assistant timers**, for
-automations -- for example pausing the timers while you are away:
+switch is on the **Timers (HA)** device as **All Home Assistant timers**,
+beside one switch per timer, for automations -- for example pausing the timers while you are away:
 
 ```yaml
 automation:
