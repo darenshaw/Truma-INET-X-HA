@@ -12,11 +12,14 @@
 > adds a power button, an optional HVAC mode row and up to two rows of
 > switch/select/button tiles. See [dashboard cards](docs/card.md).
 >
-> **New in 3.6.0b1 (beta): Home Assistant timers.** Up to ten heating and hot
-> water timers with start and end times, days, temperature, energy priority,
+> **New in 3.6.0: Home Assistant timers.** Up to ten heating and hot water
+> timers with start and end times, days, temperature, energy priority,
 > electric level and gas, edited in place on the **Truma timers** card. They
 > set things once at the start and switch off at the end, so the Alde's load
-> monitor and manual changes are never overridden. See [timers card](docs/card.md#timers-card).
+> monitor and manual changes are never overridden. They sit on their own
+> **Timers (HA)** device with an **All timers** master switch, and the
+> **Set timer** / **Delete timer** actions manage them from scripts and
+> automations. See [timers card](docs/card.md#timers-card).
 >
 > ![Truma timers card](docs/images/truma-timers-card.png)
 >

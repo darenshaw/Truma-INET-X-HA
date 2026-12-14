@@ -140,7 +140,7 @@ version bump. It adds about 28 KB to every page load.
 
 ![Truma timers card: the list, and a timer open for editing with an overlap warning](images/truma-timers-card.png)
 
-*Sample timers. Beta from 3.6.0b1.*
+*Sample timers. From 3.6.0.*
 
 `custom:truma-timers-card`, shown in the picker as **Truma timers**, edits the
 Home Assistant timers (up to ten). Tap a timer to edit it in place, use its
@@ -157,7 +157,7 @@ Timers send their settings once at the start and switch off at the end. They
 never re-send in between, so the Alde's load monitor and manual changes are
 left alone. The rules are in `timer_logic.py`.
 
-**All timers** at the top pauses every timer at once (from 3.6.0b2). Off ends
+**All timers** at the top pauses every timer at once. Off ends
 anything running and starts nothing; each timer keeps its own switch, so back
 on brings back the ones that were on, each at its next start time. The same
 switch is on the **Timers (HA)** device as **All Home Assistant timers**,
@@ -178,7 +178,7 @@ automation:
 
 ### Timers from scripts and automations
 
-From 3.6.0b3 two actions do what the card does, without it:
+Two actions do what the card does, without it:
 
 - **Set timer** (`truma_inetx.set_timer`) adds a timer, or changes the one
   named in `timer`. Only the fields given change; a new timer starts from the

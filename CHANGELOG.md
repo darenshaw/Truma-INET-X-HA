@@ -4,53 +4,7 @@ Changes to the Alde Compact 3020 build of the Truma iNet X integration.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
-## 3.6.0b4 — 2026-12-14 (beta)
-
-### Changed
-- The timers card's on/off controls, for each timer and for **All timers**,
-  are now sliding switches in Home Assistant's switch colours instead of
-  checkboxes, and screen readers announce them as switches.
-
-## 3.6.0b3 — 2026-12-14 (beta)
-
-### Added
-- **Set timer** (`truma_inetx.set_timer`) and **Delete timer**
-  (`truma_inetx.delete_timer`) actions, so scripts, automations and voice can
-  set up Home Assistant timers without the card. Set timer adds a timer, or
-  changes one named in `timer` (by name or id); only the fields given change,
-  and a new timer starts from the card's defaults. An overlap is refused
-  unless `allow_overlap` is set. Both return the timer as a response.
-
-## 3.6.0b2 — 2026-12-14 (beta)
-
-### Added
-- **All Home Assistant timers** switch, a master on/off for every timer.
-  Off ends anything running and starts nothing; each timer keeps its own
-  on/off, so back on brings back exactly the timers that were on. Turning it
-  back on starts nothing mid-period: each timer next runs at its own start.
-  The choice survives a restart. Useful in an automation (away, storage, or
-  your own frost guard).
-- The timers card shows the same switch as **All timers**, with a note while
-  timers are paused.
-
-### Changed
-- The Home Assistant timers' switches, and the new master switch, move to a
-  device of their own, **Timers (HA)**, below the panel. The panel keeps only
-  its own **Timer 1–6** slot switches, so the two kinds of timer no longer
-  share a device. Entity IDs do not change.
-
-## 3.6.0b1 — 2026-12-14 (beta)
-
-A beta while the timers are tested on the van. Tested so far: a hot water
-timer started, left a manual change to the electric level alone mid-run,
-switched off at its end and was deleted cleanly.
-
-### Fixed (since 3.6.0b1)
-- A heating timer ending no longer leaves hot water off that another timer
-  (or a hand) had on: on an Alde, room climate off switches the hot water off
-  with it, so the timer puts it back.
-- CI: the test stubs, the brand folder (only the icons Home Assistant uses)
-  and the manifest keys' order.
+## 3.6.0 — 2026-12-14
 
 ### Added
 - **Home Assistant timers** for the Alde: up to ten, each with a start and end
@@ -65,10 +19,35 @@ switched off at its end and was deleted cleanly.
   Heating against water is no overlap.
 - After a restart nothing is re-sent; timers already running still switch off
   at their end.
-- One **switch per timer** on the panel device (`Timer <name>`), for
-  automations and the device page.
-- New **Truma timers card** (`custom:truma-timers-card`): edit in place, arm /
-  disarm, add, delete with a confirmation, overlap warning in red.
+- A heating timer ending leaves hot water on that another timer (or a hand)
+  had on: on an Alde, room climate off switches the hot water off with it, so
+  the timer puts it back.
+- New **Truma timers card** (`custom:truma-timers-card`): edit in place,
+  sliding on/off switch per timer, add, delete with a confirmation, overlap
+  warning in red.
+- A **Timers (HA)** device below the panel, holding one switch per timer
+  (`Timer <name>`) and the **All Home Assistant timers** master switch. The
+  panel keeps only its own **Timer 1–6** slot switches, so the two kinds of
+  timer never share a device.
+- **All Home Assistant timers**, also on the card as **All timers**: off ends
+  anything running and starts nothing; each timer keeps its own on/off, so
+  back on brings back exactly the timers that were on, each at its next start.
+  The choice survives a restart. Useful in an automation (away, storage, or
+  your own frost guard).
+- **Set timer** (`truma_inetx.set_timer`) and **Delete timer**
+  (`truma_inetx.delete_timer`) actions, so scripts, automations and voice can
+  manage the timers without the card. Set timer adds a timer, or changes one
+  named in `timer` (by name or id); only the fields given change, and a new
+  timer starts from the card's defaults. An overlap is refused unless
+  `allow_overlap` is set. Both return the timer as a response.
+
+### Fixed
+- CI: the test stubs, the brand folder (only the icons Home Assistant uses)
+  and the manifest keys' order.
+
+### Upgrading from the 3.6.0 betas
+- Nothing to do: timers, switches and entity IDs carry over. The HA timer
+  switches move from the panel device to **Timers (HA)** by themselves.
 
 ## 3.5.0 — 2026-12-11
 
