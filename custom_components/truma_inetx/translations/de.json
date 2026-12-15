@@ -207,6 +207,12 @@
       },
       "water_temp": {
         "name": "Wassertemperatur"
+      },
+      "timer_schedule": {
+        "name": "Timerplan {slot}"
+      },
+      "active_timers": {
+        "name": "Aktive Timer"
       }
     },
     "switch": {

@@ -45,6 +45,7 @@ stubs.mod("truma_pkg.coordinator", TrumaCoordinator=object, TrumaConfigEntry=obj
 PROFILES = stubs.load("profiles")
 stubs.load("entity")
 SWITCH = stubs.load("switch")
+SENSOR = stubs.load("sensor")
 
 # The van's own timer, as the panel published it.
 MORNING = {
@@ -191,6 +192,87 @@ def test_every_timer_key_is_named_and_iconed() -> None:
         for platform, key in keys:
             assert key in entity[platform], f"{path.name} is missing {key}"
         assert "{slot}" in entity["switch"]["timer"]["name"], path.name
+
+
+def test_each_filled_slot_shows_its_schedule() -> None:
+    """The timer is read-only over BLE, so it is shown, not edited."""
+    coordinator = _coordinator()
+    sensors = stubs.setup_platform(SENSOR, coordinator)
+    _publish_panel(coordinator)
+
+    schedules = [e for e in sensors if e._topic == "TimerConfig"]
+    assert [e._param for e in schedules] == ["Timer1"], (
+        "an empty slot was offered as a schedule"
+    )
+    schedule = schedules[0]
+    assert schedule.native_value == "23 °C: 06:30, daily"
+    assert schedule.extra_state_attributes == {
+        "timer_name": "23 °C",
+        "start": "06:30",
+        "end": None,
+        "days": "daily",
+    }
+    assert schedule._attr_translation_placeholders == {"slot": "1"}
+
+
+def test_a_schedule_names_its_days_and_its_end() -> None:
+    weekdays = dict(MORNING, start="07:00", end="07:30", wd=[1, 1, 1, 1, 1, 0, 0])
+    assert (
+        PROFILES._timer_schedule(weekdays)
+        == "23 °C: 07:00-07:30, Mon Tue Wed Thu Fri"
+    )
+    weekend = dict(MORNING, name="", wd=[0, 0, 0, 0, 0, 1, 1])
+    assert PROFILES._timer_schedule(weekend) == "06:30, Sat Sun"
+    # What an empty slot carries reads as nothing rather than "00:00-00:00".
+    assert PROFILES._timer_schedule(EMPTY) is None
+    assert PROFILES._timer_schedule(None) is None
+
+
+def test_the_active_timer_count_is_a_sensor() -> None:
+    coordinator = _coordinator()
+    sensors = stubs.setup_platform(SENSOR, coordinator)
+    coordinator.report("TimerConfig", "TimerEnableCount", 2, PANEL)
+
+    count = _by_param(sensors, "TimerEnableCount")
+    assert count.native_value == 2
+    assert count.row.translation_key == "active_timers"
+
+
+def test_the_panel_timers_sit_on_their_own_device() -> None:
+    """Switches, schedules and the count on "Timers (iNet X)", not the panel.
+
+    Only the device moves: the unique_id still names the panel's address,
+    which is what keeps each entity's id and history where they were.
+    """
+    coordinator = _coordinator()
+    switches = stubs.setup_platform(SWITCH, coordinator)
+    sensors = stubs.setup_platform(SENSOR, coordinator)
+    _publish_panel(coordinator)
+    coordinator.report("TimerConfig", "TimerEnableCount", 1, PANEL)
+    coordinator.report("PowerMgmt", "PwrMode", 3, PANEL)
+
+    timer_device = coordinator.panel_timers_device_info()
+    timers = [e for e in switches + sensors if e._topic == "TimerConfig"]
+    assert len(timers) == 3, [e._param for e in timers]
+    for entity in timers:
+        assert entity._attr_device_info == timer_device, entity._param
+        assert entity._attr_unique_id.startswith(
+            f"{coordinator.unique_id}_{PANEL:04X}_TimerConfig."
+        ), entity._attr_unique_id
+
+    # Everything else of the panel's stays on the panel.
+    other = _by_param(sensors, "PwrMode")
+    assert other._attr_device_info == coordinator.device_info(PANEL)
+
+
+def test_the_schedule_and_count_are_named_and_iconed() -> None:
+    for name in ("strings.json", "translations/en.json", "translations/de.json"):
+        sensors = json.loads((SRC / name).read_text())["entity"]["sensor"]
+        assert "{slot}" in sensors["timer_schedule"]["name"], name
+        assert sensors["active_timers"]["name"], name
+    icons = json.loads((SRC / "icons.json").read_text())["entity"]["sensor"]
+    assert "timer_schedule" in icons
+    assert "active_timers" in icons
 
 
 stubs.run_tests(globals(), "timer entities")

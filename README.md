@@ -92,7 +92,7 @@ with its own entities. Two of a kind therefore work: and cooling reaches the roo
 One `climate` entity drives heating, cooling and venting, with the control the
 current mode actually uses. Around it: temperatures, tank levels, gas bottles,
 batteries, shore power, faults with a reset button, on/off switches for the panel's
-timers, display settings, a temperature offset, and a set of diagnostic sensors. Entities appear only
+timers with each timer's schedule and a count of the active ones, display settings, a temperature offset, and a set of diagnostic sensors. Entities appear only
 once the hardware behind them reports, so a vehicle without a tank gets no tank
 sensor. To see everything the integration can map anyway, turn off **Only create
 entities for detected hardware** under **Configure**: see

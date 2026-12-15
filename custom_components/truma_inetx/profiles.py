@@ -311,6 +311,71 @@ def _epoch(value: object) -> datetime | None:
 # read-only -- so a timer is set up on the panel and switched on or off here.
 TIMER_SLOTS = range(1, 7)
 
+# ``wd`` lists the days Monday first. Not measured here -- the van's one timer
+# runs every day -- but it is how Moormerlander's ESPHome build of the same
+# panel reads it, which was checked against panels showing weekday timers.
+_WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+
+def _timer_fields(value: object) -> dict | None:
+    """A filled timer slot's structure, or None for an empty or odd one.
+
+    An empty slot is not blank but a structure of zeros named "DefaultTimer"
+    (see test_timer_entities.py), so that is what is checked for.
+    """
+    if not isinstance(value, dict):
+        return None
+    if not value.get("id") and value.get("name") in (None, "", "DefaultTimer"):
+        return None
+    return value
+
+
+def _timer_days(wd: object) -> str | None:
+    """``[1, 1, 1, 1, 1, 0, 0]`` as "Mon Tue Wed Thu Fri", or "daily"."""
+    if not isinstance(wd, list):
+        return None
+    days = [
+        _WEEKDAYS[i] for i, on in enumerate(wd[:7]) if isinstance(on, int) and on
+    ]
+    if len(days) == 7:
+        return "daily"
+    return " ".join(days) if days else "no days"
+
+
+def _timer_schedule(value: object) -> str | None:
+    """A timer slot in one line, the way the panel shows it.
+
+    The van's timer reads "23 °C: 06:30, daily". The panel leaves ``end``
+    empty for a timer that only starts something, so an end is shown only
+    when there is one.
+    """
+    timer = _timer_fields(value)
+    if timer is None:
+        return None
+    start = timer.get("start") or "?"
+    end = timer.get("end") or ""
+    when = f"{start}-{end}" if end else start
+    name = timer.get("name")
+    text = f"{name}: {when}" if isinstance(name, str) and name else when
+    days = _timer_days(timer.get("wd"))
+    if days:
+        text = f"{text}, {days}"
+    # A sensor state is capped at 255 characters; a panel name is far shorter.
+    return text[:255]
+
+
+def _timer_attrs(value: object) -> dict:
+    """The slot's parts, for an automation that wants the start time alone."""
+    timer = _timer_fields(value)
+    if timer is None:
+        return {}
+    return {
+        "timer_name": timer.get("name"),
+        "start": timer.get("start") or None,
+        "end": timer.get("end") or None,
+        "days": _timer_days(timer.get("wd")),
+    }
+
 
 def _timer_slot(param: str) -> dict[str, str]:
     """The slot number out of ``Timer3`` or ``Timer3State``, to name it."""
@@ -1146,6 +1211,29 @@ for _slot in TIMER_SLOTS:
             requires_avail=True,
         ),
     )
+    # What the slot holds, readable: the timer itself is read-only over BLE
+    # (perm 0), so this is where to see what a switch above arms without
+    # walking to the panel. Gated on avail like the switch, for the same
+    # reason.
+    ROWS[("TimerConfig", f"Timer{_slot}")] = (
+        Row(
+            platform=Platform.SENSOR,
+            translation_key="timer_schedule",
+            placeholders=_timer_slot,
+            requires_avail=True,
+            reduce=_timer_schedule,
+            attrs=_timer_attrs,
+        ),
+    )
+
+# How many of the slots are armed, as the panel counts them.
+ROWS[("TimerConfig", "TimerEnableCount")] = (
+    Row(
+        platform=Platform.SENSOR,
+        translation_key="active_timers",
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+)
 
 
 def rows_for(topic: str, param: str, platform: Platform) -> tuple[Row, ...]:

@@ -87,3 +87,7 @@ DEFAULT_DETECTED_ONLY = True
 # on the bus is ever filed under it, nothing is written to it, and its
 # entities never become available.
 DEV_NOT_DETECTED = 0xFFFE
+
+# The topic the panel publishes its six timer slots under. Its entities sit on
+# their own "Timers (iNet X)" device rather than on the panel.
+TIMER_TOPIC = "TimerConfig"
