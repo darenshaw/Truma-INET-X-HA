@@ -88,6 +88,62 @@ DEFAULT_DETECTED_ONLY = True
 # entities never become available.
 DEV_NOT_DETECTED = 0xFFFE
 
+# The placeholder entities are split by the kind of hardware that would
+# publish them, so an owner without a Combi sees "Truma Combi (not fitted)"
+# and can hide it whole, rather than one long list. Each group is a device of
+# its own; only the device moves, never the entity: unique ids are built from
+# DEV_NOT_DETECTED as before, and Home Assistant keeps an entity's id when its
+# device changes. "other" keeps the old placeholder device's identifier, so an
+# existing "Not detected" device is renamed rather than left behind empty.
+#
+# Each entry: group key -> (device name, model).
+PLACEHOLDER_OTHER = "other"
+PLACEHOLDER_GROUPS: dict[str, tuple[str, str]] = {
+    "combi": ("Truma Combi (not fitted)", "Truma Combi / Aventa heating and hot water"),
+    "power": (
+        "Power unit (not fitted)",
+        "Nordelettronica NE315, Schaudt EBL and other 12 V power units",
+    ),
+    "aircon": ("Air conditioner (not fitted)", "Truma Aventa and other air conditioners"),
+    "water": ("Water tanks (not fitted)", "Fresh and grey water tank sensors"),
+    "gas": ("Gas bottles (not fitted)", "Truma LevelControl gas bottle sensors"),
+    PLACEHOLDER_OTHER: ("Other (not reported)", "Mapped entities with no hardware on this bus"),
+}
+
+# Topic -> group; (topic, param) entries override the topic's group.
+_PLACEHOLDER_TOPICS: dict[str, str] = {
+    "AirHeating": "combi",
+    "AirCirculation": "combi",
+    "WaterHeating": "combi",
+    "EnergySrc": "combi",
+    "ErrorReset": "combi",
+    "RoomClimate": "combi",
+    "L1Bat": "power",
+    "VBat": "power",
+    "PowerSupply": "power",
+    "LinePower": "power",
+    "AirCooling": "aircon",
+    "AirDehumid": "aircon",
+    "AmbientLight": "aircon",
+    "FreshWater": "water",
+    "GreyWater": "water",
+    "GasBtl": "gas",
+    "BluetoothDevice": "gas",
+}
+_PLACEHOLDER_PARAMS: dict[tuple[str, str], str] = {
+    ("System", "Plugged"): "combi",
+    ("System", "FlameStatus"): "combi",
+    ("Switches", "Active"): "power",
+    ("Switches", "FreshWaterPump"): "water",
+}
+
+
+def placeholder_group(topic: str, param: str) -> str:
+    """The placeholder device a stand-in for this parameter goes on."""
+    return _PLACEHOLDER_PARAMS.get(
+        (topic, param), _PLACEHOLDER_TOPICS.get(topic, PLACEHOLDER_OTHER)
+    )
+
 # The topic the panel publishes its six timer slots under. Its entities sit on
 # their own "Timers (iNet X)" device rather than on the panel.
 TIMER_TOPIC = "TimerConfig"

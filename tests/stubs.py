@@ -401,6 +401,13 @@ class FakeCoordinator:
     def device_info(self, addr: int) -> dict:
         return {"identifiers": {("truma_inetx", f"{self.unique_id}_{addr:04X}")}}
 
+    def placeholder_identifier(self, group: str) -> str:
+        base = f"{self.unique_id}_FFFE"
+        return base if group == "other" else f"{base}_{group}"
+
+    def placeholder_device_info(self, group: str) -> dict:
+        return {"identifiers": {("truma_inetx", self.placeholder_identifier(group))}}
+
     def panel_timers_device_info(self) -> dict:
         return {
             "identifiers": {("truma_inetx", f"{self.unique_id}_panel_timers")},

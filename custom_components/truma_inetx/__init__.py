@@ -16,9 +16,9 @@ from homeassistant.loader import async_get_integration
 from .const import (
     CONF_DETECTED_ONLY,
     DEFAULT_DETECTED_ONLY,
-    DEV_NOT_DETECTED,
     DOMAIN,
     LOGGER,
+    PLACEHOLDER_GROUPS,
 )
 from .coordinator import (
     TrumaConfigEntry,
@@ -244,21 +244,22 @@ def _async_remove_unavailable_slots(
 def _async_remove_placeholders(
     hass: HomeAssistant, entry: TrumaConfigEntry, coordinator: TrumaCoordinator
 ) -> None:
-    """Drop the "Not detected" device and its entities once the option is on."""
+    """Drop the placeholder devices and their entities once the option is on."""
     devices = dr.async_get(hass)
-    device = registry_device(
-        devices,
-        (DOMAIN, f"{coordinator.unique_id}_{DEV_NOT_DETECTED:04X}"),
-        entry.entry_id,
-    )
-    if device is None:
-        return
     entities = er.async_get(hass)
-    for item in er.async_entries_for_device(
-        entities, device.id, include_disabled_entities=True
-    ):
-        entities.async_remove(item.entity_id)
-    devices.async_remove_device(device.id)
+    for group in PLACEHOLDER_GROUPS:
+        device = registry_device(
+            devices,
+            (DOMAIN, coordinator.placeholder_identifier(group)),
+            entry.entry_id,
+        )
+        if device is None:
+            continue
+        for item in er.async_entries_for_device(
+            entities, device.id, include_disabled_entities=True
+        ):
+            entities.async_remove(item.entity_id)
+        devices.async_remove_device(device.id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: TrumaConfigEntry) -> bool:

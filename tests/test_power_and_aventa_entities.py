@@ -8,8 +8,8 @@ Plus 2nd gen publish them. What it pins:
 
 1. each is built on the device that publishes it, with the right scale,
 2. with "Only create entities for detected hardware" off, each one nothing
-   publishes is a "Not detected" stand-in,
-3. a stand-in for a panel timer stays on "Not detected", not "Timers (iNet X)",
+   publishes is a placeholder stand-in, grouped by the hardware it needs,
+3. a stand-in for a panel timer stays on "Other (not reported)", not "Timers (iNet X)",
 4. every new key is named in all three languages and iconed.
 
 Run: ``python3 tests/test_power_and_aventa_entities.py``
@@ -134,7 +134,39 @@ def test_a_timer_stand_in_stays_on_not_detected() -> None:
     coordinator.data.update("AirHeating", "Temp", 215, HEATER)
     sensors = stubs.setup_platform(SENSOR, coordinator)
     count = _by_param(sensors, "TimerEnableCount", NOT_DETECTED)
-    assert count._attr_device_info == coordinator.device_info(NOT_DETECTED)
+    assert count._attr_device_info == coordinator.placeholder_device_info("other")
+
+
+def test_stand_ins_are_grouped_by_the_hardware_they_need() -> None:
+    coordinator = _coordinator()
+    coordinator.detected_only = False
+    coordinator.data.update("Panel", "Intst", 80, 0x0101)
+    made = []
+    for platform in (SENSOR, BINARY, SWITCH, NUMBER):
+        made += stubs.setup_platform(platform, coordinator)
+    expected = {
+        ("L1Bat", "SoC"): "power",
+        ("Switches", "Active"): "power",
+        ("Switches", "FreshWaterPump"): "water",
+        ("AirHeating", "Temp"): "combi",
+        ("AmbientLight", "Active"): "aircon",
+        ("FreshWater", "Level"): "water",
+        ("TimerConfig", "TimerEnableCount"): "other",
+    }
+    seen = set()
+    for entity in made:
+        wire = (getattr(entity, "_topic", None), getattr(entity, "_param", None))
+        if entity._addr != NOT_DETECTED or wire not in expected:
+            continue
+        group = expected[wire]
+        assert entity._attr_device_info == coordinator.placeholder_device_info(group), wire
+        # The id is unchanged by the move, so entity ids stay where they were.
+        assert entity._attr_unique_id.startswith(f"{coordinator.unique_id}_FFFE_"), wire
+        seen.add(wire)
+    assert seen == set(expected), set(expected) - seen
+    assert set(CONST.PLACEHOLDER_GROUPS) >= {
+        CONST.placeholder_group(t, p) for (t, p) in PROFILES.ROWS
+    }
 
 
 def test_every_new_key_is_named_and_iconed() -> None:
