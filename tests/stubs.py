@@ -142,10 +142,12 @@ class _DeviceRegistry:
     def __init__(self) -> None:
         self.devices: list = []
         self.updates: list[tuple[str, dict]] = []
+        self.lookups_by_identifier = 0
 
     def clear(self) -> None:
         self.devices.clear()
         self.updates.clear()
+        self.lookups_by_identifier = 0
 
     def async_get_or_create(self, *, config_entry_id=None, **info):
         entry = self.async_get_device(identifiers=info.get("identifiers", set()))
@@ -170,6 +172,12 @@ class _DeviceRegistry:
             if entry.identifiers & set(identifiers):
                 return entry
         return None
+
+    def async_get_device_by_identifier(self, identifier, config_entry_id):
+        # What 2026.12 added in place of async_get_device. This double keeps
+        # one config entry, so the entry id narrows nothing.
+        self.lookups_by_identifier += 1
+        return self.async_get_device(identifiers={identifier})
 
     def async_update_device(self, device_id: str, **changes):
         for entry in self.devices:

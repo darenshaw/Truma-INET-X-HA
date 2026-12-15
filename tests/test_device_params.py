@@ -97,6 +97,8 @@ class _Coord:
     # What setup fills in once it has registered the panel with the device
     # registry, and what every other device then hangs off.
     hub_device_id = "panel-device-id"
+    # The entry whose devices the registry is asked for by identifier.
+    config_entry = types.SimpleNamespace(entry_id="entry-id")
 
     def __init__(self) -> None:
         self._bus = BUS.Bus()
@@ -815,6 +817,36 @@ def test_a_device_name_does_not_go_backwards() -> None:
     entry.name_by_user = "Heizung"
     _report(coord, COMBI, "AirHeating", "Temp", 229)
     assert entry.name_by_user == "Heizung"
+
+
+def test_the_registry_is_asked_by_identifier_where_it_can_be() -> None:
+    """``async_get_device`` is deprecated from 2026.12 and stops in 2027.8.
+
+    Identifiers are no longer unique across config entries, so the lookup
+    goes by identifier *and* the entry that owns it. An older Home Assistant
+    has no such method, and there the old one is still the only answer.
+    """
+    registry_device = COORD.registry_device
+
+    stubs.DEVICE_REGISTRY.clear()
+    coord = _Coord()
+    coord._bus.discovered = True
+    _report(coord, BOTTLE_LEFT, "GasBtl", "FillLevelP", 49)
+    registry = stubs.DEVICE_REGISTRY
+    registry.async_get_or_create(**coord.device_info(BOTTLE_LEFT))
+    identifier = ("truma_inetx", f"{coord.unique_id}_{BOTTLE_LEFT:04X}")
+
+    # Delivering a frame already syncs device names, which looks devices up.
+    registry.lookups_by_identifier = 0
+    found = registry_device(registry, identifier, "entry-id")
+    assert found is not None
+    assert registry.lookups_by_identifier == 1
+
+    class _OldRegistry:
+        def async_get_device(self, identifiers=frozenset(), connections=None):
+            return registry.async_get_device(identifiers=identifiers)
+
+    assert registry_device(_OldRegistry(), identifier, "entry-id") is found
 
 
 def _main() -> None:

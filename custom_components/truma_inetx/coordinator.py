@@ -71,6 +71,49 @@ _KNOWN_NAMES = {DEV_BLE_MGMT: "Bluetooth management"}
 # info whole and leaves the vehicle with no devices at all.
 _VIA_DEVICE_ID = "via_device_id" in DeviceInfo.__annotations__
 
+
+def _with_hub(coordinator: TrumaCoordinator, **fields) -> DeviceInfo:
+    """Build a DeviceInfo hung off the panel, by whichever key this HA takes.
+
+    The link is passed when the device info is built rather than set on it
+    afterwards: from 2026.12 a DeviceInfo is a dataclass, and setting it like
+    a dict (``info["via_device_id"] = ...``) is deprecated and stops working
+    in 2027.12. Keyword arguments work on both shapes -- the dataclass and the
+    TypedDict older versions still have.
+    """
+    if _VIA_DEVICE_ID and coordinator.hub_device_id is not None:
+        fields["via_device_id"] = coordinator.hub_device_id
+    else:
+        fields["via_device"] = (DOMAIN, coordinator.unique_id)
+    return DeviceInfo(**fields)
+
+
+def device_info_fields(info: DeviceInfo) -> dict:
+    """The fields a DeviceInfo has set, as a plain dict, on any HA version.
+
+    Reading a dataclass DeviceInfo like a dict (``info.get("name")``) is
+    deprecated and stops working in 2027.12; ``as_dict()`` is its replacement.
+    Older versions have no ``as_dict`` because their DeviceInfo is a dict.
+    """
+    as_dict = getattr(info, "as_dict", None)
+    return as_dict() if as_dict is not None else info
+
+
+def registry_device(
+    registry: dr.DeviceRegistry, identifier: tuple[str, str], config_entry_id: str
+) -> dr.DeviceEntry | None:
+    """Look a device up by one identifier, owned by this config entry.
+
+    ``async_get_device`` is deprecated from 2026.12 and stops working in
+    2027.8, because identifiers are no longer unique across config entries.
+    ``async_get_device_by_identifier`` replaced it; an older HA lacks it, so
+    fall back there.
+    """
+    by_identifier = getattr(registry, "async_get_device_by_identifier", None)
+    if by_identifier is not None:
+        return by_identifier(identifier, config_entry_id)
+    return registry.async_get_device(identifiers={identifier})
+
 # Reconnect backoff. Start quick (a healthy link that just dropped should come
 # back fast) and grow exponentially to a cap when the panel stays unreachable,
 # so an out-of-range/unbonded device does not hammer — and monopolize — the
@@ -810,17 +853,13 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         exception only for addresses that name nothing themselves.
         """
         if addr == DEV_NOT_DETECTED:
-            info = DeviceInfo(
+            return _with_hub(
+                self,
                 identifiers={(DOMAIN, f"{self.unique_id}_{addr:04X}")},
                 name="Not detected",
                 manufacturer=MANUFACTURER,
                 model="Mapped entities with no hardware on this bus",
             )
-            if _VIA_DEVICE_ID and self.hub_device_id is not None:
-                info["via_device_id"] = self.hub_device_id
-            else:
-                info["via_device"] = (DOMAIN, self.unique_id)
-            return info
         if addr == DEV_PANEL:
             panel = self._bus.devices.get(addr)
             return DeviceInfo(
@@ -847,14 +886,6 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
             name = base
         else:
             name = f"{base} {device.instance}"
-        info = DeviceInfo(
-            identifiers={(DOMAIN, f"{self.unique_id}_{addr:04X}")},
-            name=name,
-            model=device.name,
-            serial_number=device.serial,
-        )
-        # Hung off the panel, by whichever of the two names for that this
-        # Home Assistant takes.
         #
         # ``via_device`` names the hub by its identifiers and is deprecated as
         # of 2026.8 -- it stops working in 2027.8. ``via_device_id`` names it
@@ -864,11 +895,13 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         # whatever Home Assistant the vehicle has, and the older one does not
         # know the new key at all -- it would reject the whole device info and
         # leave the vehicle with no devices rather than with a flat list.
-        if _VIA_DEVICE_ID and self.hub_device_id is not None:
-            info["via_device_id"] = self.hub_device_id
-        else:
-            info["via_device"] = (DOMAIN, self.unique_id)
-        return info
+        return _with_hub(
+            self,
+            identifiers={(DOMAIN, f"{self.unique_id}_{addr:04X}")},
+            name=name,
+            model=device.name,
+            serial_number=device.serial,
+        )
 
     def ha_timers_device_info(self) -> DeviceInfo:
         """The device the Home Assistant timers sit on, below the panel.
@@ -878,17 +911,13 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         the panel beside its own six timer slots -- two kinds of timer on one
         device with nothing saying which was which.
         """
-        info = DeviceInfo(
+        return _with_hub(
+            self,
             identifiers={(DOMAIN, f"{self.unique_id}_ha_timers")},
             name="Timers (HA)",
             manufacturer=MANUFACTURER,
             model="Home Assistant timers",
         )
-        if _VIA_DEVICE_ID and self.hub_device_id is not None:
-            info["via_device_id"] = self.hub_device_id
-        else:
-            info["via_device"] = (DOMAIN, self.unique_id)
-        return info
 
     def device_is_named(self, addr: int) -> bool:
         """Whether this address's device name is the one it will keep.
@@ -954,12 +983,14 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         for addr in list(self._bus.devices):
             if not self.device_is_named(addr):
                 continue
-            entry = registry.async_get_device(
-                identifiers={(DOMAIN, f"{self.unique_id}_{addr:04X}")}
+            entry = registry_device(
+                registry,
+                (DOMAIN, f"{self.unique_id}_{addr:04X}"),
+                self.config_entry.entry_id,
             )
             if entry is None:
                 continue
-            info = self.device_info(addr)
+            info = device_info_fields(self.device_info(addr))
             if entry.name == info.get("name") and entry.model == info.get("model"):
                 continue
             registry.async_update_device(
