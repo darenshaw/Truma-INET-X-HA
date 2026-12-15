@@ -243,6 +243,9 @@
       },
       "leisure_battery_capacity": {
         "name": "Kapazität Aufbaubatterie"
+      },
+      "raw_parameter": {
+        "name": "{parameter} (Rohwert)"
       }
     },
     "switch": {

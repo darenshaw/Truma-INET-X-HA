@@ -4,6 +4,24 @@ Changes to the Alde Compact 3020 build of the Truma iNet X integration.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.7.0 — 2026-12-15
+
+### Added
+- **Raw sensors for parameters nothing else presents.** Every bus parameter
+  without an entity of its own gets a diagnostic sensor, disabled by default,
+  on the device that sent it — named after the parameter, e.g.
+  *VBat.State (raw)*. Numbers stay numbers, structures show as compact JSON
+  with the structure in the `value` attribute, and the attributes carry the
+  topic, parameter, bus address and the device's own description. Read-only.
+  Housekeeping topics, the climate entity's own values, timer slots and
+  commands are left out. Meant for owners of hardware this build has not
+  seen: enable them to see what the panel reports. See
+  [entities](docs/entities.md#raw-values-for-hardware-this-does-not-know).
+
+### Changed
+- The integration's name in Home Assistant is now **Truma iNet X for HA**,
+  matching HACS.
+
 ## 3.6.6 — 2026-12-15
 
 ### Changed

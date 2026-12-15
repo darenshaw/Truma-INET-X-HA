@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
 
 from homeassistant.components.sensor import SensorEntity
-from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.const import EntityCategory, Platform
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import LOGGER
 from .coordinator import TrumaConfigEntry, TrumaCoordinator
-from .entity import TrumaParamEntity, async_add_rows
-from .profiles import Row, native
+from .entity import TrumaEntity, TrumaParamEntity, async_add_rows
+from .profiles import Row, native, presented_raw
+
+# Home Assistant refuses a state longer than this.
+_MAX_STATE = 255
 
 # Entities are coordinator-driven and have no update() method, so Home
 # Assistant would create no semaphore anyway; stated explicitly.
@@ -34,6 +38,111 @@ async def async_setup_entry(
             coordinator, addr, topic, param, row
         ),
     )
+    async_add_raw(coordinator, async_add_entities)
+
+
+@callback
+def async_add_raw(
+    coordinator: TrumaCoordinator,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """A raw sensor for every parameter the table does not present.
+
+    Built on the same evidence as a row -- the device publishing the
+    parameter -- and after the same wait for the device's name, so the entity
+    id carries the device's name rather than its address. Never on the
+    placeholder device: a raw view of hardware that is not there is nothing.
+    """
+    made: set[tuple[int, str]] = set()
+
+    @callback
+    def _check() -> None:
+        new: list[TrumaRawSensor] = []
+        for addr, device in list(coordinator.data.devices.items()):
+            if not coordinator.device_is_named(addr):
+                continue
+            for key in list(device.params):
+                if (addr, key) in made:
+                    continue
+                topic, _, param = key.partition(".")
+                if not param or not presented_raw(topic, param):
+                    continue
+                made.add((addr, key))
+                new.append(TrumaRawSensor(coordinator, addr, topic, param))
+        if new:
+            async_add_entities(new)
+
+    _check()
+    unsub = coordinator.async_add_listener(_check)
+    coordinator.config_entry.async_on_unload(unsub)
+
+
+class TrumaRawSensor(TrumaEntity, SensorEntity):
+    """One unmapped bus parameter, shown as the device sent it.
+
+    Off by default and diagnostic, so that a panel publishing a hundred of
+    them clutters nothing until somebody goes looking -- and then everything
+    is there, on the device that sent it, without a diagnostics download.
+    Read-only: writing a parameter nobody has measured is how an appliance
+    gets told something it did not expect.
+    """
+
+    _attr_translation_key = "raw_parameter"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(
+        self,
+        coordinator: TrumaCoordinator,
+        addr: int,
+        topic: str,
+        param: str,
+    ) -> None:
+        """Initialize for one device and parameter."""
+        # Its own identity, apart from any row's. If the table later grows a
+        # row for this parameter, that entity is new rather than inheriting
+        # this one's registry entry -- which would carry "disabled" across.
+        super().__init__(coordinator, addr, f"{topic}.{param}_raw")
+        self._topic = topic
+        self._param = param
+        self._attr_translation_placeholders = {"parameter": f"{topic}.{param}"}
+
+    @property
+    def native_value(self) -> int | float | str | None:
+        """The wire value: a number as a number, anything else as text."""
+        value = self.device.get(self._topic, self._param)
+        if value is None:
+            return None
+        if isinstance(value, bool):
+            return int(value)
+        if isinstance(value, (int, float)):
+            return value
+        if isinstance(value, str):
+            text = value
+        else:
+            # A structure. Its compact JSON is the state, so it can be read at
+            # a glance; the structure itself is in the attributes.
+            text = json.dumps(value, separators=(",", ":"), default=str)
+        return text if len(text) <= _MAX_STATE else text[: _MAX_STATE - 1] + "…"
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        """Where the value came from, and what the device said about it."""
+        meta = self.device.meta(self._topic, self._param)
+        attrs: dict = {
+            "topic": self._topic,
+            "parameter": self._param,
+            "bus_address": f"0x{self._addr:04X}",
+        }
+        for key in ("type", "min", "max", "enum"):
+            if key in meta:
+                attrs[key] = meta[key]
+        writable = self.device.writable(self._topic, self._param)
+        attrs["writable_on_device"] = writable is not False
+        value = self.device.get(self._topic, self._param)
+        if isinstance(value, (list, dict)):
+            attrs["value"] = value
+        return attrs
 
 
 class TrumaSensor(TrumaParamEntity, SensorEntity):

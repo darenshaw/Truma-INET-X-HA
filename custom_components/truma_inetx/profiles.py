@@ -14,7 +14,8 @@ Three things follow from the table being a table:
 
 * **Unmapped parameters are skipped.** Serial numbers, vendor blobs and the
   hundred-odd housekeeping parameters a panel publishes need no special case;
-  they simply have no row.
+  they simply have no row. (What an owner can still see of them, as a raw
+  sensor that is off until enabled, is ``presented_raw`` below.)
 * **New hardware is new rows.** It used to cost a typed state field, an entry
   in a topic map, a ``value_fn`` lambda and a row in an optional-sensor tuple,
   in four files.
@@ -1340,6 +1341,64 @@ ROWS[("TimerConfig", "TimerEnableCount")] = (
         state_class=SensorStateClass.MEASUREMENT,
     ),
 )
+
+
+# The raw view.
+#
+# The table is still the only way a parameter becomes a real entity. But an
+# owner with hardware nobody here has seen -- another heater, another make of
+# air conditioner -- had no way to see what their panel was saying short of a
+# diagnostics download, and "what does your panel report?" is the first
+# question every new-hardware issue asks. So every parameter the table does
+# not present gets one more chance: a raw sensor, diagnostic and disabled by
+# default, showing the wire value as it arrived. Enabling it is the owner's
+# choice; nothing about it is ever writable.
+#
+# Left out of the raw view even when unmapped: the housekeeping topics, which
+# are firmware, identity and pairing state rather than anything an appliance
+# does, and the panel's own timer slots, which the timers already present.
+RAW_SKIP_TOPICS: frozenset[str] = frozenset(
+    {
+        "BleDeviceManagement",
+        "DeviceManagement",
+        "Identify",
+        "Install",
+        "TimeAndDate",
+        "TimerConfig",
+        "Transfer",
+    }
+)
+
+# Read through the climate entity rather than through a row: a setpoint, a
+# reading, a mode and a fan level are one entity there, so a raw copy of each
+# would only repeat it.
+RAW_CLIMATE_PARAMS: frozenset[tuple[str, str]] = frozenset(
+    {
+        (topic, param)
+        for topic in ("AirHeating", "AirCooling", "RoomClimate")
+        for param in ("Active", "Mode", "Temp", "TgtTemp")
+    }
+    | {("AirCirculation", "FanLevel")}
+)
+
+
+# Commands rather than readings: written to make the panel do something
+# (forget everything, search for devices, beep), and read back as nothing but
+# the idle value -- System.Beep is ten zeroed pairs on the van.
+RAW_COMMAND_PARAMS: frozenset[tuple[str, str]] = frozenset(
+    {("System", "Beep"), ("System", "FactoryReset"), ("System", "Search")}
+)
+
+
+def presented_raw(topic: str, param: str) -> bool:
+    """Whether a parameter gets a raw sensor rather than a row or nothing."""
+    if (topic, param) in ROWS:
+        return False
+    if topic in RAW_SKIP_TOPICS:
+        return False
+    if (topic, param) in RAW_COMMAND_PARAMS:
+        return False
+    return (topic, param) not in RAW_CLIMATE_PARAMS
 
 
 def rows_for(topic: str, param: str, platform: Platform) -> tuple[Row, ...]:

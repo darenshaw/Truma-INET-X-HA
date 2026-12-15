@@ -144,6 +144,11 @@ entities for detected hardware** under **Configure**: see
 They also survive a restart with the vehicle out of range: the last known bus is
 saved, so they come back as unavailable rather than missing.
 
+Have hardware this build does not know yet? Every value the panel reports that
+has no entity of its own gets a hidden **raw sensor** on the device that sent
+it. Enable them to see what your panel is saying: see
+[raw values](docs/entities.md#raw-values-for-hardware-this-does-not-know).
+
 Full table: [entities](docs/entities.md). Why the devices are shaped this way,
 and what has been measured on which vehicle: [the bus model](docs/bus.md).
 

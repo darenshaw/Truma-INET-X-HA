@@ -145,6 +145,44 @@ storage. After a restart with the vehicle switched off or out of Bluetooth
 range, every entity is created anyway and stays *unavailable* until the panel is
 heard again, instead of disappearing until then.
 
+## Raw values for hardware this does not know
+
+Everything above is a parameter somebody has measured and named. A panel
+publishes more than that, and a vehicle with hardware nobody here has seen — a
+different heater, another make of air conditioner, a power unit — publishes
+things nothing above reads at all.
+
+So every parameter that has no row of its own gets a **raw sensor** on the
+device that sent it, named after the parameter itself: *Switches.FloorHeatingInstalled
+(raw)*, *VBat.State (raw)*. They are diagnostic and **disabled by default**, so
+nothing changes on a device page until you go looking. To see them, open the
+device, expand the hidden entities and enable the ones you want.
+
+- A number reads as a number and graphs like any sensor. Text reads as text. A
+  list or structure reads as compact JSON, with the structure itself in the
+  `value` attribute. Nothing is longer than Home Assistant allows.
+- The attributes say where it came from: `topic`, `parameter`, `bus_address`,
+  and what the device said about it — its `type`, `min`, `max`, any `enum`
+  names, and `writable_on_device`.
+- They are **read-only**, whatever `writable_on_device` says. Writing a value
+  nobody has measured is how an appliance gets told something it did not
+  expect.
+
+Left out, because something else already shows them or they mean nothing to
+read: parameters with an entity above, the values the climate entity reads,
+the housekeeping topics (`Identify`, `Install`, `Transfer`, `TimeAndDate`,
+`DeviceManagement`, `BleDeviceManagement`), the panel's timer slots, and the
+commands `System.Beep`, `System.FactoryReset` and `System.Search`.
+
+How many to expect: the Alde van behind this build has six (five on the panel,
+one on the heater). The Combi van in [dumps](../dumps/README.md) would have
+fifteen, among them `Switches.FloorHeatingInstalled`, `VBat.State` and the
+fresh and grey water `State`.
+
+If one of them turns out to mean something, a screenshot of it changing as you
+work the appliance is what turns it into a real entity — please
+[open an issue](https://github.com/darenshaw/truma-inet-x-ha/issues).
+
 ## What the panel offers and this does not
 
 A panel publishes rather more than it shows. Four are left alone on purpose.

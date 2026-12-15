@@ -134,6 +134,9 @@
       },
       "leisure_battery_capacity": {
         "default": "mdi:battery-high"
+      },
+      "raw_parameter": {
+        "default": "mdi:code-braces"
       }
     },
     "switch": {
