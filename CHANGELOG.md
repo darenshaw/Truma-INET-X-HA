@@ -4,6 +4,19 @@ Changes to the Alde Compact 3020 build of the Truma iNet X integration.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.6.6 — 2026-12-15
+
+### Changed
+- Repository renamed from `truma-inet-x-to-alde-3020` to `truma-inet-x-ha`.
+  All links (manifest documentation and issue tracker, README, HACS button,
+  dashboard cards, repair issue) point at the new name. The integration
+  domain is unchanged, so existing installs are not affected.
+- HACS display name is now **Truma iNet X for HA**.
+
+### Docs
+- README banner at the top, and a social preview image.
+- README typo fixed.
+
 ## 3.6.5 — 2026-12-15
 
 ### Changed
