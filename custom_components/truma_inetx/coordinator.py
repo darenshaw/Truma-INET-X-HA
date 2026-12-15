@@ -927,7 +927,7 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
     def placeholder_device_info(self, group: str) -> DeviceInfo:
         """The device the stand-ins for one kind of absent hardware sit on.
 
-        Named by the hardware ("Truma Combi (not fitted)") so an owner can
+        Named by the hardware ("Truma Combi") so an owner can
         tell at a glance what each group would need and hide a whole group.
         When the hardware does turn up, its entities are built on the real
         bus device, named by the device itself, and the stand-ins go.

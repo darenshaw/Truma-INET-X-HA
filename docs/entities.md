@@ -116,12 +116,12 @@ With the switch **off**:
 
   | Placeholder device | Stands in for |
   |---|---|
-  | **Truma Combi (not fitted)** | Combi / Aventa heating, hot water, energy source, flame, air circulation |
-  | **Power unit (not fitted)** | Nordelettronica NE315, Schaudt EBL and other 12 V power units: leisure battery, D+, 12 V supply, mains |
-  | **Air conditioner (not fitted)** | Truma Aventa and other air conditioners: cooling, dehumidifying, ambient light |
-  | **Water tanks (not fitted)** | Fresh and grey water levels, water pump |
-  | **Gas bottles (not fitted)** | Truma LevelControl gas bottle sensors |
-  | **Other (not reported)** | Panel extras this panel does not publish, such as empty timer slots |
+  | **Truma Combi** | Combi / Aventa heating, hot water, energy source, flame, air circulation |
+  | **Power unit** | Nordelettronica NE315, Schaudt EBL and other 12 V power units: leisure battery, D+, 12 V supply, mains |
+  | **Air conditioner** | Truma Aventa and other air conditioners: cooling, dehumidifying, ambient light |
+  | **Water tanks** | Fresh and grey water levels, water pump |
+  | **Gas bottles** | Truma LevelControl gas bottle sensors |
+  | **Other** | Panel extras this panel does not publish, such as empty timer slots |
 
   These entities are always *unavailable*: there is no hardware behind them.
   Hide or disable a whole device you don't need, or use them to see what the
