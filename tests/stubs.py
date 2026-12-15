@@ -398,6 +398,12 @@ class FakeCoordinator:
     def device_info(self, addr: int) -> dict:
         return {"identifiers": {("truma_inetx", f"{self.unique_id}_{addr:04X}")}}
 
+    def panel_timers_device_info(self) -> dict:
+        return {
+            "identifiers": {("truma_inetx", f"{self.unique_id}_panel_timers")},
+            "name": "Timers (iNet X)",
+        }
+
     def device_is_named(self, addr: int) -> bool:
         """The real rule, in the two lines a platform test needs of it.
 

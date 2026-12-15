@@ -919,6 +919,23 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
             model="Home Assistant timers",
         )
 
+    def panel_timers_device_info(self) -> DeviceInfo:
+        """The device the panel's own timer slots sit on, below the panel.
+
+        The six slots, their schedules and the armed count are one feature,
+        and the panel's device page is long enough without them. A device of
+        their own, "Timers (iNet X)", also sits beside "Timers (HA)" so the
+        two kinds of timer read as a pair. Entity ids do not move with it:
+        Home Assistant keeps an entity's id when its device changes.
+        """
+        return _with_hub(
+            self,
+            identifiers={(DOMAIN, f"{self.unique_id}_panel_timers")},
+            name="Timers (iNet X)",
+            manufacturer=MANUFACTURER,
+            model="iNet X panel timers",
+        )
+
     def device_is_named(self, addr: int) -> bool:
         """Whether this address's device name is the one it will keep.
 

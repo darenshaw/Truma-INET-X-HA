@@ -14,6 +14,10 @@ Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
   the panel and armed with its **Timer N** switch.
 - **Active timers**: how many panel timer slots are armed
   (`TimerConfig.TimerEnableCount`), where the panel publishes it.
+- A **Timers (iNet X)** device below the panel, beside **Timers (HA)**. The
+  panel's **Timer 1–6** switches move onto it, with the new schedules and the
+  active count. Entity ids, history, dashboards and automations are
+  unchanged: only the device they are listed under moves.
 - Idea from Moormerlander's ESPHome build of this panel
   (esphome-truma-inetx), which reads the same parameters.
 

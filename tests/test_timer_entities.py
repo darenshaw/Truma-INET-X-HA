@@ -238,6 +238,33 @@ def test_the_active_timer_count_is_a_sensor() -> None:
     assert count.row.translation_key == "active_timers"
 
 
+def test_the_panel_timers_sit_on_their_own_device() -> None:
+    """Switches, schedules and the count on "Timers (iNet X)", not the panel.
+
+    Only the device moves: the unique_id still names the panel's address,
+    which is what keeps each entity's id and history where they were.
+    """
+    coordinator = _coordinator()
+    switches = stubs.setup_platform(SWITCH, coordinator)
+    sensors = stubs.setup_platform(SENSOR, coordinator)
+    _publish_panel(coordinator)
+    coordinator.report("TimerConfig", "TimerEnableCount", 1, PANEL)
+    coordinator.report("PowerMgmt", "PwrMode", 3, PANEL)
+
+    timer_device = coordinator.panel_timers_device_info()
+    timers = [e for e in switches + sensors if e._topic == "TimerConfig"]
+    assert len(timers) == 3, [e._param for e in timers]
+    for entity in timers:
+        assert entity._attr_device_info == timer_device, entity._param
+        assert entity._attr_unique_id.startswith(
+            f"{coordinator.unique_id}_{PANEL:04X}_TimerConfig."
+        ), entity._attr_unique_id
+
+    # Everything else of the panel's stays on the panel.
+    other = _by_param(sensors, "PwrMode")
+    assert other._attr_device_info == coordinator.device_info(PANEL)
+
+
 def test_the_schedule_and_count_are_named_and_iconed() -> None:
     for name in ("strings.json", "translations/en.json", "translations/de.json"):
         sensors = json.loads((SRC / name).read_text())["entity"]["sensor"]

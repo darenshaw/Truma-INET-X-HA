@@ -11,7 +11,7 @@ from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .bus import Bus, Device
-from .const import DEV_NOT_DETECTED, DOMAIN
+from .const import DEV_NOT_DETECTED, DOMAIN, TIMER_TOPIC
 from .coordinator import TrumaCoordinator
 from .profiles import ROWS, Row, rows_for
 
@@ -97,6 +97,11 @@ class TrumaParamEntity(TrumaEntity):
         self._attr_entity_registry_enabled_default = row.enabled_default
         if row.placeholders is not None:
             self._attr_translation_placeholders = row.placeholders(param)
+        # The panel's timers have a device of their own (see
+        # ``panel_timers_device_info``); only the identity above says which
+        # bus device they came from.
+        if topic == TIMER_TOPIC:
+            self._attr_device_info = coordinator.panel_timers_device_info()
 
     @property
     def value(self) -> object:
