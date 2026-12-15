@@ -218,6 +218,7 @@ def install_homeassistant() -> None:
         PERCENTAGE="%",
         EntityCategory=EntityCategory,
         Platform=Platform,
+        UnitOfElectricCurrent=SimpleNamespace(AMPERE="A"),
         UnitOfElectricPotential=SimpleNamespace(VOLT="V"),
         UnitOfMass=SimpleNamespace(KILOGRAMS="kg"),
         UnitOfTemperature=SimpleNamespace(CELSIUS="°C"),
@@ -289,6 +290,7 @@ def install_homeassistant() -> None:
             ENUM="enum",
             WEIGHT="weight",
             BATTERY="battery",
+            CURRENT="current",
         ),
         SensorStateClass=SimpleNamespace(MEASUREMENT="measurement"),
     )
@@ -300,6 +302,7 @@ def install_homeassistant() -> None:
             CONNECTIVITY="connectivity",
             PLUG="plug",
             PROBLEM="problem",
+            POWER="power",
         ),
     )
     mod("homeassistant.components.switch", SwitchEntity=object,
@@ -397,6 +400,13 @@ class FakeCoordinator:
 
     def device_info(self, addr: int) -> dict:
         return {"identifiers": {("truma_inetx", f"{self.unique_id}_{addr:04X}")}}
+
+    def placeholder_identifier(self, group: str) -> str:
+        base = f"{self.unique_id}_FFFE"
+        return base if group == "other" else f"{base}_{group}"
+
+    def placeholder_device_info(self, group: str) -> dict:
+        return {"identifiers": {("truma_inetx", self.placeholder_identifier(group))}}
 
     def panel_timers_device_info(self) -> dict:
         return {

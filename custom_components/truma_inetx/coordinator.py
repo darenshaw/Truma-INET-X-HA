@@ -36,6 +36,8 @@ from .const import (
     CONF_DETECTED_ONLY,
     DEFAULT_DETECTED_ONLY,
     DEV_NOT_DETECTED,
+    PLACEHOLDER_GROUPS,
+    PLACEHOLDER_OTHER,
     DOMAIN,
     ISSUE_NO_PROXY_ROUTE_LEGACY,
     ISSUE_NO_ROUTE,
@@ -853,13 +855,7 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         exception only for addresses that name nothing themselves.
         """
         if addr == DEV_NOT_DETECTED:
-            return _with_hub(
-                self,
-                identifiers={(DOMAIN, f"{self.unique_id}_{addr:04X}")},
-                name="Not detected",
-                manufacturer=MANUFACTURER,
-                model="Mapped entities with no hardware on this bus",
-            )
+            return self.placeholder_device_info(PLACEHOLDER_OTHER)
         if addr == DEV_PANEL:
             panel = self._bus.devices.get(addr)
             return DeviceInfo(
@@ -917,6 +913,32 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
             name="Timers (HA)",
             manufacturer=MANUFACTURER,
             model="Home Assistant timers",
+        )
+
+    def placeholder_identifier(self, group: str) -> str:
+        """The device identifier of one placeholder group.
+
+        "other" keeps the identifier the single "Not detected" device had, so
+        updating renames that device instead of orphaning it.
+        """
+        base = f"{self.unique_id}_{DEV_NOT_DETECTED:04X}"
+        return base if group == PLACEHOLDER_OTHER else f"{base}_{group}"
+
+    def placeholder_device_info(self, group: str) -> DeviceInfo:
+        """The device the stand-ins for one kind of absent hardware sit on.
+
+        Named by the hardware ("Truma Combi (not fitted)") so an owner can
+        tell at a glance what each group would need and hide a whole group.
+        When the hardware does turn up, its entities are built on the real
+        bus device, named by the device itself, and the stand-ins go.
+        """
+        name, model = PLACEHOLDER_GROUPS[group]
+        return _with_hub(
+            self,
+            identifiers={(DOMAIN, self.placeholder_identifier(group))},
+            name=name,
+            manufacturer=MANUFACTURER,
+            model=model,
         )
 
     def panel_timers_device_info(self) -> DeviceInfo:

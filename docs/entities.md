@@ -112,18 +112,31 @@ Services → Truma iNet X → **Configure**) have a switch for this:
 With the switch **off**:
 
 - Every mapped parameter that no device on your bus publishes gets an entity on
-  a separate **Not detected** device below the panel. These entities are always
-  *unavailable*: there is no hardware behind them. Hide or disable the ones you
-  don't want, or use them to see what the integration would offer with the
-  hardware fitted.
+  a placeholder device below the panel, one per kind of hardware:
+
+  | Placeholder device | Stands in for |
+  |---|---|
+  | **Truma Combi (not fitted)** | Combi / Aventa heating, hot water, energy source, flame, air circulation |
+  | **Power unit (not fitted)** | Nordelettronica NE315, Schaudt EBL and other 12 V power units: leisure battery, D+, 12 V supply, mains |
+  | **Air conditioner (not fitted)** | Truma Aventa and other air conditioners: cooling, dehumidifying, ambient light |
+  | **Water tanks (not fitted)** | Fresh and grey water levels, water pump |
+  | **Gas bottles (not fitted)** | Truma LevelControl gas bottle sensors |
+  | **Other (not reported)** | Panel extras this panel does not publish, such as empty timer slots |
+
+  These entities are always *unavailable*: there is no hardware behind them.
+  Hide or disable a whole device you don't need, or use them to see what the
+  integration would offer with the hardware fitted. Placeholders made before
+  3.6.4 keep their entity ids (they start `not_detected_`); new ones are named
+  after their placeholder device.
 - Placeholders are created only once parameter discovery has finished, so a
   parameter that is just slow to arrive is not mistaken for missing hardware.
 - Empty timer slots (the ones the panel marks unavailable) are created too.
 - If the hardware turns up later, its real entity is created on its own device,
-  and the placeholder is removed from the entity registry, so it is never listed
-  twice.
+  named by the hardware itself (for example *Combi 6 E*, *EBL25x 5* or
+  *FreshJet 6*) and hung off the panel, and the placeholder is removed from the
+  entity registry, so it is never listed twice.
 
-Turning the switch back **on** removes the Not detected device, its entities and
+Turning the switch back **on** removes the placeholder devices, their entities and
 the empty timer slots. Changing the switch reloads the integration; Home
 Assistant does not need a restart.
 

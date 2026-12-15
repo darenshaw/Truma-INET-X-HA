@@ -46,6 +46,7 @@ from homeassistant.const import (
     PERCENTAGE,
     EntityCategory,
     Platform,
+    UnitOfElectricCurrent,
     UnitOfElectricPotential,
     UnitOfMass,
     UnitOfTemperature,
@@ -505,6 +506,74 @@ ROWS: dict[tuple[str, str], tuple[Row, ...]] = {
             precision=1,
         ),
     ),
+    # -- leisure battery and 12 V, as a power distribution unit reports them --
+    #
+    # Not seen on this build's own bus. Taken from Moormerlander's ESPHome
+    # build of the same panel (esphome-truma-inetx), where a Nordelettronica
+    # NE315 Gen2 power distribution unit publishes them and testers checked them against
+    # the unit. Other units leave them unpublished, so on most vehicles they
+    # are "Not detected" stand-ins until the hardware says otherwise.
+    ("L1Bat", "SoC"): (
+        Row(
+            platform=Platform.SENSOR,
+            translation_key="leisure_battery_soc",
+            device_class=SensorDeviceClass.BATTERY,
+            state_class=SensorStateClass.MEASUREMENT,
+            unit=PERCENTAGE,
+            precision=0,
+        ),
+    ),
+    ("L1Bat", "Current"): (
+        Row(
+            platform=Platform.SENSOR,
+            translation_key="leisure_battery_current",
+            device_class=SensorDeviceClass.CURRENT,
+            state_class=SensorStateClass.MEASUREMENT,
+            unit=UnitOfElectricCurrent.AMPERE,
+            # Hundredths of an amp, positive while charging.
+            scale=0.01,
+            precision=2,
+        ),
+    ),
+    ("L1Bat", "NomCapacity"): (
+        Row(
+            platform=Platform.SENSOR,
+            translation_key="leisure_battery_capacity",
+            # Home Assistant has no unit constant for amp-hours.
+            unit="Ah",
+            precision=0,
+            entity_category=EntityCategory.DIAGNOSTIC,
+        ),
+    ),
+    ("PowerSupply", "DPlus"): (
+        Row(
+            platform=Platform.BINARY_SENSOR,
+            translation_key="engine_running",
+            # D+ is live while the vehicle's alternator is charging.
+            device_class=BinarySensorDeviceClass.RUNNING,
+        ),
+    ),
+    ("PowerSupply", "12VPower"): (
+        Row(
+            platform=Platform.BINARY_SENSOR,
+            translation_key="supply_12v",
+            device_class=BinarySensorDeviceClass.POWER,
+        ),
+    ),
+    ("PowerSupply", "MainSwitch"): (
+        Row(
+            platform=Platform.BINARY_SENSOR,
+            translation_key="main_switch_12v",
+            device_class=BinarySensorDeviceClass.POWER,
+        ),
+    ),
+    ("Switches", "Active"): (
+        Row(
+            platform=Platform.BINARY_SENSOR,
+            translation_key="switch_outputs",
+            entity_category=EntityCategory.DIAGNOSTIC,
+        ),
+    ),
     # Shore power as the electrical block sees it -- a second, independent
     # answer to a question many vehicles already answer with a smart plug, and
     # worth having precisely because the two can disagree.
@@ -731,6 +800,43 @@ ROWS: dict[tuple[str, str], tuple[Row, ...]] = {
             # 0-10 is a Combi's, and it used to be handed to every device that
             # published the parameter, roof air conditioners included.
             fallback_bounds=(0, 10),
+        ),
+    ),
+    # Whether the fan is moving air, on a Combi or a roof unit. Read as 1 only,
+    # as the ESPHome build reads it: the Active family's 2 is standing by.
+    ("AirCirculation", "Active"): (
+        Row(
+            platform=Platform.BINARY_SENSOR,
+            translation_key="air_circulation_active",
+            device_class=BinarySensorDeviceClass.RUNNING,
+            on_values=(ActiveState.ACTIVE,),
+        ),
+    ),
+    # -- Truma Aventa Compact Plus 2nd gen -------------------------------
+    #
+    # From the ESPHome build's Aventa example (address 0x0801, Aventa firmware
+    # 1.10.5, panel 3.5.38), contributed and tested by an Aventa owner there.
+    ("AirDehumid", "Active"): (
+        Row(
+            platform=Platform.BINARY_SENSOR,
+            translation_key="dehumidifying",
+            device_class=BinarySensorDeviceClass.RUNNING,
+            on_values=(ActiveState.ACTIVE,),
+        ),
+    ),
+    ("AmbientLight", "Active"): (
+        Row(
+            platform=Platform.SWITCH,
+            translation_key="ambient_light",
+            device_class=SwitchDeviceClass.SWITCH,
+        ),
+    ),
+    ("AmbientLight", "LightStep"): (
+        Row(
+            platform=Platform.NUMBER,
+            translation_key="ambient_light_brightness",
+            unit=PERCENTAGE,
+            fallback_bounds=(0, 100),
         ),
     ),
     # -- cooling ---------------------------------------------------------
