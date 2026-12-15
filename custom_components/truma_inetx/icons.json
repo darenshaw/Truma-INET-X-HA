@@ -98,6 +98,12 @@
       },
       "temperature_source": {
         "default": "mdi:thermometer-lines"
+      },
+      "timer_schedule": {
+        "default": "mdi:calendar-clock"
+      },
+      "active_timers": {
+        "default": "mdi:timer-cog-outline"
       }
     },
     "switch": {

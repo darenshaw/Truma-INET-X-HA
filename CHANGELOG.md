@@ -4,6 +4,19 @@ Changes to the Alde Compact 3020 build of the Truma iNet X integration.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.6.3 — 2026-12-15
+
+### Added
+- **Timer schedule 1–6**: a sensor for each filled panel timer slot showing
+  what it holds in one line, e.g. "23 °C: 06:30, daily" or
+  "07:00-07:30, Mon Tue Wed Thu Fri". The name, start, end and days are also
+  attributes. The timer itself stays read-only over BLE; it is still set up on
+  the panel and armed with its **Timer N** switch.
+- **Active timers**: how many panel timer slots are armed
+  (`TimerConfig.TimerEnableCount`), where the panel publishes it.
+- Idea from Moormerlander's ESPHome build of this panel
+  (esphome-truma-inetx), which reads the same parameters.
+
 ## 3.6.2 — 2026-12-15
 
 ### Fixed
