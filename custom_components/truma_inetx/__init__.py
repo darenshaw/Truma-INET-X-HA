@@ -20,7 +20,12 @@ from .const import (
     DOMAIN,
     LOGGER,
 )
-from .coordinator import TrumaConfigEntry, TrumaCoordinator
+from .coordinator import (
+    TrumaConfigEntry,
+    TrumaCoordinator,
+    device_info_fields,
+    registry_device,
+)
 from .profiles import rows_for
 from .timers import TimerManager, async_register_services, async_register_websocket
 from .truma.const import DEV_PANEL
@@ -151,7 +156,9 @@ async def _async_finish_setup(
     # "nothing has answered" and "the integration did nothing".
     hub = dr.async_get(hass).async_get_or_create(
         config_entry_id=entry.entry_id,
-        **coordinator.device_info(DEV_PANEL),
+        # Unpacked through a plain dict: unpacking a dataclass DeviceInfo
+        # is deprecated from 2026.12 and stops working in 2027.12.
+        **device_info_fields(coordinator.device_info(DEV_PANEL)),
     )
     # And hand back the registry's own id for it, which is what a bus device
     # hangs off on a Home Assistant new enough to want one. It is knowable
@@ -239,8 +246,10 @@ def _async_remove_placeholders(
 ) -> None:
     """Drop the "Not detected" device and its entities once the option is on."""
     devices = dr.async_get(hass)
-    device = devices.async_get_device(
-        identifiers={(DOMAIN, f"{coordinator.unique_id}_{DEV_NOT_DETECTED:04X}")}
+    device = registry_device(
+        devices,
+        (DOMAIN, f"{coordinator.unique_id}_{DEV_NOT_DETECTED:04X}"),
+        entry.entry_id,
     )
     if device is None:
         return

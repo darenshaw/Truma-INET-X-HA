@@ -190,6 +190,7 @@ class _Coord:
     unique_id = "Truma iNetX-FFB4D1"
     poll_interval = 0
     _client = None
+    config_entry = types.SimpleNamespace(entry_id="entry-id")
 
     def __init__(self, clock: _Clock) -> None:
         self.hass = types.SimpleNamespace(

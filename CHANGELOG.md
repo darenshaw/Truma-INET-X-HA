@@ -4,6 +4,21 @@ Changes to the Alde Compact 3020 build of the Truma iNet X integration.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.6.2 — 2026-12-15
+
+### Fixed
+- Ready for Home Assistant 2027. The device registry calls that HA 2026.12
+  reports as deprecated are replaced, so nothing breaks in 2027.8 or 2027.12:
+  - devices are linked to the panel when their device info is built, rather
+    than by setting `via_device_id` on it like a dict;
+  - device info is read and unpacked through `as_dict()` rather than
+    `.get()` or `**`;
+  - devices are looked up with `async_get_device_by_identifier` rather than
+    `async_get_device`.
+- Older Home Assistant versions keep working: each change falls back to the
+  old call where the new one does not exist.
+- No change to devices, entity ids, history, automations or dashboards.
+
 ## 3.6.1 — 2026-12-15
 
 ### Fixed
