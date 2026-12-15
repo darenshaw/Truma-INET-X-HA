@@ -243,6 +243,9 @@
       },
       "leisure_battery_capacity": {
         "name": "Leisure battery capacity"
+      },
+      "raw_parameter": {
+        "name": "{parameter} (raw)"
       }
     },
     "switch": {
