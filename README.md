@@ -2,7 +2,7 @@
 
 > **This is a modified copy of [rpodgorny/hass-truma-inetx](https://github.com/rpodgorny/hass-truma-inetx)**
 > (GPL-3.0), based on its 0.9.0b25, with support for an **Alde Compact 3020 and 3030 as well as the Truma Combi D and e (see compatibility list)**
-> bbehind a Truma iNet X panel: electric heating in 1 / 2 / 3 kW steps, gas and
+> behind a Truma iNet X panel: electric heating in 1 / 2 / 3 kW steps, gas and
 > hot-water switches, energy source priority, outside temperature and an
 > air-heating flag. A Alde 3020 and 3030 behaves exactly as upstream.
 >
@@ -26,12 +26,12 @@
 > ![Truma timers card](docs/images/truma-timers-card.png)
 >
 > The Alde changes have been offered upstream. Please report problems with
-> this build [here](https://github.com/darenshaw/truma-inet-x-to-alde-3020/issues).
+> this build [here](https://github.com/darenshaw/truma-inet-x-ha/issues).
 
 # Truma iNet X (Alde 3020) — Home Assistant integration
 
 [![HACS: custom](https://img.shields.io/badge/HACS-custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
-[![Validate](https://github.com/darenshaw/truma-inet-x-to-alde-3020/actions/workflows/validate.yml/badge.svg)](https://github.com/darenshaw/truma-inet-x-to-alde-3020/actions/workflows/validate.yml)
+[![Validate](https://github.com/darenshaw/truma-inet-x-ha/actions/workflows/validate.yml/badge.svg)](https://github.com/darenshaw/truma-inet-x-ha/actions/workflows/validate.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 Local push integration for the **Truma iNet X** control panel over Bluetooth LE.
@@ -63,10 +63,10 @@ commits, the proxy config and how Home Assistant picks the path.
 
 ## Install
 
-[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=darenshaw&repository=truma-inet-x-to-alde-3020&category=integration)
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=darenshaw&repository=truma-inet-x-ha&category=integration)
 
 Or by hand: HACS → ⋮ → **Custom repositories** → add
-`https://github.com/darenshaw/truma-inet-x-to-alde-3020` as category **Integration**,
+`https://github.com/darenshaw/truma-inet-x-ha` as category **Integration**,
 install **Truma iNet X (Alde 3020)**, restart Home Assistant. Without HACS, copy
 `custom_components/truma_inetx/` into `config/custom_components/` and restart.
 
@@ -123,7 +123,7 @@ report yet
 | **Truma LevelControl** gas bottle sensors | ✅ two bottles, named per bottle |
 | Fresh and grey water tank sensors | ⚪ mapped, no report yet |
 
-Have something not listed, or marked ⚪? Please [open an issue](https://github.com/darenshaw/truma-inet-x-to-alde-3020/issues)
+Have something not listed, or marked ⚪? Please [open an issue](https://github.com/darenshaw/truma-inet-x-ha/issues)
 with what the device page shows, so it can be moved up the list.
 
 ## What you get
