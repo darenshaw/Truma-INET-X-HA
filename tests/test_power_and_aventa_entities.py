@@ -9,7 +9,7 @@ Plus 2nd gen publish them. What it pins:
 1. each is built on the device that publishes it, with the right scale,
 2. with "Only create entities for detected hardware" off, each one nothing
    publishes is a placeholder stand-in, grouped by the hardware it needs,
-3. a stand-in for a panel timer stays on "Other (not reported)", not "Timers (iNet X)",
+3. a stand-in for a panel timer stays on "Other", not "Timers (iNet X)",
 4. every new key is named in all three languages and iconed.
 
 Run: ``python3 tests/test_power_and_aventa_entities.py``

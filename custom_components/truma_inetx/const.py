@@ -89,9 +89,11 @@ DEFAULT_DETECTED_ONLY = True
 DEV_NOT_DETECTED = 0xFFFE
 
 # The placeholder entities are split by the kind of hardware that would
-# publish them, so an owner without a Combi sees "Truma Combi (not fitted)"
-# and can hide it whole, rather than one long list. Each group is a device of
-# its own; only the device moves, never the entity: unique ids are built from
+# publish them, so an owner without a Combi sees a "Truma Combi" device of
+# always-unavailable entities and can hide it whole, rather than one long
+# list. The names are plain hardware names; the model says "Placeholder" so
+# the device page still tells it apart from a real one. Each group is a
+# device of its own; only the device moves, never the entity: unique ids are built from
 # DEV_NOT_DETECTED as before, and Home Assistant keeps an entity's id when its
 # device changes. "other" keeps the old placeholder device's identifier, so an
 # existing "Not detected" device is renamed rather than left behind empty.
@@ -99,15 +101,15 @@ DEV_NOT_DETECTED = 0xFFFE
 # Each entry: group key -> (device name, model).
 PLACEHOLDER_OTHER = "other"
 PLACEHOLDER_GROUPS: dict[str, tuple[str, str]] = {
-    "combi": ("Truma Combi (not fitted)", "Truma Combi / Aventa heating and hot water"),
+    "combi": ("Truma Combi", "Placeholder: Truma Combi / Aventa heating and hot water"),
     "power": (
-        "Power unit (not fitted)",
-        "Nordelettronica NE315, Schaudt EBL and other 12 V power units",
+        "Power unit",
+        "Placeholder: Nordelettronica NE315, Schaudt EBL and other 12 V power units",
     ),
-    "aircon": ("Air conditioner (not fitted)", "Truma Aventa and other air conditioners"),
-    "water": ("Water tanks (not fitted)", "Fresh and grey water tank sensors"),
-    "gas": ("Gas bottles (not fitted)", "Truma LevelControl gas bottle sensors"),
-    PLACEHOLDER_OTHER: ("Other (not reported)", "Mapped entities with no hardware on this bus"),
+    "aircon": ("Air conditioner", "Placeholder: Truma Aventa and other air conditioners"),
+    "water": ("Water tanks", "Placeholder: Fresh and grey water tank sensors"),
+    "gas": ("Gas bottles", "Placeholder: Truma LevelControl gas bottle sensors"),
+    PLACEHOLDER_OTHER: ("Other", "Placeholder: Mapped entities with no hardware on this bus"),
 }
 
 # Topic -> group; (topic, param) entries override the topic's group.

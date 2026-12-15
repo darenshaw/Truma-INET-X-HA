@@ -4,6 +4,21 @@ Changes to the Alde Compact 3020 build of the Truma iNet X integration.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.6.5 — 2026-12-15
+
+### Changed
+- Placeholder devices use plain hardware names: **Truma Combi**, **Power
+  unit**, **Air conditioner**, **Water tanks**, **Gas bottles** and **Other**,
+  without "(not fitted)" / "(not reported)". Their model starts
+  "Placeholder:" so the device page still says what they are. Entity ids do
+  not change.
+
+### Docs
+- README: a **Supported hardware** section listing heaters and boilers (Alde
+  Compact 3020 HE / 3030, Truma Combi gas, E, D and D E), air conditioners,
+  power units, tanks and gas sensors, each marked measured, mapped, tested
+  on the original integration (Combi D and E variants) or expected.
+
 ## 3.6.4 — 2026-12-15
 
 ### Added

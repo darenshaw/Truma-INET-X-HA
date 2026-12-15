@@ -82,6 +82,49 @@ screen is up:
 Usually done in seconds. If not — the panel stores only ~4 bonds and rejects
 new ones when full: [pairing](docs/pairing.md).
 
+## Supported hardware
+
+The integration talks to whatever the iNet X panel reports on its bus, so the
+list below is what has been seen, not a hard limit. Anything that has reported
+shows up as its own device under the panel, named by the hardware (for example
+*Combi 6 E* or *EBL25x 5*).
+
+✅ measured on a real vehicle · 🟡 mapped from another project's testing, not yet
+seen with this integration · 🔵 tested on the original
+[hass-truma-inetx](https://github.com/rpodgorny/hass-truma-inetx) integration this
+build is based on · ⚪ same family and protocol, expected to work, no
+report yet
+
+### Heaters and boilers
+
+| Hardware | Fuel | Status |
+|---|---|---|
+| **Alde Compact 3020 HE / 3030** | Gas + electric (1 / 2 / 3 kW) | ✅ the developer's own van |
+| **Truma Combi 4 / 6** | Gas | ✅ Combi 4 ([#22](https://github.com/rpodgorny/hass-truma-inetx/issues/22), [#24](https://github.com/rpodgorny/hass-truma-inetx/issues/24)) · ⚪ Combi 6 |
+| **Truma Combi 4 E / 6 E** | Gas + electric (900 / 1800 W) | 🔵 (Combi 6 E measured in [#15](https://github.com/rpodgorny/hass-truma-inetx/issues/15)) |
+| **Truma Combi D 4 / D 6** | Diesel | 🔵 (Combi D 4 GEN2 measured) |
+| **Truma Combi D 4 E / D 6 E** | Diesel + electric | 🔵 |
+
+### Air conditioning
+
+| Hardware | Status |
+|---|---|
+| **Dometic FreshJet 2200** (roof unit) | ✅ ([#23](https://github.com/rpodgorny/hass-truma-inetx/issues/23)) |
+| **Truma Aventa Compact Plus** 2nd gen | 🟡 dehumidifying and ambient light, from [esphome-truma-inetx](https://github.com/Moormerlander/esphome-truma-inetx) |
+| Other Truma Aventa models | ⚪ |
+
+### Power units, tanks and gas
+
+| Hardware | Status |
+|---|---|
+| **Schaudt EBL** electrical block | ✅ ([#23](https://github.com/rpodgorny/hass-truma-inetx/issues/23)) |
+| **Nordelettronica NE315** Gen2 | 🟡 leisure battery, D+, 12 V supply, from [esphome-truma-inetx](https://github.com/Moormerlander/esphome-truma-inetx) |
+| **Truma LevelControl** gas bottle sensors | ✅ two bottles, named per bottle |
+| Fresh and grey water tank sensors | ⚪ mapped, no report yet |
+
+Have something not listed, or marked ⚪? Please [open an issue](https://github.com/darenshaw/truma-inet-x-to-alde-3020/issues)
+with what the device page shows, so it can be moved up the list.
+
 ## What you get
 
 The panel is a gateway, not a heater remote, so Home Assistant gets the bus:
