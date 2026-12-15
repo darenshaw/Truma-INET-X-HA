@@ -90,7 +90,9 @@ shows up as its own device under the panel, named by the hardware (for example
 *Combi 6 E* or *EBL25x 5*).
 
 ✅ measured on a real vehicle · 🟡 mapped from another project's testing, not yet
-seen with this integration · ⚪ same family and protocol, expected to work, no
+seen with this integration · 🔵 tested on the original
+[hass-truma-inetx](https://github.com/rpodgorny/hass-truma-inetx) integration this
+build is based on · ⚪ same family and protocol, expected to work, no
 report yet
 
 ### Heaters and boilers
@@ -99,9 +101,9 @@ report yet
 |---|---|---|
 | **Alde Compact 3020 HE / 3030** | Gas + electric (1 / 2 / 3 kW) | ✅ the developer's own van |
 | **Truma Combi 4 / 6** | Gas | ✅ Combi 4 ([#22](https://github.com/rpodgorny/hass-truma-inetx/issues/22), [#24](https://github.com/rpodgorny/hass-truma-inetx/issues/24)) · ⚪ Combi 6 |
-| **Truma Combi 4 E / 6 E** | Gas + electric (900 / 1800 W) | ✅ Combi 6 E ([#15](https://github.com/rpodgorny/hass-truma-inetx/issues/15)) · ⚪ Combi 4 E |
-| **Truma Combi D 4 / D 6** | Diesel | ✅ Combi D 4 GEN2 · ⚪ Combi D 6 |
-| **Truma Combi D 4 E / D 6 E** | Diesel + electric | ⚪ |
+| **Truma Combi 4 E / 6 E** | Gas + electric (900 / 1800 W) | 🔵 (Combi 6 E measured in [#15](https://github.com/rpodgorny/hass-truma-inetx/issues/15)) |
+| **Truma Combi D 4 / D 6** | Diesel | 🔵 (Combi D 4 GEN2 measured) |
+| **Truma Combi D 4 E / D 6 E** | Diesel + electric | 🔵 |
 
 ### Air conditioning
 
