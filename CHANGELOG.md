@@ -13,6 +13,12 @@ Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
   "Placeholder:" so the device page still says what they are. Entity ids do
   not change.
 
+### Docs
+- README: a **Supported hardware** section listing heaters and boilers (Alde
+  Compact 3020 HE / 3030, Truma Combi gas, E, D and D E), air conditioners,
+  power units, tanks and gas sensors, each marked measured, mapped or
+  expected.
+
 ## 3.6.4 — 2026-12-15
 
 ### Added
