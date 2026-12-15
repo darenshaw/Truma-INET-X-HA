@@ -218,6 +218,7 @@ def install_homeassistant() -> None:
         PERCENTAGE="%",
         EntityCategory=EntityCategory,
         Platform=Platform,
+        UnitOfElectricCurrent=SimpleNamespace(AMPERE="A"),
         UnitOfElectricPotential=SimpleNamespace(VOLT="V"),
         UnitOfMass=SimpleNamespace(KILOGRAMS="kg"),
         UnitOfTemperature=SimpleNamespace(CELSIUS="°C"),
@@ -289,6 +290,7 @@ def install_homeassistant() -> None:
             ENUM="enum",
             WEIGHT="weight",
             BATTERY="battery",
+            CURRENT="current",
         ),
         SensorStateClass=SimpleNamespace(MEASUREMENT="measurement"),
     )
@@ -300,6 +302,7 @@ def install_homeassistant() -> None:
             CONNECTIVITY="connectivity",
             PLUG="plug",
             PROBLEM="problem",
+            POWER="power",
         ),
     )
     mod("homeassistant.components.switch", SwitchEntity=object,

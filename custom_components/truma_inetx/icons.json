@@ -12,6 +12,24 @@
       },
       "needs_energy": {
         "default": "mdi:lightning-bolt-outline"
+      },
+      "engine_running": {
+        "default": "mdi:engine"
+      },
+      "supply_12v": {
+        "default": "mdi:car-battery"
+      },
+      "main_switch_12v": {
+        "default": "mdi:power"
+      },
+      "switch_outputs": {
+        "default": "mdi:electric-switch"
+      },
+      "air_circulation_active": {
+        "default": "mdi:fan"
+      },
+      "dehumidifying": {
+        "default": "mdi:water-percent"
       }
     },
     "button": {
@@ -34,6 +52,9 @@
       },
       "temperature_offset": {
         "default": "mdi:thermometer-plus"
+      },
+      "ambient_light_brightness": {
+        "default": "mdi:brightness-6"
       }
     },
     "select": {
@@ -104,6 +125,15 @@
       },
       "active_timers": {
         "default": "mdi:timer-cog-outline"
+      },
+      "leisure_battery_soc": {
+        "default": "mdi:battery"
+      },
+      "leisure_battery_current": {
+        "default": "mdi:current-dc"
+      },
+      "leisure_battery_capacity": {
+        "default": "mdi:battery-high"
       }
     },
     "switch": {
@@ -133,6 +163,9 @@
       },
       "water_pump": {
         "default": "mdi:water-pump"
+      },
+      "ambient_light": {
+        "default": "mdi:lightbulb"
       }
     }
   }

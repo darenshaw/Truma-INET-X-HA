@@ -69,6 +69,24 @@
       },
       "needs_energy": {
         "name": "Requesting energy"
+      },
+      "engine_running": {
+        "name": "Engine running (D+)"
+      },
+      "supply_12v": {
+        "name": "12 V supply"
+      },
+      "main_switch_12v": {
+        "name": "12 V main switch"
+      },
+      "switch_outputs": {
+        "name": "Switch outputs active"
+      },
+      "air_circulation_active": {
+        "name": "Air circulation"
+      },
+      "dehumidifying": {
+        "name": "Dehumidifying"
       }
     },
     "button": {
@@ -91,6 +109,9 @@
       },
       "temperature_offset": {
         "name": "Temperature offset"
+      },
+      "ambient_light_brightness": {
+        "name": "Ambient light brightness"
       }
     },
     "select": {
@@ -213,6 +234,15 @@
       },
       "active_timers": {
         "name": "Active timers"
+      },
+      "leisure_battery_soc": {
+        "name": "Leisure battery charge"
+      },
+      "leisure_battery_current": {
+        "name": "Leisure battery current"
+      },
+      "leisure_battery_capacity": {
+        "name": "Leisure battery capacity"
       }
     },
     "switch": {
@@ -242,6 +272,9 @@
       },
       "water_pump": {
         "name": "Fresh water pump"
+      },
+      "ambient_light": {
+        "name": "Ambient light"
       }
     }
   },

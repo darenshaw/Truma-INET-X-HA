@@ -100,7 +100,7 @@ class TrumaParamEntity(TrumaEntity):
         # The panel's timers have a device of their own (see
         # ``panel_timers_device_info``); only the identity above says which
         # bus device they came from.
-        if topic == TIMER_TOPIC:
+        if topic == TIMER_TOPIC and addr != DEV_NOT_DETECTED:
             self._attr_device_info = coordinator.panel_timers_device_info()
 
     @property

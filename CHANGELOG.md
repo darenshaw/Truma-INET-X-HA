@@ -4,6 +4,26 @@ Changes to the Alde Compact 3020 build of the Truma iNet X integration.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.6.4 — 2026-12-15
+
+### Added
+- Rows for hardware this build has not seen itself, taken from Moormerlander's
+  ESPHome build of the same panel (esphome-truma-inetx), where testers checked
+  them. On a vehicle without that hardware they appear only as **Not
+  detected** stand-ins, with "Only create entities for detected hardware" off.
+  - Power distribution unit (e.g. Nordelettronica NE315 Gen2): **Leisure
+    battery charge**, **Leisure battery current** (+ = charging),
+    **Leisure battery capacity**, **Engine running (D+)**, **12 V supply**,
+    **12 V main switch**, **Switch outputs active**.
+  - Combi and roof units: **Air circulation** (running).
+  - Truma Aventa Compact Plus 2nd gen: **Dehumidifying**, **Ambient light**
+    switch and **Ambient light brightness**.
+- The Combi E energy source (diesel/gas and 900/1800 W) was already mapped.
+
+### Fixed
+- A "Not detected" stand-in for a panel timer parameter stays on **Not
+  detected** instead of joining **Timers (iNet X)**.
+
 ## 3.6.3 — 2026-12-15
 
 ### Added
