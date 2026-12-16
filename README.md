@@ -4,7 +4,7 @@
 > (GPL-3.0), based on its 0.9.0b25, with support for an **Alde Compact 3020 and 3030 as well as the Truma Combi D and e (see compatibility list)**
 > behind a Truma iNet X panel: electric heating in 1 / 2 / 3 kW steps, gas and
 > hot-water switches, energy source priority, outside temperature and an
-> air-heating flag. A Alde 3020 and 3030 behaves exactly as upstream.
+> air-heating flag. A Truma Combi setup behaves exactly as upstream.
 >
 > **Every entity on an Alde setup, what it does, and how to set the temperature:
 > [Alde Compact 3020](docs/alde-3020.md).**
@@ -14,7 +14,7 @@
 > adds a power button, an optional HVAC mode row and up to two rows of
 > switch/select/button tiles. See [dashboard cards](docs/card.md).
 >
-> **New in 3.6.0: Home Assistant timers.** Up to ten heating and hot water
+> **New in 3.6.0 (beta): Home Assistant timers.** Up to ten heating and hot water
 > timers with start and end times, days, temperature, energy priority,
 > electric level and gas, edited in place on the **Truma timers** card. They
 > set things once at the start and switch off at the end, so the Alde's load
@@ -38,7 +38,7 @@ Local push integration for the **Truma iNet X** control panel over Bluetooth LE.
 Heating, water heating, electric level, diesel burner, fan, timers, air conditioning (if fitted and linked to Alde Controller) and faults — whatever the vehicle's bus reports. No
 cloud, no Truma account, no LIN wiring.
 
-Developed against an iNet X driving a **Alde 3030 plus Control panel with Alde 3030 boiler fitted**. Other Truma appliances
+Developed against an iNet X with an **Alde 3030 Plus control panel and an Alde Compact 3020 HE boiler**. Other Truma appliances
 speak the same protocol but are untested; reports welcome.
 
 > ### ⚠️ Updating from 0.8.x: **every entity id changes**
@@ -67,7 +67,7 @@ commits, the proxy config and how Home Assistant picks the path.
 
 Or by hand: HACS → ⋮ → **Custom repositories** → add
 `https://github.com/darenshaw/truma-inet-x-ha` as category **Integration**,
-install **Truma iNet X (Alde 3020)**, restart Home Assistant. Without HACS, copy
+install **Truma iNet X for HA**, restart Home Assistant. Without HACS, copy
 `custom_components/truma_inetx/` into `config/custom_components/` and restart.
 
 ## Pair
@@ -78,7 +78,7 @@ screen is up:
 1. Put the panel **freshly** into add-device mode (Truma iNet X app, or at the
    panel).
 2. Settings → Devices & Services: the panel should be discovered. Otherwise
-   **+ Add Integration** → *Truma iNet X (Alde 3020)*.
+   **+ Add Integration** → *Truma iNet X for HA*.
 3. Press **Submit once**. Repeated submits make the panel need re-arming.
 
 Usually done in seconds. If not — the panel stores only ~4 bonds and rejects

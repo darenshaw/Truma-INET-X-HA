@@ -4,6 +4,14 @@ Changes to the Alde Compact 3020 build of the Truma iNet X integration.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## Unreleased
+
+### Changed
+- README: timers marked as beta, development hardware corrected to an Alde
+  3030 Plus control panel with an Alde Compact 3020 HE boiler, install and
+  pairing steps use the new integration name **Truma iNet X for HA**, and the
+  upstream note now refers to Truma Combi setups.
+
 ## 3.7.0 — 2026-12-15
 
 ### Added
