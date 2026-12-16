@@ -4,6 +4,35 @@ Changes to the Alde Compact 3020 build of the Truma iNet X integration.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.7.1 — 2026-12-16
+
+Four improvements taken from
+[WomoNET/ha-truma-inetx](https://github.com/WomoNET/ha-truma-inetx), whose
+command sequences were verified on a Combi 6. None changes anything on an
+Alde.
+
+### Fixed
+- **Combi ventilation.** Choosing fan only now sets the mode and then
+  switches air circulation on, so a fan level set afterwards is no longer
+  ignored. Leaving fan only switches air circulation off first, which is what
+  ends ventilation on the panel. Only on an appliance that publishes
+  `AirCirculation.Active`.
+- **Combi hot water.** Picking a temperature with hot water off switches it
+  on, waits for the heater to report ready, and only then sends the step; a
+  step sent earlier left the heater stuck in ready. A heater that answers
+  "ready" (idle) to being switched on is no longer taken for a discarded
+  write, which used to end the session. Hot water already on is not switched
+  on again.
+
+### Added
+- **Pair again prompt.** If connecting fails 8 times in a row while the panel
+  is advertising, Home Assistant shows a re-pair card for the panel (the
+  panel keeps about four pairings and drops the oldest when a phone is
+  added). It runs the same pairing step as setup.
+- **Faster return.** When the panel is heard again after a minute or more of
+  silence, the integration reconnects at once instead of waiting out the
+  retry delay.
+
 ## 3.7.0 — 2026-12-15
 
 ### Added

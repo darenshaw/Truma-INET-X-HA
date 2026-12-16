@@ -298,6 +298,26 @@ def _panel_infos(hass: HomeAssistant, name: str) -> list:
     ]
 
 
+def async_track_panel_heard(
+    hass: HomeAssistant, name: str, on_heard: Callable[[], None]
+) -> Callable[[], None]:
+    """Call ``on_heard`` for every advert from this panel; returns the unsubscribe.
+
+    Matched like :func:`_panel_infos` -- by exact name, or by Truma's service
+    UUID because under passive scanning the panel gives no name. Registered
+    without a matcher for the same reason: a name matcher would never fire on
+    a passive scanner, and the UUID's first word varies by panel generation.
+    """
+
+    def _heard(info, _change) -> None:
+        if info.name == name or has_truma_uuid(info.service_uuids):
+            on_heard()
+
+    return bluetooth.async_register_callback(
+        hass, _heard, None, bluetooth.BluetoothScanningMode.PASSIVE
+    )
+
+
 def async_panel_advertising(hass: HomeAssistant, name: str) -> bool:
     """Return True when the panel is being heard at all, by any scanner.
 

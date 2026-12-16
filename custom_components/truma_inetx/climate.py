@@ -396,15 +396,48 @@ class TrumaClimate(TrumaEntity, ClimateEntity):
     async def async_set_fan_mode(self, fan_mode: str) -> None:
         """Set this appliance's circulation level."""
         level = 0 if fan_mode == FAN_OFF else int(fan_mode)
+        if level and self.hvac_mode == HVACMode.FAN_ONLY:
+            # In ventilation a level is ignored until circulation is on.
+            await self._async_circulation(on=True)
         await self.coordinator.async_write(
             self._addr, "AirCirculation", "FanLevel", level
         )
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
-        """Set the heating mode (relayed by the panel)."""
+        """Set the heating mode (relayed by the panel).
+
+        Ventilation takes more than the mode, in a fixed order, verified on a
+        Combi 6 by WomoNET/ha-truma-inetx: into it, the mode first and then
+        AirCirculation.Active on, or a fan level set afterwards is ignored;
+        out of it, AirCirculation.Active off first, which is what actually
+        ends ventilation on the panel. Only on an appliance that publishes
+        AirCirculation.Active -- one that does not gets the mode alone, as
+        before.
+        """
+        leaving_fan = (
+            self.hvac_mode == HVACMode.FAN_ONLY and hvac_mode != HVACMode.FAN_ONLY
+        )
+        if leaving_fan:
+            await self._async_circulation(on=False)
         await self.coordinator.async_write(
             self._addr, "RoomClimate", "Mode", _HVAC_TO_MODE[hvac_mode]
         )
+        if hvac_mode == HVACMode.FAN_ONLY:
+            await self._async_circulation(on=True)
+
+    async def _async_circulation(self, *, on: bool) -> None:
+        """Switch this appliance's air circulation, where it has one to switch."""
+        current = self.device.get("AirCirculation", "Active")
+        if not isinstance(current, int):
+            return
+        if on and current == ActiveState.OFF:
+            await self.coordinator.async_write(
+                self._addr, "AirCirculation", "Active", ActiveState.ACTIVE
+            )
+        elif not on and current != ActiveState.OFF:
+            await self.coordinator.async_write(
+                self._addr, "AirCirculation", "Active", ActiveState.OFF
+            )
 
     async def async_turn_on(self) -> None:
         """Turn heating on."""

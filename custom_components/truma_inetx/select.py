@@ -122,5 +122,13 @@ class TrumaSelect(TrumaParamEntity, SelectEntity):
             # A step is being chosen, and this function is switched off in its
             # own right: switch it on before saying which step. Selecting the
             # invented off writes off_param itself, and nothing else.
-            await self.async_write(off_param, 1)
+            #
+            # Only when it is off, and the step only once it is on: a Combi
+            # switching hot water on reports "ready" first, and a step sent
+            # before that leaves it stuck in ready (WomoNET/ha-truma-inetx,
+            # verified on a Combi 6). async_write waits for the device to
+            # publish the switch-on, ready included, so the order holds. A
+            # function already on -- ACTIVE or IDLE -- is left alone.
+            if self.device.get(self._topic, off_param) in (None, 0):
+                await self.async_write(off_param, 1)
         await self.async_write(param, value)

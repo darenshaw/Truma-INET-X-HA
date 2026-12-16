@@ -60,6 +60,7 @@ jobs:
           test_measure_request.py
           test_keep_alive.py
           test_param_meta.py
+          test_repair_and_return.py
           "
           ran=0
           status=0
@@ -93,3 +94,4 @@ jobs:
       - run: python3 tests/test_measure_request.py
       - run: python3 tests/test_keep_alive.py
       - run: python3 tests/test_param_meta.py
+      - run: python3 tests/test_repair_and_return.py

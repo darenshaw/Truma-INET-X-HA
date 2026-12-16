@@ -221,6 +221,20 @@ def test_the_water_select_switches_the_function_off_rather_than_the_step() -> No
     ], coordinator.writes
 
 
+def test_hot_water_already_on_is_not_switched_on_again() -> None:
+    """Ready (IDLE) is on: only the step is written, nothing before it."""
+    coordinator = _coordinator()
+    made = stubs.setup_platform(SELECT, coordinator)
+    coordinator.report("WaterHeating", "Mode", 0, HEATER)
+    coordinator.report("WaterHeating", "Active", 2, HEATER)
+    water = _by_key(made, "water_mode")
+
+    asyncio.run(water.async_select_option("Hot (70 °C)"))
+    assert coordinator.writes == [(HEATER, "WaterHeating", "Mode", 2)], (
+        coordinator.writes
+    )
+
+
 def test_the_electric_element_can_be_switched_off() -> None:
     """#28: 0 is a step of this parameter's own, not an off we invent.
 
@@ -352,6 +366,44 @@ def test_the_climate_entity_can_reach_a_mode_the_panel_offers() -> None:
     assert coordinator.writes == [
         (HEATER, "RoomClimate", "Mode", 2)
     ], coordinator.writes
+
+
+def test_ventilation_switches_air_circulation_in_the_verified_order() -> None:
+    """Into ventilation: the mode, then circulation on. Out: circulation off first.
+
+    Verified on a Combi 6 by WomoNET/ha-truma-inetx -- a fan level is ignored
+    until circulation is on, and turning it off is what ends ventilation.
+    """
+    coordinator = _coordinator()
+    climate = _climate(coordinator)
+    coordinator.describe("RoomClimate", "Mode", PANEL, v=3, enum=_enum(COMBI_6E))
+    coordinator.report("AirCirculation", "Active", 0, HEATER)
+
+    asyncio.run(climate.async_set_hvac_mode("fan_only"))
+    assert coordinator.writes == [
+        (HEATER, "RoomClimate", "Mode", 5),
+        (HEATER, "AirCirculation", "Active", 1),
+    ], coordinator.writes
+
+    coordinator.writes.clear()
+    coordinator.report("RoomClimate", "Mode", 5, PANEL)
+    coordinator.report("AirCirculation", "Active", 1, HEATER)
+    asyncio.run(climate.async_set_hvac_mode("heat"))
+    assert coordinator.writes == [
+        (HEATER, "AirCirculation", "Active", 0),
+        (HEATER, "RoomClimate", "Mode", 3),
+    ], coordinator.writes
+
+
+def test_an_appliance_without_circulation_gets_the_mode_alone() -> None:
+    coordinator = _coordinator()
+    climate = _climate(coordinator)
+    coordinator.describe("RoomClimate", "Mode", PANEL, v=3, enum=_enum(COMBI_6E))
+
+    asyncio.run(climate.async_set_hvac_mode("fan_only"))
+    assert coordinator.writes == [(HEATER, "RoomClimate", "Mode", 5)], (
+        coordinator.writes
+    )
 
 
 def test_our_table_still_applies_where_nothing_was_described() -> None:

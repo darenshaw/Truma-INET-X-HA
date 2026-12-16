@@ -187,6 +187,7 @@ def _load():
     _mod("homeassistant.core", HomeAssistant=object, callback=lambda f: f)
     _mod(
         "homeassistant.config_entries",
+        SOURCE_REAUTH="reauth",
         SOURCE_RECONFIGURE="reconfigure",
         ConfigEntry=dict,
         ConfigFlow=_ConfigFlow,
