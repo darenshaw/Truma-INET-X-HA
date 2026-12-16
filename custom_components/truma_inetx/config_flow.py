@@ -18,7 +18,10 @@ from homeassistant.components.bluetooth import (
     async_ble_device_from_address,
     async_discovered_service_info,
 )
+from collections.abc import Mapping
+
 from homeassistant.config_entries import (
+    SOURCE_REAUTH,
     SOURCE_RECONFIGURE,
     ConfigEntry,
     ConfigFlow,
@@ -232,6 +235,20 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
         self._address = entry.data[CONF_ADDRESS]
         return await self.async_step_pair()
 
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
+        """Re-pair when connecting keeps failing with the panel in range.
+
+        Started by the coordinator (see ``_note_failure_in_range``): the panel
+        keeps about four bonds and drops the oldest when another phone is
+        added. The step that follows is the same pairing step as setup.
+        """
+        self._name = entry_data[CONF_NAME]
+        self._address = entry_data[CONF_ADDRESS]
+        self.context["title_placeholders"] = {"name": self._name}
+        return await self.async_step_pair()
+
     async def async_step_pair(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -267,6 +284,10 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
                 if self.source == SOURCE_RECONFIGURE:
                     return self.async_update_reload_and_abort(
                         self._get_reconfigure_entry(), data_updates=data
+                    )
+                if self.source == SOURCE_REAUTH:
+                    return self.async_update_reload_and_abort(
+                        self._get_reauth_entry(), data_updates=data
                     )
                 return self.async_create_entry(title=self._name, data=data)
             errors["base"] = "pairing_failed"

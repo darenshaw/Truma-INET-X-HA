@@ -29,9 +29,10 @@ from .bt import (
     address_kind,
     async_panel_advertising,
     async_resolve_device,
+    async_track_panel_heard,
     async_wait_until_heard,
 )
-from .bus import Bus, Device
+from .bus import ActiveState, Bus, Device
 from .const import (
     CONF_DETECTED_ONLY,
     DEFAULT_DETECTED_ONLY,
@@ -175,6 +176,38 @@ _WRITE_CONNECT_TIMEOUT = 75  # seconds
 # transfer identity and is returned even for frames the panel then discards, so
 # only the owning device republishing the value proves a write was applied.
 _WRITE_CONFIRM_TIMEOUT = 15  # seconds
+
+# Silence long enough to call the panel gone. Its adverts come every second or
+# so; a minute of nothing is a panel switched off or out of range, and the
+# first advert after that is worth an immediate attempt rather than the rest
+# of the backoff (WomoNET/ha-truma-inetx).
+_PANEL_GONE_AFTER = 60  # seconds
+# Failed connects in a row, with the panel advertising the whole time, before
+# Home Assistant asks for the pairing to be redone. The panel keeps about four
+# bonds and drops the oldest when a phone is added, which looks exactly like
+# this; transient slot and route trouble clears long before this many.
+_FAILURES_BEFORE_REPAIR = 8
+
+# The type-105 "is this running" parameters (see bus.ActiveState). Switching
+# one on is answered with ACTIVE or with IDLE -- a Combi switching hot water on
+# reports IDLE ("ready") first, and only then accepts a temperature step
+# (WomoNET/ha-truma-inetx, verified on a Combi 6). Either answer means the
+# write landed; waiting for ACTIVE alone timed out and ended the session.
+_ACTIVE_FAMILY = frozenset(
+    {
+        ("AirHeating", "Active"),
+        ("AirCooling", "Active"),
+        ("AirCirculation", "Active"),
+        ("WaterHeating", "Active"),
+    }
+)
+
+
+def _landed_values(topic: str, param: str, value: int) -> frozenset[int]:
+    """The published values that prove a write of ``value`` was applied."""
+    if (topic, param) in _ACTIVE_FAMILY and value == ActiveState.ACTIVE:
+        return frozenset({ActiveState.ACTIVE, ActiveState.IDLE})
+    return frozenset({value})
 # How long a stop waits for the session task to end before cancelling it. The
 # loop's own waits all watch the stop event, so this is only ever spent on a
 # task parked inside a connect attempt -- and it is spent by Home Assistant
@@ -281,6 +314,10 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         # bookkeeping. Kept whole so a save never drops a key it did not know.
         self._stored: dict = {}
         self._stop = False
+        # Connect failures in a row while the panel was advertising (see
+        # _FAILURES_BEFORE_REPAIR), and when it was last heard at all.
+        self._failures_in_range = 0
+        self._last_heard: float | None = None
         # Set on stop to interrupt the reconnect wait immediately (so unload is
         # not blocked for up to the full backoff delay).
         self._stop_event = asyncio.Event()
@@ -360,6 +397,24 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         self._session_task = self.config_entry.async_create_background_task(
             self.hass, self._run(), name=f"{DOMAIN} session {self.address}"
         )
+        self.config_entry.async_on_unload(
+            async_track_panel_heard(self.hass, self.unique_id, self._on_panel_heard)
+        )
+
+    @callback
+    def _on_panel_heard(self) -> None:
+        """Retry at once when a panel that had gone quiet is heard again.
+
+        Only on the return: waking on every advert would undo the backoff
+        that keeps an unreachable panel from monopolizing the adapter.
+        """
+        now = asyncio.get_running_loop().time()
+        last, self._last_heard = self._last_heard, now
+        if self._stop or self._connected_event.is_set():
+            return
+        if last is not None and now - last > _PANEL_GONE_AFTER:
+            LOGGER.debug("Truma %s heard again; reconnecting now", self.unique_id)
+            self._wake_event.set()
 
     async def async_stop(self) -> None:
         """Stop the session and close every link this coordinator holds.
@@ -598,6 +653,7 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
             except Exception as exc:  # noqa: BLE001
                 LOGGER.debug("Truma session ended: %s", exc)
                 self._note_attempt_failed()
+                self._note_failure_in_range()
             finally:
                 # Always tear the client down before the next attempt so a
                 # half-open link never lingers holding a connection slot (the
@@ -621,6 +677,8 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
             # link that just dropped should return fast); a failed attempt grows
             # it after the wait, so a persistently unreachable panel backs off
             # the shared adapter instead of hammering it.
+            if connected or self._session_ok:
+                self._failures_in_range = 0
             if connected and self.poll_interval:
                 # A completed poll is not a failure to back off from; the next
                 # one is simply due later.
@@ -634,6 +692,26 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
             await self._wait_before_retry(delay)
             if not connected:
                 delay = min(delay * 2, _RECONNECT_DELAY_MAX)
+
+    def _note_failure_in_range(self) -> None:
+        """Ask for a re-pair when connects keep failing with the panel in range.
+
+        Counted only for attempts that never got a session up while the panel
+        was advertising: a panel that is off or out of range is not a lost
+        bond. Asked once per run of failures, at the threshold; Home Assistant
+        shows it as a "Reconfigure" card, which runs the same pairing step as
+        setup (WomoNET/ha-truma-inetx).
+        """
+        if self._session_ok or not async_panel_advertising(self.hass, self.unique_id):
+            return
+        self._failures_in_range += 1
+        if self._failures_in_range == _FAILURES_BEFORE_REPAIR:
+            LOGGER.warning(
+                "Connecting to %s keeps failing although it is in range; the "
+                "panel may have dropped Home Assistant's Bluetooth pairing",
+                self.unique_id,
+            )
+            self.config_entry.async_start_reauth(self.hass)
 
     def _note_attempt_failed(self) -> None:
         """Learn from an attempt that ended badly, at both levels.
@@ -1304,14 +1382,15 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         """
         if param.endswith("Req"):
             return True
+        accepted = _landed_values(topic, param, value)
         current = self._bus.device(addr).get(topic, param)
-        if current is None or current == value:
+        if current is None or current in accepted:
             return True
 
         loop = asyncio.get_running_loop()
         deadline = loop.time() + _WRITE_CONFIRM_TIMEOUT
         while loop.time() < deadline:
             await asyncio.sleep(0.1)
-            if self._bus.device(addr).get(topic, param) == value:
+            if self._bus.device(addr).get(topic, param) in accepted:
                 return True
         return False

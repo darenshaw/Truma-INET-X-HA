@@ -355,6 +355,7 @@ def stub_transport() -> None:
         close_link=_no_link_to_close)
     mod("truma_pkg.bt", async_panel_advertising=lambda *a: False,
         async_resolve_device=None, async_wait_until_heard=None,
+        async_track_panel_heard=lambda *a: (lambda: None),
         ADDR_IDENTITY="identity", ADDR_RPA="rpa",
         address_kind=lambda _name, _address: "rpa")
 

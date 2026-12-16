@@ -580,6 +580,30 @@ def test_a_write_the_device_republishes_is_confirmed() -> None:
     assert not client.abandoned, "a write that landed ended the session"
 
 
+def test_switching_on_is_confirmed_by_ready_as_well_as_running() -> None:
+    """A Combi switching hot water on answers IDLE ("ready"), not ACTIVE.
+
+    Both mean the switch-on landed. Waiting for ACTIVE alone timed the write
+    out and ended a healthy session (WomoNET/ha-truma-inetx, Combi 6).
+    """
+    coord = _Coord()
+    client = _Client()
+    coord._client = client
+    _report(coord, COMBI, "WaterHeating", "Active", 0)
+
+    async def scenario() -> None:
+        async def ready() -> None:
+            await asyncio.sleep(0.05)
+            _report(coord, COMBI, "WaterHeating", "Active", 2)
+
+        task = asyncio.ensure_future(ready())
+        await coord.async_write(COMBI, "WaterHeating", "Active", 1)
+        await task
+
+    asyncio.run(scenario())
+    assert not client.abandoned, "ready was taken for a discarded write"
+
+
 def test_a_write_of_a_value_nothing_publishes_is_not_waited_on() -> None:
     """A one-shot command has nothing to compare against, and must still send.
 
