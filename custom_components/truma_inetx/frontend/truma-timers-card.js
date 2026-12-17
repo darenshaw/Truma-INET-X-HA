@@ -388,7 +388,7 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "truma-timers-card",
   name: "Truma timers",
-  description: "Up to ten heating and hot water timers for the Alde, run by Home Assistant.",
+  description: "Up to ten heating and hot water timers for Truma Combi and Alde boilers, run by Home Assistant.",
   preview: false,
   documentationURL: "https://github.com/darenshaw/truma-inet-x-ha/blob/main/docs/card.md",
 });
