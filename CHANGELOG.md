@@ -7,6 +7,14 @@ Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 
 ## Unreleased
 
+### Security
+- cbor2 updated from 5.6.5 to 5.9.0, which fixes three published
+  vulnerabilities in the library: GHSA-3c37-wwvx-h642 and GHSA-9q9c-vjxh-p795
+  (denial of service from crafted CBOR data) and GHSA-wcj4-jw5j-44wh (decoder
+  reuse leaking shared values). The integration only calls `cbor2.dumps` and
+  `cbor2.loads` on small messages. 5.9.0 encodes those messages to the same
+  bytes as 5.6.5, so nothing changes for the boiler.
+
 ### Changed
 - Docs use the integration's current name, **Truma iNet X for HA**, in place of
   *Truma iNet X (Alde 3020)*, and say plainly that it works with Truma Combi
