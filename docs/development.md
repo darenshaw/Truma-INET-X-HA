@@ -57,7 +57,7 @@ module, whether to build real frames and parse them back or by way of the
 coordinator that imports it:
 
 ```bash
-pip install voluptuous cbor2==5.6.5
+pip install voluptuous cbor2==5.9.0
 ```
 
 `tests/stubs.py` holds the shared Home Assistant stand-ins; it is not a test and
