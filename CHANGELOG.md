@@ -7,6 +7,13 @@ Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 
 ## Unreleased
 
+## 3.7.1 — 2026-12-19
+
+Security update for cbor2, plus four improvements taken from
+[WomoNET/ha-truma-inetx](https://github.com/WomoNET/ha-truma-inetx), whose
+command sequences were verified on a Combi 6. None changes anything on an
+Alde.
+
 ### Security
 - cbor2 updated from 5.6.5 to 5.9.0, which fixes three published
   vulnerabilities in the library: GHSA-3c37-wwvx-h642 and GHSA-9q9c-vjxh-p795
@@ -23,13 +30,6 @@ Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
   3030 Plus control panel with an Alde Compact 3020 HE boiler, and the upstream
   note now refers to Truma Combi setups.
 - Timers card description no longer names only the Alde.
-
-## 3.7.1 — 2026-12-16
-
-Four improvements taken from
-[WomoNET/ha-truma-inetx](https://github.com/WomoNET/ha-truma-inetx), whose
-command sequences were verified on a Combi 6. None changes anything on an
-Alde.
 
 ### Fixed
 - **Combi ventilation.** Choosing fan only now sets the mode and then
