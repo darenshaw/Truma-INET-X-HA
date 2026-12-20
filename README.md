@@ -3,7 +3,7 @@
 > **This is a modified copy of [rpodgorny/hass-truma-inetx](https://github.com/rpodgorny/hass-truma-inetx)**
 > (GPL-3.0), based on its 0.9.0b25. It works with **Truma Combi boilers**
 > (Combi 4 / 6, E, D and D E, see [supported hardware](#supported-hardware)) and
-> adds support for an **Alde Compact 3020 and 3030** behind a Truma iNet X panel:
+> adds support for an **Alde Compact standard and plus** behind a Truma iNet X panel:
 > electric heating in 1 / 2 / 3 kW steps, gas and hot-water switches, energy
 > source priority, outside temperature and an air-heating flag. A Truma Combi
 > setup behaves exactly as upstream.
@@ -41,7 +41,7 @@ Local push integration for the **Truma iNet X** control panel over Bluetooth LE.
 Heating, water heating, electric level, diesel burner, fan, timers, air conditioning (if fitted and linked to Alde Controller) and faults — whatever the vehicle's bus reports. No
 cloud, no Truma account, no LIN wiring.
 
-Works with **Truma Combi** boilers and **Alde Compact 3020 / 3030** boilers
+Works with **Truma Combi** boilers and **Alde Compact 3020 / 3020 plus** boilers
 behind an iNet X panel. Developed against an iNet X with an **Alde 3030 Plus
 control panel and an Alde Compact 3020 HE boiler**, and checked on a Truma
 Combi 4; see [supported hardware](#supported-hardware) for what has been
@@ -106,7 +106,7 @@ report yet
 
 | Hardware | Fuel | Status |
 |---|---|---|
-| **Alde Compact 3020 HE / 3030** | Gas + electric (1 / 2 / 3 kW) | ✅ the developer's own van |
+| **Alde Compact 3020 HE / 3020 plus** | Gas + electric (1 / 2 / 3 kW) | ✅ the developer's own van |
 | **Truma Combi 4 / 6** | Gas | ✅ Combi 4  · ⚪ Combi 6 |
 | **Truma Combi 4 E / 6 E** | Gas + electric (900 / 1800 W) | 🔵 (Combi 6 E measured  |
 | **Truma Combi D 4 / D 6** | Diesel | 🔵 (Combi D 4 GEN2 measured) |
