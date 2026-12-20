@@ -7,6 +7,17 @@ Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 
 ## Unreleased
 
+## 3.7.2 — 2026-12-21
+
+Wording only; nothing changes in the integration.
+
+### Docs
+- The Alde boilers are now named **Alde Compact 3020 / 3020 Plus** throughout
+  the README (was 3020 / 3030 in places, and "standard and plus" in one).
+  The Alde **3030 Plus control panel** in the developer's van is unchanged:
+  that is the panel, not the boiler.
+- README banner and social preview image redrawn with the new name.
+
 ## 3.7.1 — 2026-12-19
 
 Security update for cbor2, plus four improvements taken from
