@@ -71,10 +71,37 @@ commits, the proxy config and how Home Assistant picks the path.
 
 [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=darenshaw&repository=truma-inet-x-ha&category=integration)
 
-Or by hand: HACS → ⋮ → **Custom repositories** → add
-`https://github.com/darenshaw/truma-inet-x-ha` as category **Integration**,
-install **Truma iNet X for HA**, restart Home Assistant. Without HACS, copy
-`custom_components/truma_inetx/` into `config/custom_components/` and restart.
+Or by hand, on Home Assistant 2026.11 or newer: **Settings → Marketplace → Add
+from link** → `https://github.com/darenshaw/truma-inet-x-ha`, install **Truma
+iNet X for HA**, restart Home Assistant. On 2026.10 or older: HACS → ⋮ →
+**Custom repositories** → add the same address as category **Integration**,
+install and restart. Without either, copy `custom_components/truma_inetx/` into
+`config/custom_components/` and restart.
+
+### Switching from the original integration
+
+This replaces [rpodgorny/hass-truma-inetx](https://github.com/rpodgorny/hass-truma-inetx).
+Both use the internal name `truma_inetx`, so only one can be installed.
+
+**Home Assistant 2026.11 or newer (Marketplace)**
+
+1. Take a backup.
+2. **Settings → Marketplace** → open the original → ⋮ → **Uninstall** →
+   **Delete and uninstall**. This removes the Truma setup and its entities.
+3. Restart Home Assistant.
+4. **Marketplace → Add from link** → `darenshaw/truma-inet-x-ha`, then install
+   it and restart.
+5. [Pair](#pair) the panel again.
+
+Do this within 30 days and entities should return with their old ids. Coming
+from before 0.9.0b17, ids change: see [upgrading](docs/upgrading.md).
+
+**2026.10 or older (HACS):** remove the original in HACS, keep the Truma entry
+in Devices & Services, install this one and restart.
+
+Since Home Assistant 2026.11, names on screen may include the device name first.
+That comes from Home Assistant, not this integration, and entity ids are not
+affected.
 
 ## Pair
 
