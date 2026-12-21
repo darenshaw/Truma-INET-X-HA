@@ -10,6 +10,7 @@ Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 ### Docs
 - README: how to switch from the original integration, and install steps for the
   Marketplace that replaced HACS in Home Assistant 2026.11.
+- README: choosing Bluetooth hardware, with links to Home Assistant's adapter lists.
 
 ## 3.7.2 — 2026-12-21
 

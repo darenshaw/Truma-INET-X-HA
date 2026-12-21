@@ -67,6 +67,32 @@ the other — which you have decides. On kernel 6.19+ a local adapter usually
 does not work: [reaching the panel](docs/connectivity.md) has the kernel
 commits, the proxy config and how Home Assistant picks the path.
 
+### Choosing Bluetooth hardware
+
+**Best choice: an ESPHome Bluetooth proxy** (an ESP32), within a few metres
+(about 10 ft) of the panel. It works whatever system Home Assistant runs on. Use
+`esp-idf` and `active: true`: see [running a proxy](docs/connectivity.md#running-a-proxy).
+
+**USB adapter:** only on Linux kernels below 6.19 (see above). Check Home
+Assistant's lists before buying:
+
+- [High-performance adapters](https://www.home-assistant.io/connectivity/bluetooth/#known-working-high-performance-adapters)
+- [Other working adapters](https://www.home-assistant.io/connectivity/bluetooth/#known-working-adapters) (can be slow to connect)
+- [Unsupported adapters](https://www.home-assistant.io/connectivity/bluetooth/#unsupported-adapters)
+
+Use a shielded USB extension lead and a USB 2.0 port, as USB 3 can interfere
+with Bluetooth.
+
+**Shelly proxies won't work:** they only listen, and this integration has to
+connect to the panel.
+
+These lists are Home Assistant's general advice. The adapters on them have not
+all been tested with a Truma panel.
+
+**Tested by the developer:** a USB adapter with a CSR8510 A10 chip, on Home
+Assistant OS (Linux kernel 6.18), connected to an iNet X panel with an Alde
+Compact 3020 HE.
+
 ## Install
 
 [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=darenshaw&repository=truma-inet-x-ha&category=integration)
