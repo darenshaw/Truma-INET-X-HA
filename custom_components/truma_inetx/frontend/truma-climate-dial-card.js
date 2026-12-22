@@ -6,6 +6,10 @@
  *   - fan only  -> the dial sets the fan speed
  *   - off       -> the dial is disabled
  *
+ * Beneath the mode buttons, a "Heat source" list picks the entity's preset
+ * (gas, electric 1/2/3 kW, or both) where it has any -- an Alde does, a Combi
+ * does not and shows no list.
+ *
  * Home Assistant's own climate dial is bound to temperature and humidity only
  * (more-info-climate.ts toggles _mainControl between "temperature" and
  * "humidity"), and climate fan modes are arbitrary strings rather than a
@@ -147,6 +151,7 @@ class TrumaClimateDialCard extends HTMLElement {
     this.shadowRoot.innerHTML = "";
     this._built = false;
     this._building = false;
+    this._presetKey = undefined; // the list is built afresh with the card
   }
 
   getCardSize() {
@@ -272,6 +277,25 @@ class TrumaClimateDialCard extends HTMLElement {
     });
   }
 
+  // A preset is up to two writes over BLE and takes a few seconds. Until the
+  // service call returns, the list shows the choice and takes no other, so
+  // state arriving between the writes does not make it jump about.
+  async _setPreset(preset) {
+    this._pendingPreset = preset;
+    this._render();
+    try {
+      await this._hass.callService("climate", "set_preset_mode", {
+        entity_id: this._config.entity,
+        preset_mode: preset,
+      });
+    } catch (err) {
+      // Home Assistant has already shown the error; the list goes back to
+      // what the heater reports.
+    }
+    this._pendingPreset = null;
+    this._render();
+  }
+
   /* ---------- dom ---------- */
 
   _build() {
@@ -343,6 +367,19 @@ class TrumaClimateDialCard extends HTMLElement {
         background: var(--primary-color); color: var(--text-primary-color, #fff);
       }
       .modes svg { width: 24px; height: 24px; }
+      .presets {
+        display: flex; align-items: center; justify-content: center;
+        gap: 12px; margin-top: 16px;
+      }
+      .presets span { color: var(--secondary-text-color); }
+      .presets select {
+        min-height: 44px; max-width: 100%; padding: 0 12px;
+        font: inherit; color: var(--primary-text-color);
+        background: var(--card-background-color, #fff);
+        border: 1px solid var(--divider-color, #e0e0e0); border-radius: 12px;
+        cursor: pointer;
+      }
+      .presets select:disabled { opacity: 0.5; cursor: default; }
       .unavailable { text-align: center; color: var(--error-color, #db4437); padding: 16px 0; }
       [hidden] { display: none !important; }
     `;
@@ -366,6 +403,7 @@ class TrumaClimateDialCard extends HTMLElement {
           </div>
         </div>
         <div class="modes"></div>
+        <label class="presets" hidden><span>Heat source</span><select></select></label>
       </div>
       <div class="unavailable" hidden>Entity unavailable</div>
     `;
@@ -380,6 +418,8 @@ class TrumaClimateDialCard extends HTMLElement {
     this._minusEl = card.querySelector(".minus");
     this._plusEl = card.querySelector(".plus");
     this._modesEl = card.querySelector(".modes");
+    this._presetsEl = card.querySelector(".presets");
+    this._presetSelect = card.querySelector(".presets select");
     this._nameEl = card.querySelector(".name");
     this._bodyEl = card.querySelector(".body");
     this._unavailableEl = card.querySelector(".unavailable");
@@ -411,6 +451,10 @@ class TrumaClimateDialCard extends HTMLElement {
       }
       this._render();
     });
+
+    this._presetSelect.addEventListener("change", () =>
+      this._setPreset(this._presetSelect.value)
+    );
 
     // Per-instance, NOT stored back onto HVAC_BUTTONS: that array is a module
     // constant, so two of these cards on one dashboard would have the second
@@ -481,6 +525,32 @@ class TrumaClimateDialCard extends HTMLElement {
     for (const b of this._modeBtns) {
       b.el.setAttribute("aria-pressed", String(st.state === b.mode));
     }
+    this._renderPresets(st);
+  }
+
+  _renderPresets(st) {
+    const presets = st.attributes.preset_modes || [];
+    // Not in the custom card, which subclasses this one: there the heat source
+    // is whatever buttons its owner puts in the rows.
+    const show = presets.length > 0 && this.constructor === TrumaClimateDialCard;
+    this._presetsEl.hidden = !show;
+    if (!show) return;
+
+    const select = this._presetSelect;
+    // Rebuilt only when the choices change: replacing the options closes a
+    // list somebody has open.
+    const key = JSON.stringify(presets);
+    if (this._presetKey !== key) {
+      this._presetKey = key;
+      const none = new Option("None on", "");
+      none.disabled = true;
+      none.hidden = true;
+      select.replaceChildren(none, ...presets.map((p) => new Option(p, p)));
+    }
+    const pending = this._pendingPreset;
+    const value = pending || st.attributes.preset_mode || "";
+    if (select.value !== value) select.value = value;
+    select.disabled = Boolean(pending);
   }
 }
 

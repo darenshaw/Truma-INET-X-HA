@@ -5,7 +5,22 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
-## Unreleased
+## 3.8.0b1 — 2026-12-22 (beta)
+
+A beta while the presets are tried on a real Alde. So far they are covered by
+offline tests only.
+
+### Added
+- **Heat source presets on the Alde thermostat**: gas, electric 1/2/3 kW, or gas
+  plus electric 1/2/3 kW, set together in one choice. The separate gas switch and
+  electric select stay. A Combi gets none, because its heater moves the gas source
+  itself.
+- **Heat source list on the basic card** (Truma climate dial), for those presets.
+  The custom card is unchanged.
+
+### Changed
+- The basic card's URL now carries the file's modification time, as the other two
+  cards' already did, so an edit reaches the browser without a version bump.
 
 ### Docs
 - README: how to switch from the original integration, and install steps for the
