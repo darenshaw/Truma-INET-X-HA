@@ -221,6 +221,23 @@ def test_the_water_select_switches_the_function_off_rather_than_the_step() -> No
     ], coordinator.writes
 
 
+def test_no_step_is_sent_while_the_panel_holds_the_switch_on() -> None:
+    """A step sent before "ready" leaves a Combi stuck, so it waits, and says so."""
+    coordinator = _coordinator()
+    coordinator.holds_writes = True
+    made = stubs.setup_platform(SELECT, coordinator)
+    coordinator.report("WaterHeating", "Mode", 0, HEATER)
+    coordinator.report("WaterHeating", "Active", 0, HEATER)
+
+    try:
+        asyncio.run(_by_key(made, "water_mode").async_select_option("Hot (70 °C)"))
+    except RuntimeError as exc:  # HomeAssistantError is stubbed as RuntimeError
+        assert "was not sent" in str(exc), exc
+    else:
+        raise AssertionError("the step went out, or was dropped without a word")
+    assert coordinator.writes == [(HEATER, "WaterHeating", "Active", 1)]
+
+
 def test_hot_water_already_on_is_not_switched_on_again() -> None:
     """Ready (IDLE) is on: only the step is written, nothing before it."""
     coordinator = _coordinator()

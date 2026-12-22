@@ -147,5 +147,6 @@ async def async_get_config_entry_diagnostics(
         # "local"). The pair is what tells a bond on one transport from a
         # session on the other, which is the open question in issue #13.
         "session_transport": coordinator.session_transport,
+        "writes_unconfirmed": coordinator.writes_unconfirmed,
         "bus": bus_dict,
     })

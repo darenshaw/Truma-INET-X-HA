@@ -156,6 +156,7 @@ def _load_pairing():
         # Default: no proxy in earshot, which is the #26 host. Tests that
         # need the other kind set pairing.async_has_proxy_route themselves.
         async_has_proxy_route=lambda *a, **k: False,
+        async_panel_addresses_by_proxy=lambda *a, **k: {},
     )
     _mod("truma_pkg.ble", client_is_proxy=lambda _client: True)
     _mod(
@@ -518,9 +519,9 @@ def _run_ensure_bonded(
             raise RuntimeError(NO_SERVICES)
         return object()
 
-    async def bond_over_link(_name, _client):
+    async def bond_over_link(_name, _client, *, deadline=None):
         log["bonded_over_link"] += 1
-        return bonds
+        return bonds, False
 
     async def bluez_bond(_name, _address, **kwargs):
         log["handover"].append(kwargs.get("trust_existing_bond"))

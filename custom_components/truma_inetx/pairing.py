@@ -51,7 +51,11 @@ from dbus_fast.service import ServiceInterface, method
 from homeassistant.core import HomeAssistant
 
 from .ble import client_is_proxy
-from .bt import async_has_proxy_route, async_resolve_device
+from .bt import (
+    async_has_proxy_route,
+    async_panel_addresses_by_proxy,
+    async_resolve_device,
+)
 from .const import LOGGER, has_truma_uuid
 from .truma.const import CHAR_CMD
 
@@ -81,6 +85,38 @@ _PAIR_PENDING_LIMIT = 20.0
 # How long the link Pair() opened is given to go away. Best effort: a
 # disconnect that hangs must not hold up a bond that already succeeded.
 _DISCONNECT_TIMEOUT = 5.0
+# What one more ask on the same link can cost. The proxy client waits 30 s for
+# a pairing response (measured on the van 2026-10-28), so a retry that cannot
+# fit in what is left is not started: the caller needs its remaining budget to
+# rotate, and the rotation is the only cure for a refused bond. Costs at most
+# one attempt -- never a bond.
+_RETRY_NEEDS = 31.0
+# How long an address that failed to bond is left alone before it is dialled
+# again inside one attempt. A rejection is not transient, and re-asking a
+# refusing panel is what has cost this panel its key before (measured on the
+# van 2026-10-25: 47 x HCI 0x0E in six minutes). At the 60 s budget this still
+# allows three asks, which is what the address that heals after a panel power
+# cycle needs.
+_FAILED_DIAL_SPACING = 20.0
+# What a rejected bond looks like on the wire, in the words this stack uses.
+# Not a general classifier: the one distinction the retry loop needs is "the
+# panel said no to this address" (final -- rotate) versus "the exchange did not
+# finish" (worth another ask on the same link).
+_REFUSAL_MARKERS = (
+    "error: 97",
+    "error: 0x61",  # the same SMP failure, spelled in hex
+    "error: 0x0e",  # HCI "rejected for security reasons", panel side
+    "authenticationfailed",
+    "authentication failed",
+    "authentication rejected",
+    "insufficient authentication",
+    "not permitted",
+)
+# After a proxy has dropped its bond, how long to let adverts arrive before the
+# next dial. Until then Home Assistant's cache only knows the pseudo-address the
+# proxy reported while it still resolved the panel's RPAs; the real ones show up
+# with the next adverts (seconds, the panel advertises continuously).
+_PROXY_FORGET_SETTLE = 5.0
 
 
 # --- bonding -----------------------------------------------------------------
@@ -93,6 +129,7 @@ async def ensure_bonded(
     *,
     adapter_path: str | None = None,
     timeout: float = 60.0,
+    may_forget_bond: bool = False,
 ) -> tuple[bool, BleakClientWithServiceCache | None]:
     """Ensure the Truma panel is BLE-bonded, over whatever transport HA gives us.
 
@@ -123,6 +160,11 @@ async def ensure_bonded(
     avoids the disconnect/reconnect that wedges the just-bonded RPA); the caller
     owns it and must disconnect it if it does not hand it off. Over local BlueZ
     (and on failure) ``client`` is ``None``. Safe to call when already bonded.
+
+    ``may_forget_bond`` is the user's consent to drop the bond ESPHome proxies
+    hold for this panel, spent at most once and only after a dial or a bond has
+    failed. The local adapter's own stale bond needs no consent here: see
+    ``_ensure_bonded_bluez``.
     """
     deadline = time.monotonic() + timeout
     # Bond before dialling where dialling cannot work. A panel with no bond
@@ -183,6 +225,9 @@ async def ensure_bonded(
     # Never more than half the budget: the reserve is there so a slow rotation
     # cannot leave the bond nothing, not so a short timeout skips dialling.
     reserve = min(_BLUEZ_RESERVE, timeout / 2)
+    # Addresses whose bond was refused, and when each may be asked again.
+    failed_dial: dict[str, float] = {}
+    forgot_proxy_bond = False
     while time.monotonic() < deadline:
         device = async_resolve_device(hass, name, avoid=avoid)
         if device is None:
@@ -224,6 +269,13 @@ async def ensure_bonded(
                 trust_existing_bond=False,
             )
             return bonded, None
+
+        # A refused address is spaced, not stacked. Waited out in short steps,
+        # so an address the panel rotates to meanwhile is dialled at once.
+        wait = failed_dial.get(device.address.upper(), 0.0) - time.monotonic()
+        if wait > 0:
+            await asyncio.sleep(min(wait, 2.0))
+            continue
         try:
             client = await establish_connection(
                 BleakClientWithServiceCache, device, device.address, max_attempts=1
@@ -233,6 +285,20 @@ async def ensure_bonded(
             LOGGER.debug("Truma %s pairing connect: %s", name, exc)
             avoid.add(device.address.upper())
             connect_failed.add(device.address.upper())
+            # A proxy that still holds a bond the panel has dropped never gets
+            # a link at all: it resolves every RPA with the old IRK and reports
+            # the panel under the address it bonded with, so the rotation only
+            # ever sees that one address, and connects to it time out. Measured
+            # on a van 2026-11-05 (#52): ~10 re-pairs with the box ticked, all
+            # timing out on the same pseudo-address for 1.5 h; erasing the
+            # proxy's NVS brought the real RPAs back and the next press bonded.
+            if may_forget_bond and not forgot_proxy_bond:
+                forgot_proxy_bond = True
+                if await _forget_on_proxies(hass, name):
+                    avoid.clear()
+                    connect_failed.clear()
+                    await asyncio.sleep(_PROXY_FORGET_SETTLE)
+                    continue
             await asyncio.sleep(2.0)
             continue
 
@@ -256,7 +322,8 @@ async def ensure_bonded(
             )
             return bonded, None
 
-        if await _bond_over_link(name, client):
+        bonded, refused = await _bond_over_link(name, client, deadline=deadline)
+        if bonded:
             # Hand the live, encrypted connection back to the caller -- do NOT
             # disconnect. Reusing it for the session avoids the reconnect that
             # wedges the just-bonded RPA.
@@ -264,10 +331,94 @@ async def ensure_bonded(
         # This address didn't bond -- drop the client, demote the address, and
         # let the resolver hand us the panel's other RPA if it has one.
         await _drop(client, name)
+        if refused and may_forget_bond and not forgot_proxy_bond:
+            # The link came up and the bond was refused: on a proxy that is the
+            # stale-key case too.
+            forgot_proxy_bond = True
+            if await _forget_on_proxies(hass, name):
+                avoid.clear()
+                connect_failed.clear()
+                await asyncio.sleep(_PROXY_FORGET_SETTLE)
+                continue
         avoid.add(device.address.upper())
+        if refused:
+            failed_dial[device.address.upper()] = (
+                time.monotonic() + _FAILED_DIAL_SPACING
+            )
         await asyncio.sleep(2.0)
     LOGGER.warning("Truma %s: pairing timed out (%s)", name, last_exc)
     return False, None
+
+
+def _esphome_api(hass: HomeAssistant, source: str):
+    """The ESPHome API client of the proxy whose Bluetooth MAC is ``source``.
+
+    ``bleak_esphome``'s own ``unpair()`` refuses without a live connection, but
+    the proxy firmware does not need one (``BLUETOOTH_DEVICE_REQUEST_TYPE_UNPAIR``
+    just calls ``esp_ble_remove_bond_device``) -- and a live connection is
+    exactly what a stale bond prevents. So this goes to the API client the
+    ESPHome integration already holds for that proxy.
+    """
+    wanted = source.upper()
+    for entry in hass.config_entries.async_entries("esphome"):
+        data = getattr(entry, "runtime_data", None)
+        info = getattr(data, "device_info", None)
+        mac = (getattr(info, "bluetooth_mac_address", "") or "").upper()
+        if mac and mac == wanted:
+            return getattr(data, "client", None)
+    return None
+
+
+async def _forget_on_proxies(hass: HomeAssistant, name: str) -> bool:
+    """Drop the bond every ESPHome proxy holds for this panel. Best effort.
+
+    The forget-bond consent used to reach BlueZ only (``_forget``), so on a
+    proxy it did nothing and a stale bond there blocked every re-pair (#52).
+    Each proxy is asked for every address it reports the panel under; an
+    address it holds no bond for answers ``success=False``, which costs
+    nothing. Returns whether any proxy actually dropped one.
+    """
+    try:
+        by_proxy = async_panel_addresses_by_proxy(hass, name)
+    except Exception as exc:  # noqa: BLE001 - best effort
+        LOGGER.debug("Truma %s proxy forget: %s", name, str(exc)[:80])
+        return False
+    dropped = False
+    for source, addresses in sorted(by_proxy.items()):
+        api = _esphome_api(hass, source)
+        if api is None:
+            LOGGER.debug(
+                "Truma %s: no ESPHome API client for proxy %s; cannot drop "
+                "its bond",
+                name,
+                source,
+            )
+            continue
+        for address in sorted(addresses):
+            try:
+                response = await asyncio.wait_for(
+                    api.bluetooth_device_unpair(int(address.replace(":", ""), 16)),
+                    timeout=_PAIR_CALL_TIMEOUT,
+                )
+            except Exception as exc:  # noqa: BLE001 - best effort
+                LOGGER.debug(
+                    "Truma %s proxy forget %s on %s: %s",
+                    name,
+                    address,
+                    source,
+                    str(exc)[:80],
+                )
+                continue
+            if getattr(response, "success", False):
+                dropped = True
+                LOGGER.info(
+                    "Truma %s: dropped the bond proxy %s held for %s; the "
+                    "panel had refused it",
+                    name,
+                    source,
+                    address,
+                )
+    return dropped
 
 
 async def _drop(client: BleakClientWithServiceCache, name: str) -> None:
@@ -282,15 +433,52 @@ def _noop_notify(_sender: object, _data: bytearray) -> None:
     """Discard notifications during the pairing bond test."""
 
 
-async def _bond_over_link(name: str, client: BleakClientWithServiceCache) -> bool:
+async def _bond_over_link(
+    name: str,
+    client: BleakClientWithServiceCache,
+    *,
+    deadline: float | None = None,
+) -> tuple[bool, bool]:
     """Bond on a live proxy-carried link: ``pair()``, then prove it took.
 
     An ESPHome proxy encrypts lazily, so pair()/encrypt first, then confirm the
     bond by subscribing to a protected characteristic -- a CCCD write only
     succeeds on an encrypted link. Retries briefly to absorb the
     encryption-setup delay.
+
+    Returns ``(bonded, refused)``. ``refused`` means the *address* is in
+    question -- the panel rejected the bond, or was asked and never answered --
+    so the caller must let it rest rather than dial it straight back. A retry
+    is only for the encryption race; it is never an answer to a bond the panel
+    has already said no to.
+
+    ⚠️ **The retry is bounded by what the transport charges, not by a count.**
+    Measured on the van 2026-10-28 13:52 (0.9.1b1, owner: *"I had to press
+    submit twice"*): the first ``pair()`` on the proxy link answered ``Pairing
+    failed due to error: 97`` in 134 ms, and the two calls after it on the same
+    link each waited out the ESPHome proxy's own **30 s** pairing timeout -- so
+    three asks were the whole 60 s ``_PAIR_TIMEOUT``. ``ensure_bonded`` then had
+    no iteration left to rotate onto the address the panel had moved to (it
+    first advertised it 6 s into the attempt), reported failure, and bonded in
+    2.5 s on the next Submit. The rotation is this module's documented cure for
+    error 97, so this loop may not spend the budget it needs.
     """
-    for _ in range(3):
+    pair_raised = False
+    for attempt in range(3):
+        if (
+            attempt
+            and deadline is not None
+            and time.monotonic() + _RETRY_NEEDS > deadline
+        ):
+            LOGGER.debug(
+                "Truma %s: only %.0fs of budget left and a pairing call may "
+                "take two of them; not re-asking this address, leaving the "
+                "rest to the rotation",
+                name,
+                max(deadline - time.monotonic(), 0.0),
+            )
+            return False, True
+        refused = False
         try:
             await client.pair()
         except Exception as exc:  # noqa: BLE001 - not all paths need it
@@ -301,19 +489,36 @@ async def _bond_over_link(name: str, client: BleakClientWithServiceCache) -> boo
             # avoid-rotation in ensure_bonded is the cure: the panel's next RPA
             # is one the proxy holds no bond for, so pairing there is clean.
             # Measured twice on the van (2026-07-26): rejected, rotated,
-            # bonded, ~9s total.
+            # bonded, ~9s total. So a refusal ends this address now, while
+            # there is still budget to rotate with.
             LOGGER.debug("Truma %s pair(): %s", name, exc)
+            pair_raised = True
+            refused = _is_refusal(exc)
         try:
             # A protected CCCD write only lands on an encrypted (bonded) link --
             # success here means the bond took.
             await client.start_notify(CHAR_CMD, _noop_notify)
             await client.stop_notify(CHAR_CMD)
             LOGGER.info("Truma %s bonded", name)
-            return True
+            return True, False
         except Exception as exc:  # noqa: BLE001 - retry through encrypt race
             LOGGER.debug("Truma %s bond check: %s", name, exc)
+            if refused:
+                return False, True
             await asyncio.sleep(1.5)
-    return False
+    return False, pair_raised
+
+
+def _is_refusal(exc: BaseException) -> bool:
+    """Whether ``pair()`` failed because the panel refused the bond.
+
+    The distinction the loop needs and nothing more: a refusal is final for the
+    address (the cure is a different one), while a call that timed out or
+    answered "already in progress" says nothing about the address and is worth
+    another ask on the same link.
+    """
+    text = str(exc).lower()
+    return any(marker in text for marker in _REFUSAL_MARKERS)
 
 
 # --- local BlueZ pairing (D-Bus) — when HA connects over a host adapter -----

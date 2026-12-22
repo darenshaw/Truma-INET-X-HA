@@ -373,6 +373,7 @@ class FakeCoordinator:
     unique_id = "Truma iNetX-FFB4D1"
     # The default: entities only for hardware the bus has shown.
     detected_only = True
+    holds_writes = False
     hass = None
 
     def __init__(self, bus) -> None:
@@ -465,6 +466,10 @@ class FakeCoordinator:
         if not ok:
             raise RuntimeError(f"Invalid Truma command: {msg}")
         self.writes.append((addr, topic, param, value))
+        # An obedient device publishes that it is on or off. ``holds_writes``
+        # is the panel that acknowledges the write and applies it later.
+        if param == "Active" and not self.holds_writes:
+            self.data.update(topic, param, value, addr)
 
 
 def setup_platform(platform, coordinator) -> list:

@@ -159,6 +159,10 @@ class _ConfigFlow:
     def _abort_if_unique_id_configured(self, updates=None, reload_on_update=True):
         return None
 
+    def _async_in_progress(self, include_uninitialized=False, match_context=None):
+        """No other flow: tests/test_discovery_rotation.py is about those."""
+        return []
+
     def _async_current_ids(self):
         return set()
 
@@ -187,9 +191,13 @@ def _load():
     _mod("homeassistant.core", HomeAssistant=object, callback=lambda f: f)
     _mod(
         "homeassistant.config_entries",
+        SOURCE_BLUETOOTH="bluetooth",
         SOURCE_REAUTH="reauth",
         SOURCE_RECONFIGURE="reconfigure",
         ConfigEntry=dict,
+        ConfigEntryState=type(
+            "ConfigEntryState", (), {"LOADED": "loaded", "NOT_LOADED": "not_loaded"}
+        ),
         ConfigFlow=_ConfigFlow,
         ConfigFlowResult=dict,
         OptionsFlow=object,
