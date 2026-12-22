@@ -5,6 +5,17 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.8.0b4 — 2026-12-22 (beta)
+
+### Fixed
+- **Basic card: the power button also switches heating on.** It only switched it
+  off, so with the heater off it did nothing. It is no longer lit while the heater is
+  off.
+- **Basic card: no fan button on a heater without a fan mode**, such as an Alde. Home
+  Assistant refused the command.
+- A heating on/off command that the panel holds is now noted in the log and counted in
+  the diagnostics, like other held commands.
+
 ## 3.8.0b3 — 2026-12-22 (beta)
 
 Ported or adapted from the original integration. Not yet tried on real hardware

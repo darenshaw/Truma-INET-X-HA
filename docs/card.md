@@ -8,6 +8,10 @@ off. Home Assistant's own climate dial is bound to temperature and humidity
 only, and climate fan modes are arbitrary strings rather than a numeric range,
 so core cannot put fan speed on an arc.
 
+Under the dial, the power button switches heating off and on, and there is one
+button for each mode the heater has. An Alde has no fan mode, so it shows no fan
+button.
+
 On an Alde, a **Heat source** list under the mode buttons picks gas, electric
 1, 2 or 3 kW, or gas plus electric: the thermostat's
 [presets](alde-3020.md#heat-source-presets). It shows *None on* while both are
