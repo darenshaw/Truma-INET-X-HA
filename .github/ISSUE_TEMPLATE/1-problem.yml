@@ -43,6 +43,24 @@ body:
       description: Air conditioning, electrical block, gas bottle or tank sensors, if you have them.
       placeholder: "e.g. Truma Aventa Compact Plus, Schaudt EBL"
   - type: input
+    id: panel_firmware
+    attributes:
+      label: iNet X panel firmware version
+      description: Shown in the panel's own settings or in the Truma iNet X app. Put "not sure" if you can't find it.
+      placeholder: "e.g. 3.5.38.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: panel_fitted
+    attributes:
+      label: How was the panel fitted?
+      options:
+        - Factory fitted
+        - Added later (aftermarket)
+        - Not sure
+    validations:
+      required: true
+  - type: input
     id: version
     attributes:
       label: Integration version

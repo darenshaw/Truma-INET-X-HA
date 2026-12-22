@@ -37,6 +37,20 @@ body:
     validations:
       required: true
   - type: input
+    id: panel_firmware
+    attributes:
+      label: iNet X panel firmware version (optional)
+      description: Shown in the panel's own settings or in the Truma iNet X app. Put "not sure" if you can't find it.
+      placeholder: "e.g. 3.5.38.1"
+  - type: dropdown
+    id: panel_fitted
+    attributes:
+      label: How was the panel fitted? (optional)
+      options:
+        - Factory fitted
+        - Added later (aftermarket)
+        - Not sure
+  - type: input
     id: version
     attributes:
       label: Integration version
