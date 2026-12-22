@@ -41,6 +41,7 @@ Run: ``python3 tests/test_device_params.py`` (needs ``cbor2``).
 from __future__ import annotations
 
 import asyncio
+import logging
 import json
 import sys
 import types
@@ -106,6 +107,7 @@ class _Coord:
         self._last_frame = 0.0
         self.updates = 0
         self._writes_pending = 0
+        self._writes_unconfirmed = 0
 
     @property
     def data(self):
@@ -124,6 +126,7 @@ class _Coord:
     async_write = COORD.TrumaCoordinator.async_write
     # Borrowed as well: whether a write landed is decided inside async_write,
     # so a double without it is not the coordinator that path runs on.
+    writes_unconfirmed = COORD.TrumaCoordinator.writes_unconfirmed
     _write_landed = COORD.TrumaCoordinator._write_landed
     _client_for_write = COORD.TrumaCoordinator._client_for_write
 
@@ -512,45 +515,70 @@ def test_a_write_a_device_says_it_will_refuse_is_not_sent() -> None:
     assert client.sent == [], "the frame went out before being validated"
 
 
-def test_a_write_the_panel_acks_and_discards_is_an_error() -> None:
-    """Measured on the van 2026-11-28, and reported as "it does not really work".
+def test_a_write_the_panel_has_not_applied_yet_is_not_an_error() -> None:
+    """Measured on the van 2026-11-29: the panel defers writes, it does not drop them.
 
-    The owner set 5 °C, Home Assistant kept showing 90, and every layer said
-    the write had succeeded: HA answered HTTP 200, the integration logged the
-    frame, and the panel answered `f001` -- a *transport* ack that carries no
-    transfer identity and is returned for any well-formed frame, including one
-    whose payload it discards. Nothing in the path waited for the owning device
-    to publish the value, so a write that went nowhere was indistinguishable
-    from one that worked.
+    The fault reported as "it does not really work" is real -- the owner sets
+    5 °C and Home Assistant keeps showing 90 -- but the cause is not loss. Timed
+    on the van while the panel was in that state, the written value reached the
+    bus **later**, every time: 9.4 s, 3.5 min, 4.9 min, 9.7 min, ~13 min and
+    ~13 min across one day (timings that needed nobody at the panel; a later-looking
+    74-minute case was withdrawn when the owner said he had set those values by hand).
+    Nothing here is a queue -- there is no buffer in this integration and none
+    in Home Assistant; the panel holds the write and applies it when it will.
 
-    ``0xF001`` therefore cannot be the success criterion. The device publishing
-    the value is, and its absence has to reach the user.
+    So an unconfirmed write is neither an error nor evidence of a broken
+    session. Declaring failure (and ending the session, which is what 0.10.0b3
+    did) turns a delayed success into a false alarm, costs a reconnect, and --
+    measured -- changes nothing: the three deferred writes of 2026-11-29 all
+    arrived on sessions that were healthy the whole time.
+
+    It is still worth reporting, once, in words: "not published yet", with the
+    stale value, so the log explains a read that looks stuck.
     """
     coord = _Coord()
-    client = _Client()  # acks the transport, publishes nothing
+    client = _Client()  # acks the transport, publishes nothing yet
     coord._client = client
     _report(coord, COMBI, "AirHeating", "TgtTemp", 90)
 
-    previous = getattr(COORD, "_WRITE_CONFIRM_TIMEOUT", 15.0)
+    records: list[logging.LogRecord] = []
+
+    class _Capture(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            records.append(record)
+
+    handler = _Capture(level=logging.WARNING)
+    COORD.LOGGER.addHandler(handler)
+    previous = getattr(COORD, "_WRITE_CONFIRM_TIMEOUT", 5.0)
     COORD._WRITE_CONFIRM_TIMEOUT = 0.3
     try:
-        try:
-            asyncio.run(coord.async_write(COMBI, "AirHeating", "TgtTemp", 50))
-        except RuntimeError as exc:  # HomeAssistantError is stubbed as RuntimeError
-            text = str(exc)
-            assert "did not apply" in text, text
-            assert "90" in text and "50" in text, text
-        else:
-            raise AssertionError(
-                "a write the device ignored was reported as a success"
-            )
+        # The whole point: this must not raise.
+        asyncio.run(coord.async_write(COMBI, "AirHeating", "TgtTemp", 50))
     finally:
         COORD._WRITE_CONFIRM_TIMEOUT = previous
+        COORD.LOGGER.removeHandler(handler)
+
+    said = " ".join(r.getMessage() for r in records if r.levelno == logging.WARNING)
+    assert "is not published yet" in said, (
+        "a deferred write must be reported as pending, in words -- the log is "
+        f"the only thing that explains the stale value. Got: {said!r}"
+    )
+    assert "discard" not in said, (
+        f"the measured cause is deferral, not loss; 'discarded' is wrong: {said!r}"
+    )
 
     assert client.sent, "the frame never went out, so nothing was measured"
-    assert client.abandoned, (
-        "the session that acknowledges and discards writes was kept, and it "
-        "stays that way until it is re-established"
+    assert not client.abandoned, (
+        "the session was ended for a write the panel simply has not applied "
+        "yet, and three measured deferrals arrived on healthy sessions"
+    )
+    assert coord._writes_unconfirmed == 1, (
+        "a deferred write was not counted, so nothing can say how often the "
+        "panel does this"
+    )
+    assert coord._bus.device(COMBI).get("AirHeating", "TgtTemp") == 90, (
+        "the entity must keep mirroring the bus, not the request -- an "
+        "optimistic value would hide the very delay being reported"
     )
 
 

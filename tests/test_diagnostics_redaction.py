@@ -108,6 +108,7 @@ def _download(bus, entry_dict: dict | None = None) -> dict:
         last_update_success=True,
         address_kind="identity",
         session_transport="local",
+        writes_unconfirmed=0,
     )
     entry = types.SimpleNamespace(
         runtime_data=coordinator,

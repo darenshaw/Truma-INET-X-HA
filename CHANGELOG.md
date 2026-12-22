@@ -5,6 +5,36 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.8.0b3 — 2026-12-22 (beta)
+
+Ported or adapted from the original integration. Not yet tried on real hardware
+here; covered by offline tests only.
+
+### Fixed
+- **No more false "did not apply" errors.** The panel can hold a command for up to
+  about 13 minutes and then apply it. That was reported as a failure after 15
+  seconds and dropped the connection. Now it is noted in the log and counted in the
+  diagnostics, and the entity follows when the panel applies it. This replaces the
+  check added in 3.6.3. See [limitations](docs/limitations.md).
+- **Reconfigure pauses the running connection** while it pairs, and starts it again
+  if pairing fails. The two used to compete for the panel.
+- **One refused pairing no longer uses up the whole attempt.** The panel's next
+  address gets its turn, and a refusing address is not asked again for 20 seconds.
+- **The "discovered" card follows the panel's changing Bluetooth address** instead
+  of pointing at an old one.
+
+### Added
+- **Clear the old pairing saved on Bluetooth proxies**: an option on the pairing
+  step, shown after a failed attempt, for ESPHome proxies. Off unless ticked. From an
+  open pull request on the original integration. See [pairing](docs/pairing.md).
+- **Outside temperature** for a sensor wired to the panel, as a Combi can have. It
+  appears only where the panel says one is fitted.
+
+### Changed
+- Choosing a hot water step while hot water is off sends the step only once the panel
+  has applied the switch-on. If that takes over 5 seconds, a message asks you to
+  choose it again.
+
 ## 3.8.0b2 — 2026-12-22 (beta)
 
 Not yet tried on a real Combi; covered by offline tests only.

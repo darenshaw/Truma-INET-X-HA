@@ -21,9 +21,11 @@ from homeassistant.components.bluetooth import (
 from collections.abc import Mapping
 
 from homeassistant.config_entries import (
+    SOURCE_BLUETOOTH,
     SOURCE_REAUTH,
     SOURCE_RECONFIGURE,
     ConfigEntry,
+    ConfigEntryState,
     ConfigFlow,
     ConfigFlowResult,
     OptionsFlow,
@@ -46,6 +48,9 @@ from .pairing import ensure_bonded
 # How long the pairing step busy-loops Pair() while the panel is in add-device
 # mode before reporting failure.
 _PAIR_TIMEOUT = 60.0
+
+# The pairing step's consent to clear the bond Bluetooth proxies hold.
+CONF_FORGET_BOND = "forget_bond"
 
 
 class TrumaOptionsFlow(OptionsFlow):
@@ -95,6 +100,7 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
         # The panel being added, resolved before the pairing step.
         self._name: str | None = None
         self._address: str | None = None
+        self._pairing_failed = False
 
     async def async_step_bluetooth(
         self, discovery_info: BluetoothServiceInfoBleak
@@ -132,7 +138,10 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
         if name is None:
             async_sweep_for_names_soon(self.hass)
             return self.async_abort(reason="awaiting_name")
-        await self.async_set_unique_id(name)
+        # The panel's address rotates, and each new one arrives as a new flow
+        # under the same name. Raising here would abort the only flow that has
+        # an address still on air, leaving a card that points at a dead one.
+        await self.async_set_unique_id(name, raise_on_progress=False)
         # The RPA rotates roughly every 15 minutes and every rotation lands
         # here with a new address. `reload_on_update` defaults to True, which
         # reloaded the whole config entry on each one -- tearing down and
@@ -146,6 +155,8 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
             updates={CONF_ADDRESS: discovery_info.address},
             reload_on_update=False,
         )
+        if reason := self._async_retire_older_cards(name, discovery_info.address):
+            return self.async_abort(reason=reason)
         self._discovery_info = discovery_info
         # The name the flow was keyed on, not the one the advertisement
         # carried: those differ whenever the advert had none and BlueZ
@@ -156,6 +167,41 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
         self.context["title_placeholders"] = {"name": name}
         return await self.async_step_confirm()
 
+    def _async_retire_older_cards(self, name: str, address: str) -> str | None:
+        """Abort an older discovery card for this panel; ``None`` means carry on.
+
+        The newest advertisement owns the card because it is the only one that
+        can be dialled (see :meth:`async_step_bluetooth`). Two kinds of flow are
+        never retired, and in both cases this flow withdraws instead:
+
+        * a card the user has pressed Submit on -- Home Assistant marks it
+          ``dismiss_protected`` precisely so discovery cannot pull the device
+          away mid-pairing, and the panel goes quiet during arming anyway;
+        * a manual "Add integration" flow, which is a user in the middle of
+          choosing. Taking that panel away would be worse than one rotation of
+          waiting.
+        """
+        for flow in self._async_in_progress(
+            include_uninitialized=True, match_context={"unique_id": name}
+        ):
+            context = flow["context"]
+            if (
+                context.get("source") != SOURCE_BLUETOOTH
+                or context.get("dismiss_protected")
+                # Older Home Assistant does not set that flag. Being on the
+                # pairing step says the same: the user has submitted the card.
+                or flow.get("step_id") == "pair"
+            ):
+                return "card_in_progress"
+            LOGGER.debug(
+                "Truma %s: the card at %s is stale, replaced by the one at %s",
+                name,
+                getattr(flow.get("init_data"), "address", "?"),
+                address,
+            )
+            self.hass.config_entries.flow.async_abort(flow["flow_id"])
+        return None
+
     async def async_step_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -164,12 +210,53 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
         assert self._name is not None
         if user_input is not None:
             self._address = self._discovery_info.address
+            # The card can outlive the address it was created with.
+            self._refresh_address()
             return await self.async_step_pair()
         self._set_confirm_only()
         return self.async_show_form(
             step_id="confirm",
             description_placeholders={"name": self._name},
         )
+
+    def _refresh_address(self) -> None:
+        """Dial the address the panel is advertising now, not the card's.
+
+        Only the *pairing loop* re-resolves by name on every pass of its
+        rotation (``pairing.ensure_bonded``); what this fixes is the one place
+        that dials blind -- the pre-dial BlueZ bond, ``_ensure_bonded_bluez(name,
+        address, ...)``, and the key the live link is handed to the coordinator
+        under. Both took the address captured when the card was created.
+
+        Replacing that address unconditionally would be wrong in the other
+        direction: after a bond the panel advertises a *phantom* RPA beside the
+        live one, and "freshest" prefers the phantom (pairing.py's rotation
+        exists for exactly that). So the rule is narrow -- if the card's address
+        is still being advertised, keep it; only when it has gone silent and
+        something else with this name is on air does the newer one win. Silence
+        with nothing to replace it means keep: the pairing loop will wait for an
+        address rather than dial a guess.
+        """
+        if self._name is None:
+            return
+        heard = [
+            info
+            for info in async_discovered_service_info(self.hass)
+            if is_panel_advert(info)
+            and (advert_name(info) or "").upper() == self._name.upper()
+        ]
+        if not heard:
+            return
+        if (self._address or "").upper() in {info.address.upper() for info in heard}:
+            return
+        newest = max(heard, key=lambda info: getattr(info, "time", 0.0))
+        LOGGER.debug(
+            "Truma %s: the address rotated while the card was open (%s -> %s)",
+            self._name,
+            self._address,
+            newest.address,
+        )
+        self._address = newest.address.upper()
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -261,17 +348,36 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
         assert self._name is not None and self._address is not None
         errors: dict[str, str] = {}
         if user_input is not None:
+            bonded, client = False, None
+            # One dialler at a time: the running session and the pairing would
+            # otherwise compete for the panel and take turns failing.
+            entry = self._repair_entry()
+            unloaded = False
             try:
+                if entry is not None and entry.state is ConfigEntryState.LOADED:
+                    unloaded = await self.hass.config_entries.async_unload(
+                        entry.entry_id
+                    )
                 bonded, client = await ensure_bonded(
                     self.hass,
                     self._name,
                     self._address,
                     adapter_path=self._connectable_adapter_path(),
                     timeout=_PAIR_TIMEOUT,
+                    may_forget_bond=bool(user_input.get(CONF_FORGET_BOND)),
                 )
             except Exception:  # noqa: BLE001 - surface as a flow error, not a crash
                 LOGGER.exception("Truma pairing error")
-                bonded, client = False, None
+            finally:
+                # Put the entry back unless it bonded: then the reload that ends
+                # the flow loads it, and that setup adopts the handed-over link.
+                # Loading it here as well would dial the panel a second time.
+                if (
+                    unloaded
+                    and not bonded
+                    and entry.state is ConfigEntryState.NOT_LOADED
+                ):
+                    await self.hass.config_entries.async_setup(entry.entry_id)
             if bonded:
                 if client is not None:
                     # Hand the live pairing connection to the coordinator that
@@ -291,12 +397,29 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
                     )
                 return self.async_create_entry(title=self._name, data=data)
             errors["base"] = "pairing_failed"
+            self._pairing_failed = True
 
+        # The consent is only offered once pairing has failed: most pairings
+        # never need it, and it drops a bond that may still be good.
+        schema = (
+            vol.Schema({vol.Optional(CONF_FORGET_BOND, default=False): bool})
+            if self._pairing_failed
+            else None
+        )
         return self.async_show_form(
             step_id="pair",
+            data_schema=schema,
             errors=errors,
             description_placeholders={"name": self._name},
         )
+
+    def _repair_entry(self) -> ConfigEntry | None:
+        """The entry being re-paired, or None when a panel is being added."""
+        if self.source == SOURCE_RECONFIGURE:
+            return self._get_reconfigure_entry()
+        if self.source == SOURCE_REAUTH:
+            return self._get_reauth_entry()
+        return None
 
     def _connectable_adapter_path(self) -> str | None:
         """BlueZ adapter object path of the connectable route to the panel.

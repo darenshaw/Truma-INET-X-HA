@@ -5,6 +5,7 @@ from __future__ import annotations
 from homeassistant.components.select import SelectEntity
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import TrumaConfigEntry, TrumaCoordinator
@@ -126,9 +127,16 @@ class TrumaSelect(TrumaParamEntity, SelectEntity):
             # Only when it is off, and the step only once it is on: a Combi
             # switching hot water on reports "ready" first, and a step sent
             # before that leaves it stuck in ready (WomoNET/ha-truma-inetx,
-            # verified on a Combi 6). async_write waits for the device to
-            # publish the switch-on, ready included, so the order holds. A
+            # verified on a Combi 6). async_write looks a few seconds for the
+            # device to publish the switch-on, ready included. If the panel is
+            # still holding it, the step is not sent, and that is said. A
             # function already on -- ACTIVE or IDLE -- is left alone.
             if self.device.get(self._topic, off_param) in (None, 0):
                 await self.async_write(off_param, 1)
+                if self.device.get(self._topic, off_param) == 0:
+                    raise HomeAssistantError(
+                        "The panel accepted the switch-on but has not applied "
+                        f"it yet, so '{option}' was not sent. Choose it again "
+                        "once this shows as on"
+                    )
         await self.async_write(param, value)

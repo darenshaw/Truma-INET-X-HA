@@ -58,6 +58,8 @@ from .bus import ActiveState, Device
 
 # Wire scale for a temperature: the protocol carries tenths of a degree.
 TENTHS = 0.1
+# What the panel publishes for a temperature input with no sensor on it.
+_NO_TEMP_SENSOR = -299
 
 # Display precision for a duration the wire carries as whole seconds.
 #
@@ -181,6 +183,13 @@ def _not_alde(device: Device) -> bool:
     because a device's name and its supplier can arrive in separate frames.
     """
     return not _is_alde(device)
+
+
+def _fitted_temperature(value: Any) -> int | None:
+    """A sensor reading, or None for what the panel sends with none fitted."""
+    if not isinstance(value, int) or value == _NO_TEMP_SENSOR:
+        return None
+    return value
 
 
 def _free_slots(value: object) -> int | None:
@@ -1223,6 +1232,24 @@ ROWS: dict[tuple[str, str], tuple[Row, ...]] = {
     # is the parameter that answers "why does the room temperature not match
     # the room", and the raw value is what there is until one is measured
     # against the other.
+    # An outdoor sensor wired to the panel, in tenths of a degree -- the one a
+    # Combi can have. Requested upstream (#54). A panel with none fitted
+    # publishes it with ``avail`` 0 and -299, measured on a Combi 4, so it is
+    # built only where a sensor exists and never shows the filler as a reading.
+    # An Alde's own outdoor sensor is AirHeating.ExtTemp above.
+    ("Temperature", "ExternalRaw"): (
+        Row(
+            platform=Platform.SENSOR,
+            translation_key="outside_temp",
+            device_class=SensorDeviceClass.TEMPERATURE,
+            state_class=SensorStateClass.MEASUREMENT,
+            unit=UnitOfTemperature.CELSIUS,
+            scale=TENTHS,
+            precision=1,
+            requires_avail=True,
+            reduce=_fitted_temperature,
+        ),
+    ),
     ("Temperature", "InternalSource"): (
         Row(
             platform=Platform.SENSOR,

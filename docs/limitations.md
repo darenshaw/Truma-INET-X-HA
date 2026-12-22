@@ -65,6 +65,25 @@ that fails after its session launched — are pinned by
 `tests/test_entry_teardown.py` but have not been triggered on hardware, since
 reaching them means re-pairing or forcing a setup failure.
 
+## The panel holds on to some writes, for seconds or for minutes
+
+The panel can acknowledge a command and apply it later. The original project
+measured this on 2026-11-29: 9.4 s, then 3.5, 4.9, 9.7 and about 13 minutes, each
+on a healthy connection and each applied in the end. Nothing is queued on this
+side, and why the panel does it is not known.
+
+Since 3.8.0b3 the integration looks for the new value for 5 s. If it has not
+appeared, the command returns without an error, the log says `is not published
+yet`, and `writes_unconfirmed` in the [diagnostics](diagnostics.md) goes up by
+one. The entity shows the old value until the panel publishes the new one. From
+3.6.3 to 3.8.0b2 the same delay was reported as a failure and dropped the
+connection.
+
+One command is still refused rather than left to arrive: choosing a hot water step
+on a Combi while hot water is off, if the panel has not applied the switch-on
+within those 5 s. A step sent too early leaves the heater stuck in "ready", so it is
+not sent, and the message asks you to choose it again.
+
 ## Smaller ones
 
 - **Duplicate entries in the panel's device list.** Each pairing can leave an

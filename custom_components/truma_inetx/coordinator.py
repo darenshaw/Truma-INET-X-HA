@@ -171,11 +171,18 @@ _POLL_MAX_DWELL = 40  # seconds
 # A write in poll mode has to wait for a whole connect plus startup handshake
 # (~20 s measured), so allow generously more than that before giving up.
 _WRITE_CONNECT_TIMEOUT = 75  # seconds
-# How long a write may take to show up in what the device publishes (ported
-# from upstream 0.10.0b3). The 0xF001 DataAck is a transport ack with no
-# transfer identity and is returned even for frames the panel then discards, so
-# only the owning device republishing the value proves a write was applied.
-_WRITE_CONFIRM_TIMEOUT = 15  # seconds
+# How long a write may take to show up in what the device publishes. A write
+# is only *applied* when the owning device republishes the value; the 0xF001
+# DataAck is a transport ack with no transfer identity and is returned for any
+# well-formed frame, including ones whose payload the panel holds back.
+#
+# The wait is not a verdict, only how long to look before saying "not published
+# yet". Measured upstream (0.10.0b4): a healthy republish arrives in 0.25-0.30 s, while a
+# deferred write turns up in 9.4 s, 3.5, 4.9, 9.7 or ~13 minutes -- so no
+# timeout can decide whether a write landed, and one long enough to try would
+# hold a service call for minutes. 5 s is ~17x the healthy case: enough to keep
+# the report honest, short enough not to stall the caller.
+_WRITE_CONFIRM_TIMEOUT = 5.0  # seconds
 
 # Silence long enough to call the panel gone. Its adverts come every second or
 # so; a minute of nothing is a panel switched off or out of range, and the
@@ -326,6 +333,9 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         self._wake_event = asyncio.Event()
         self._connected_event = asyncio.Event()
         self._writes_pending = 0
+        # Writes the panel acknowledged and had not published within
+        # _WRITE_CONFIRM_TIMEOUT. In the diagnostics download.
+        self._writes_unconfirmed = 0
         self._detected_only = bool(
             entry.options.get(CONF_DETECTED_ONLY, DEFAULT_DETECTED_ONLY)
         )
@@ -1316,6 +1326,11 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
             raise HomeAssistantError("Truma panel is not connected")
         return client
 
+    @property
+    def writes_unconfirmed(self) -> int:
+        """How many writes the panel had not published by the time we looked."""
+        return self._writes_unconfirmed
+
     async def async_write(
         self, addr: int, topic: str, param: str, value: int
     ) -> None:
@@ -1354,18 +1369,18 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
                 )
 
             if not await self._write_landed(addr, topic, param, value):
+                # Held, not lost. Measured by the original project on 2026-11-29:
+                # every such write was applied later, after 9.4 s to ~13 min,
+                # on a session that was healthy throughout. Raising here turned
+                # those into false failures and cost a reconnect each time.
                 current = self._bus.device(addr).get(topic, param)
+                self._writes_unconfirmed += 1
                 LOGGER.warning(
-                    "Truma: the panel acknowledged %s.%s=%s but never applied "
-                    "it (it still reads %s); ending the session, which is the "
-                    "only thing measured to restore writes",
-                    topic, param, value, current,
-                )
-                await client.abandon_session("write acknowledged and not applied")
-                raise HomeAssistantError(
-                    f"Truma did not apply the command: {topic}.{param} still "
-                    f"reads {current} (asked for {value}). The panel accepted "
-                    "the frame and discarded it"
+                    "Truma: %s.%s=%s is not published yet (it still reads %s "
+                    "after %.0fs). The panel is holding the write and has been "
+                    "measured to apply such writes seconds to ~13 min later, "
+                    "so the value should follow",
+                    topic, param, value, current, _WRITE_CONFIRM_TIMEOUT,
                 )
         finally:
             self._writes_pending -= 1

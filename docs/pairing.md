@@ -49,7 +49,7 @@ attempt, since the panel only accepts a bond while its pairing screen is up:
    advertise a fresh Bluetooth address that pairs cleanly. Resolves most
    stubborn cases.
 
-You do **not** need to clear any bonds, on either side of the link. If a
+You should not normally need to clear any bonds, on either side of the link. If a
 **proxy** still holds a bond the panel has forgotten, the panel rejects it on
 that one address only (`error: 97`), and the integration rotates to the panel's
 next address, which pairs normally. If **this host's own adapter** is the one
@@ -64,6 +64,24 @@ no proxy the connect and the bond were each waiting for the other: the BlueZ
 pairing agent was never reached at all, and pairing ran out its timeout
 re-dialling (#26). A connect that fails on every address the panel is
 advertising now hands over to BlueZ, which bonds over its own connection.
+
+### An old pairing stuck on a Bluetooth proxy
+
+An ESPHome proxy that still holds a bond the panel has dropped can hide the panel's
+new addresses, so there is nothing to rotate to and every attempt times out. After
+a failed attempt the pairing step offers **Clear the old pairing saved on my
+Bluetooth proxies**. With it ticked, the first connection or bond that fails makes
+the integration ask every ESPHome proxy that can hear the panel to forget it, once,
+and then try again. It works through Home Assistant's own ESPHome integration, and
+leaves other Bluetooth devices alone. If the panel was simply out of range this
+clears a pairing that was still good, so tick it only while the panel is in
+add-device mode.
+
+### While a panel is being re-paired
+
+**Reconfigure** pauses the running connection for the length of the attempt, because
+two connections to the panel at once make both fail. The entities are unavailable
+meanwhile. If pairing fails, the connection is started again.
 
 ## Where the bond lives
 

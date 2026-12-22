@@ -17,7 +17,13 @@
       },
       "pair": {
         "title": "Mit dem Truma-Bedienteil koppeln",
-        "description": "Versetze das Bedienteil {name} in den Modus zum Hinzufügen eines Geräts (in der Truma-InetX-App oder am Bedienteil selbst) und wähle anschließend einmal **Absenden**. Das Koppeln kann bis zu einer Minute dauern.\n\n**Falls das Koppeln fehlschlägt, arbeite Folgendes der Reihe nach ab:**\n\n1. **Leere die gespeicherte Bluetooth-Geräteliste des Bedienteils.** Sie fasst nur etwa vier Geräte und lehnt neue Kopplungen danach stillschweigend ab. Versetze das Bedienteil wieder in den Modus zum Hinzufügen eines Geräts und versuche es erneut.\n2. **Hat das Leeren der Liste nicht geholfen, schalte das Bedienteil aus und wieder ein und beginne von vorn** -- ausschalten, einschalten, erneut in den Modus zum Hinzufügen eines Geräts versetzen und diesen Schritt wiederholen. Das Aus- und Einschalten beendet hängende Verbindungen, die einen Verbindungsplatz belegen, und lässt das Bedienteil eine frische Bluetooth-Adresse senden, die sich problemlos koppeln lässt. Damit lösen sich die meisten hartnäckigen Fälle.\n\nVersetze das Bedienteil vor jedem Versuch erneut in den Modus zum Hinzufügen eines Geräts: Es nimmt eine Kopplung nur an, während sein Kopplungsbildschirm angezeigt wird."
+        "description": "Versetze das Bedienteil {name} in den Modus zum Hinzufügen eines Geräts (in der Truma-InetX-App oder am Bedienteil selbst) und wähle anschließend einmal **Absenden**. Das Koppeln kann bis zu einer Minute dauern.\n\n**Falls das Koppeln fehlschlägt, arbeite Folgendes der Reihe nach ab:**\n\n1. **Leere die gespeicherte Bluetooth-Geräteliste des Bedienteils.** Sie fasst nur etwa vier Geräte und lehnt neue Kopplungen danach stillschweigend ab. Versetze das Bedienteil wieder in den Modus zum Hinzufügen eines Geräts und versuche es erneut.\n2. **Hat das Leeren der Liste nicht geholfen, schalte das Bedienteil aus und wieder ein und beginne von vorn** -- ausschalten, einschalten, erneut in den Modus zum Hinzufügen eines Geräts versetzen und diesen Schritt wiederholen. Das Aus- und Einschalten beendet hängende Verbindungen, die einen Verbindungsplatz belegen, und lässt das Bedienteil eine frische Bluetooth-Adresse senden, die sich problemlos koppeln lässt. Damit lösen sich die meisten hartnäckigen Fälle.\n\nVersetze das Bedienteil vor jedem Versuch erneut in den Modus zum Hinzufügen eines Geräts: Es nimmt eine Kopplung nur an, während sein Kopplungsbildschirm angezeigt wird.",
+        "data": {
+          "forget_bond": "Alte Kopplung auf meinen Bluetooth-Proxys löschen"
+        },
+        "data_description": {
+          "forget_bond": "Nur für ESPHome-Bluetooth-Proxys. Aktivieren, wenn das Koppeln weiter fehlschlägt, nachdem die Geräteliste des Bedienteils gelöscht wurde. Schlägt auch dieser Versuch fehl, wird jeder ESPHome-Proxy, der das Bedienteil empfängt, aufgefordert, es zu vergessen, und das Koppeln wird erneut versucht. Andere Bluetooth-Geräte sind nicht betroffen."
+        }
       }
     },
     "error": {
@@ -28,7 +34,8 @@
       "already_configured": "Dieses Truma-Bedienteil ist bereits eingerichtet.",
       "awaiting_name": "Es wird darauf gewartet, dass das Truma-Bedienteil vor dem Koppeln seinen Namen sendet.",
       "reconfigure_successful": "Das Truma-Bedienteil wurde erfolgreich neu gekoppelt.",
-      "reauth_successful": "Das Truma-Bedienteil wurde erfolgreich neu gekoppelt."
+      "reauth_successful": "Das Truma-Bedienteil wurde erfolgreich neu gekoppelt.",
+      "card_in_progress": "Für dieses Bedienteil ist bereits ein Einrichtungsdialog offen. Verwende ihn, oder schließe ihn und lasse das Bedienteil erneut suchen."
     }
   },
   "exceptions": {

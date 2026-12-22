@@ -13,8 +13,7 @@ Every entity sits on the bus device that reported it, below the panel — see
 | Room temperature | `sensor` | °C |
 | Water temperature | `sensor` | °C |
 | Internal temperature | `sensor` | °C |
-| External temperature | `sensor` | °C |
-| Outside temperature | `sensor` | °C — `AirHeating.ExtTemp`, the heater's own outdoor sensor. Only where the heater reports it (an Alde Compact does) |
+| Outside temperature | `sensor` | °C — `AirHeating.ExtTemp`, the heater's own outdoor sensor, or `Temperature.ExternalRaw`, a sensor wired to the iNet X panel, as a Combi can have. Only where one is reported as fitted |
 | Supply voltage | `sensor` | V |
 | Water heating | `select` | Off / Eco (40 °C) / Comfort (60 °C) / Hot (70 °C) — the steps the panel offers |
 | Electric heating | `select` | Supplemental electric element: off / 900 W / 1800 W — the steps the panel offers. Only where the vehicle has the element |

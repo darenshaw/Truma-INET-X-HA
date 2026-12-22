@@ -239,6 +239,36 @@ def test_the_outdoor_temperature_is_tenths_of_a_degree() -> None:
     assert outside.native_value == 14.9
 
 
+PANEL = 0x0101
+
+
+def test_a_combi_outdoor_sensor_is_read_from_the_panel() -> None:
+    """Temperature.ExternalRaw (upstream #54), in tenths, below zero included."""
+
+    def feed(coordinator) -> None:
+        _combi(coordinator)
+        coordinator.describe("Temperature", "ExternalRaw", PANEL, type=10, avail=1, v=-42)
+
+    coordinator, sensors = _setup(SENSOR, feed)
+    outside = _by_key(sensors, "outside_temp")
+    assert outside._addr == PANEL
+    assert outside.native_value == -4.2
+    coordinator.report("Temperature", "ExternalRaw", -299, PANEL)
+    assert outside.native_value is None, "the no-sensor filler shown as -29.9"
+
+
+def test_no_outdoor_sensor_is_made_where_none_is_fitted() -> None:
+    """What dumps/combi4-inetx-pro published: -299, marked unavailable."""
+
+    def feed(coordinator) -> None:
+        _alde(coordinator)
+        coordinator.describe("Temperature", "ExternalRaw", PANEL, type=10, avail=0, v=-299)
+
+    _, sensors = _setup(SENSOR, feed)
+    assert _keys(sensors).count("outside_temp") == 1, "a second one beside the Alde's"
+    assert _by_key(sensors, "outside_temp")._addr == ALDE
+
+
 def test_the_heating_flag_reads_the_active_family() -> None:
     """Type 105: 1 is heating, 2 standing by -- not "anything non-zero"."""
     coordinator, sensors = _setup(BINARY, _alde)
