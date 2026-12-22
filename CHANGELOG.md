@@ -5,7 +5,10 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
-## Unreleased
+## 3.8.0b1 — 2026-12-22 (beta)
+
+A beta while the presets are tried on a real Alde. So far they are covered by
+offline tests only.
 
 ### Added
 - **Heat source presets on the Alde thermostat**: gas, electric 1/2/3 kW, or gas
