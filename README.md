@@ -224,10 +224,25 @@ Details: [dashboard card](docs/card.md).
 
 ## When something is wrong
 
-⋮ → **Download diagnostics** on the device page dumps the whole bus, every
-address with everything it published and what the panel says each parameter
-*is*. That is the evidence any issue report needs:
-[diagnostics](docs/diagnostics.md). It can be read back offline with
+Please [open an issue](https://github.com/darenshaw/Truma-INET-X-HA/issues/new/choose)
+and pick the form that fits:
+
+- **Something isn't working:** a wrong reading, a control that does nothing,
+  dropped connections, or hardware that isn't supported yet. You'll need your
+  diagnostics file.
+- **Can't find or pair the panel:** try the [pairing guide](docs/pairing.md)
+  first. No diagnostics file needed.
+
+**To get the diagnostics file:** Settings → Devices & services → Truma iNet X for
+HA → open the device → ⋮ → **Download diagnostics**, ideally while the problem is
+happening.
+
+Issues are public. Bluetooth addresses are removed from the file, but serial
+numbers are not. For a security problem, please follow the
+[security policy](SECURITY.md) instead.
+
+The file holds everything the panel reports, and what it says each value means:
+see [diagnostics](docs/diagnostics.md). It can be read back offline with
 `tools/dump_bus.py`.
 
 Reconnects can still wedge for minutes and clear by themselves; that and the
