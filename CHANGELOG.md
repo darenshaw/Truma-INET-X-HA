@@ -5,6 +5,23 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.8.0b2 — 2026-12-22 (beta)
+
+Not yet tried on a real Combi; covered by offline tests only.
+
+### Changed
+- **Gas is a switch on a Combi** (`switch.<heater>_gas`), as it already was on an
+  Alde. It was a read-only sensor because the heater had been seen turning gas on
+  by itself. Later measurements on a Combi 6 E showed it only does that when gas is
+  the last source left and heat is still needed. Ported from
+  [the original integration](https://github.com/rpodgorny/hass-truma-inetx/commit/61aa226).
+  The old `binary_sensor.<heater>_gas` stays as unavailable until you delete it: see
+  [upgrading](docs/upgrading.md).
+- **Timers can switch gas on a Combi.** Timers saved before this update leave gas as
+  it is until you set **Gas on** in them.
+- A timer that turns gas off now sets the electric level first, so the heater is
+  never left without a source in between.
+
 ## 3.8.0b1 — 2026-12-22 (beta)
 
 A beta while the presets are tried on a real Alde. So far they are covered by

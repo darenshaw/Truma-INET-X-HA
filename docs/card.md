@@ -218,5 +218,6 @@ data:
 ```
 
 `mode` is `heating`, `water` or `both`; `days` are `mon` to `sun`;
-`priority` and `electric` take the values the heater offers (for an Alde
+`gas` is left alone by a timer saved while the heater had no gas switch, until
+you set it. `priority` and `electric` take the values the heater offers (for an Alde
 Compact: `Electric` / `Gas`, and `off`, `1 kW`, `2 kW`, `3 kW`).

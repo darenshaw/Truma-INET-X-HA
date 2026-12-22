@@ -49,12 +49,14 @@ Entity ids changed with this shape in the 0.9.0 betas — see
 
 ## Why some parameters are read-only
 
-**Gas is a sensor, not a switch.** `EnergySrc.GasLevel` is writable and the
-write does go through, but the heater writes it too: on a gas/electric Combi,
-switching the electric element off was measured turning the gas source on by
-itself. A control over something the appliance also drives would fight it and
-flap, so the reading reflects the heater's choice rather than pretending to make
-it.
+**Gas is a switch, since 3.8.0b2 on a Combi too.** `EnergySrc.GasLevel` is
+writable, and the panel offers it as a control itself. It was a read-only sensor
+on a Combi because switching the electric element off was measured turning gas on
+by itself. Later measurements on a Combi 6 E (#16) found a narrower rule: the
+heater keeps gas off for as long as another permitted source exists, and turns it
+back on only when the last source is removed while heat is still needed. The
+switch shows what the heater reports, so when that happens it reads on again. It
+is a permission, not a supply: with both cylinders shut it still read 1.
 
 **The three-state `Active` family.** `System.FlameStatus`, `AirCooling.Active`
 and the other parameters the panel gives type 105 take 0, 1 and 2 — off,

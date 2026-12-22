@@ -13,7 +13,7 @@ What it pins, against the real climate module:
    running heater never has neither,
 4. choosing one writes nothing but the two sources,
 5. presets are offered in every mode, off included,
-6. a Combi offers none -- its heater moves the gas source itself (#16).
+6. a Combi offers none: it keeps gas and electric as separate entities.
 
 Run: ``python3 tests/test_climate_presets.py``
 """

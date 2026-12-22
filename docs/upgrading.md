@@ -1,6 +1,18 @@
-# Upgrading from 0.8.x: every entity id changes
+# Upgrading
 
 [← README](../README.md)
+
+## 3.8.0b2: the Combi gas sensor becomes a switch
+
+On a Combi that burns gas, `binary_sensor.<heater>_gas` is replaced by
+`switch.<heater>_gas`. The old sensor stays as `unavailable` until you delete it,
+and dashboards or automations that use it need pointing at the switch. Nothing
+changes on an Alde, which already had the switch.
+
+Timers you saved before this leave gas as it is. To have one switch gas on or
+off, open it on the timers card, set **Gas on** and save.
+
+## From 0.8.x: every entity id changes
 
 The 0.9.0 betas put each entity on the bus device that reports it, so its unique
 id now carries a device address. **There is no migration.** These consequences

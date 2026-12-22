@@ -77,6 +77,17 @@ class TimerManager:
         data = await self._store.async_load() or {}
         self.timers = [t for t in data.get("timers", []) if isinstance(t, dict)]
         self.paused = bool(data.get("paused", False))
+        if self.entity_ids()["gas"] is None and any(
+            t.get("gas") is not None for t in self.timers
+        ):
+            # Saved before this heater had a gas switch -- a Combi's gas was a
+            # read-only sensor until 3.8.0b2 -- so the "on" in them is a
+            # default nobody chose. This runs before the switch platform is
+            # set up, so the old timers are settled before the switch exists,
+            # and saved so that the next start does not take them as chosen.
+            for timer in self.timers:
+                timer["gas"] = None
+            await self._store.async_save({"timers": self.timers, "paused": self.paused})
         now = dt_util.now()
         self.owners = (
             {} if self.paused
@@ -251,6 +262,8 @@ class TimerManager:
             )
         except logic.TimerError as err:
             return {"saved": False, "error": str(err)}
+        if not opts["has_gas"]:
+            timer["gas"] = None
         existing = self.get(timer["id"])
         if existing is None and len(self.timers) >= logic.MAX_TIMERS:
             return {"saved": False, "error": f"You can have up to {logic.MAX_TIMERS} timers"}
@@ -357,10 +370,15 @@ class TimerManager:
         functions = logic.FUNCTIONS[timer["mode"]]
         if ids["priority"]:
             await self._async_call(errors, "select", "select_option", {"entity_id": ids["priority"], "option": timer["priority"]})
-        if ids["gas"]:
-            await self._async_call(errors, "switch", "turn_on" if timer["gas"] else "turn_off", {"entity_id": ids["gas"]})
+        gas = timer.get("gas")
+        if ids["gas"] and gas:
+            await self._async_call(errors, "switch", "turn_on", {"entity_id": ids["gas"]})
         if ids["electric"]:
             await self._async_call(errors, "select", "select_option", {"entity_id": ids["electric"], "option": timer["electric"]})
+        if ids["gas"] and gas is False:
+            # Off only once electric is on: a Combi that is heating and loses
+            # its last source switches gas back on by itself (#16).
+            await self._async_call(errors, "switch", "turn_off", {"entity_id": ids["gas"]})
         if logic.HEATING in functions:
             if ids["climate"]:
                 await self._async_call(errors, "climate", "set_hvac_mode", {"entity_id": ids["climate"], "hvac_mode": "heat"})

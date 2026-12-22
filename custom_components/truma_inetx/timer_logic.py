@@ -108,9 +108,11 @@ def normalise(
     if electric not in electric_levels:
         raise TimerError(f"Electric must be one of: {', '.join(electric_levels)}")
     gas = raw.get("gas", True)
-    if not isinstance(gas, bool):
+    # None is a timer that leaves gas as it finds it: one saved while the
+    # vehicle had no gas switch, so nobody has said what gas should do.
+    if gas is not None and not isinstance(gas, bool):
         raise TimerError("Gas must be on or off")
-    if not gas and electric == electric_levels[0]:
+    if gas is False and electric == electric_levels[0]:
         raise TimerError("With gas off and electric off nothing can heat")
 
     temperature: float | None = None

@@ -167,7 +167,7 @@ def _is_alde(device: Device) -> bool:
     An Alde Compact sits behind an iNet X panel on the same topics a Combi
     uses -- measured on a Compact 3020 HE at 0x0404, ``Identify.Supplier``
     "Alde" -- and means some of them differently: its electric element has
-    three steps of 1 kW, and its gas and hot water are the user's to switch.
+    three steps of 1 kW, and its hot water is switched rather than stepped.
     """
     return _supplier(device) == "Alde"
 
@@ -687,26 +687,21 @@ ROWS: dict[tuple[str, str], tuple[Row, ...]] = {
         ),
     ),
     # -- energy ----------------------------------------------------------
-    # Gas is reflected, never commanded (#16). EnergySrc.GasLevel is writable
-    # and a write does go through, but the heater writes it too: on a
-    # gas/electric Combi 6 E switching the electric element off moved the gas
-    # source on by itself, with nothing sent from here. A switch presented as
-    # the user's to own would fight the heater and flap.
-    #
-    # Except on an Alde, where gas is an energy source the owner enables at
-    # the panel beside the electric steps, and nothing has been seen moving it
-    # by itself. There it is a switch, and elsewhere still a reflection.
+    # Gas is commanded the way the panel commands it, on every make of heater
+    # (ported from upstream 61aa226, #16 reopened). On a Combi it used to be a
+    # read-only sensor, because the heater was seen moving the gas source on by
+    # itself. Later measurements on the same Combi 6 E found the whole rule:
+    # the setting is honoured while any other permitted source remains, and
+    # overridden only when the last one is removed under a standing demand for
+    # heat. The Combi manual documents that. So the switch owns a permission,
+    # not a supply -- it reads 1 with both cylinders closed -- and its state is
+    # whatever the appliance reports, never what was asked of it. Where a panel
+    # marks the parameter read-only, the write is refused.
     ("EnergySrc", "GasLevel"): (
         Row(
-            platform=Platform.BINARY_SENSOR,
-            translation_key="gas",
-            when=_not_alde,
-        ),
-        Row(
             platform=Platform.SWITCH,
-            translation_key="gas_switch",
+            translation_key="gas",
             device_class=SwitchDeviceClass.SWITCH,
-            when=_is_alde,
         ),
     ),
     ("EnergySrc", "EnergySourcePrio"): (
@@ -1413,9 +1408,8 @@ def energy_presets(device: Device) -> dict[str, tuple[tuple[str, int], ...]]:
 
     For the climate entity's presets: gas and the electric element in one
     choice, named in the element's own steps as the device enumerates them.
-    Empty for anything but an Alde with an electric element. On a Combi gas
-    is the heater's to move and not the user's (#16), so a preset that
-    promised gas on or off could not be kept there.
+    Empty for anything but an Alde with an electric element. A Combi has the
+    same two controls as separate entities; presets have not been tried on one.
 
     The values are in the order to write them: the source being kept comes
     before the one being switched off, so a heater that is running is never

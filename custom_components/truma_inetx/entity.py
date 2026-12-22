@@ -155,7 +155,7 @@ def async_add_rows(
     the evidence that this copy of the parameter means something.
 
     A row with a ``when`` asks the device whether it is the one the row is
-    for -- an Alde and a Combi publish ``EnergySrc.GasLevel`` alike and want
+    for -- an Alde and a Combi publish ``EnergySrc.ElectricLevel`` alike and want
     different entities from it -- and waits while the device has not said.
 
     With the "detected hardware only" option off, every row nothing on the bus

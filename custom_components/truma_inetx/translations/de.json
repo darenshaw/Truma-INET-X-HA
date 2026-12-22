@@ -59,9 +59,6 @@
       "error": {
         "name": "Störung"
       },
-      "gas": {
-        "name": "Gas"
-      },
       "heating_active": {
         "name": "Heizung"
       },
@@ -256,7 +253,7 @@
       "faster_water_heating": {
         "name": "Schnelles Wasseraufheizen"
       },
-      "gas_switch": {
+      "gas": {
         "name": "Gas"
       },
       "panel_screensaver": {
