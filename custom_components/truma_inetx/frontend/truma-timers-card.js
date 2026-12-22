@@ -48,7 +48,7 @@ function summary(t) {
   if (t.mode !== "water" && t.temperature != null) parts.push(`${t.temperature} °C (${toF(t.temperature)} °F)`);
   const energy = [t.priority + " first"];
   if (t.electric !== "off") energy.push(t.electric);
-  if (!t.gas) energy.push("gas off");
+  if (t.gas === false) energy.push("gas off");
   parts.push(energy.join(", "));
   return parts.join(" · ");
 }
@@ -275,7 +275,7 @@ class TrumaTimersCard extends HTMLElement {
         ${heats ? `<label>Temperature<input type="number" data-field="temperature" min="${o.temp_min}" max="${o.temp_max}" step="0.5" value="${esc(d.temperature)}"><span class="hint">°C · ${toF(d.temperature || 0)} °F</span></label>` : `<div></div>`}
         <label>Priority<select data-field="priority">${opt(o.priority, d.priority)}</select></label>
         <label>Electric<select data-field="electric">${opt(o.electric, d.electric)}</select></label>
-        ${o.has_gas ? `<label class="check"><input type="checkbox" data-field="gas" ${d.gas ? "checked" : ""}> Gas on</label>` : ""}
+        ${o.has_gas ? `<label class="check"><input type="checkbox" data-field="gas" ${d.gas ? "checked" : ""}> Gas on${d.gas == null ? ` <span class="hint">Not set: gas is left as it is</span>` : ""}</label>` : ""}
         <div class="days wide">${DAY_LABELS.map((l, i) => `<button class="day ${d.days[i] ? "on" : ""}" data-action="day" data-day="${i}">${l}</button>`).join("")}</div>
         ${d.end <= d.start ? `<div class="hint wide">Ends the next day</div>` : ""}
         ${this._formError ? `<div class="error wide">${esc(this._formError)}</div>` : ""}

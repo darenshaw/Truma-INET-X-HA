@@ -20,7 +20,7 @@ Every entity sits on the bus device that reported it, below the panel — see
 | Electric heating | `select` | Supplemental electric element: off / 900 W / 1800 W — the steps the panel offers. Only where the vehicle has the element |
 | Heating mode | `select` | `AirHeating.Mode`: Fast / Comfort — how hard the heater works on the air, the panel's own "fast" setting. Only where the heater reports it |
 | Diesel burner | `switch` | Only where the heater has a diesel burner |
-| Gas | `binary_sensor` | Whether the heater is drawing on gas. Read-only — the heater moves this itself. Only where it burns gas |
+| Gas | `switch` | Whether the heater may use gas (`EnergySrc.GasLevel`), the panel's own gas off / on. The state is what the heater reports, never the request: a Combi keeps gas off while another source is available, and switches it back on by itself if the last source is removed while heat is still needed. Says nothing about gas actually arriving. Only where the heater burns gas. On a Combi this was a read-only `binary_sensor` until 3.8.0b2 |
 | Fan level | `number` | 0–10 |
 | Heating | `binary_sensor` | Whether the appliance is making heat right now, by whichever source is doing it — not a flame: measured on a Combi 6 E with the gas off at the appliance and the 1800 W element carrying the load, the parameter (`System.FlameStatus`, Truma's name) followed the element, switching 1 → 2 within a second of the shore draw falling from 1703 W to 36 W (#27). Standing by reads off |
 | BLE connection | `binary_sensor` | Diagnostic — is the panel connected |
@@ -72,11 +72,10 @@ Every entity sits on the bus device that reported it, below the panel — see
 
 ### Alde Compact only
 
-An Alde Compact behind the panel publishes some of the same parameters as a Combi and means them differently, so it gets these two in place of the Combi's. Which make a heater is comes from its own `Identify.Supplier`. Full detail: [Alde Compact 3020](alde-3020.md).
+An Alde Compact behind the panel publishes some of the same parameters as a Combi and means them differently, so it gets this in place of the Combi's. Which make a heater is comes from its own `Identify.Supplier`. Full detail: [Alde Compact 3020](alde-3020.md).
 
 | Entity | Platform | Notes |
 |---|---|---|
-| Gas | `switch` | `EnergySrc.GasLevel` as on/off — whether gas is enabled as an energy source. On a Combi the same parameter is a level, not a switch |
 | Hot water | `switch` | `WaterHeating.Active` as on/off. The Alde has no temperature steps for hot water, so it gets this in place of the Combi's *Water heating* select |
 
 

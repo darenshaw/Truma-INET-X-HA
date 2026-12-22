@@ -59,9 +59,6 @@
       "error": {
         "name": "Fault"
       },
-      "gas": {
-        "name": "Gas"
-      },
       "heating_active": {
         "name": "Heating"
       },
@@ -256,7 +253,7 @@
       "faster_water_heating": {
         "name": "Faster water heating"
       },
-      "gas_switch": {
+      "gas": {
         "name": "Gas"
       },
       "panel_screensaver": {

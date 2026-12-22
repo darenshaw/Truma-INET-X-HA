@@ -23,6 +23,9 @@ against a fake hass that records every service call. What it pins:
     the card's defaults, a change by name that touches only what is given,
     overlaps refused unless allowed, and clear errors for unknown or
     duplicate names.
+13. timers saved while the heater had no gas switch leave gas alone once it has
+    one, until gas is set in them, and that survives a restart,
+14. gas is switched off only after the electric level is set.
 
 Run: ``python3 tests/test_timer_manager.py``
 """
@@ -397,6 +400,58 @@ def test_actions_set_change_and_delete():
         assert calls == [], "setting up timers sends nothing to the van"
 
     asyncio.run(run())
+
+def test_timers_from_before_the_gas_switch_leave_gas_alone():
+    async def run():
+        STORED.clear()
+        gas = next(e for e in ENTITIES if e.entity_id == "switch.gas")
+        NOW["t"] = datetime(2026, 12, 14, 5, 0)
+        # As 3.8.0b1 stored it on a Combi: gas "on", which nobody chose.
+        old = dict(timer("Old", "heating", "06:00", "07:00"), id="old", enabled=True)
+        store = make()[0]._store
+        await store.async_save({"timers": [old], "paused": False})
+        REGISTRY.items = [e for e in ENTITIES if e is not gas]
+        try:
+            m, _ = make()
+            await m.async_start()
+            assert m.timers[0]["gas"] is None
+            result = await m.async_save_timer(timer("New", "heating", "08:00", "09:00"), False)
+            assert result["timer"]["gas"] is None, "no switch, so nothing was chosen"
+        finally:
+            REGISTRY.items = ENTITIES
+
+        # The switch exists now, and Home Assistant has restarted.
+        m, calls = make()
+        await m.async_start()
+        await tick(m, 6, 0)
+        assert calls and not [c for c in calls if c[1] == "switch.gas"], calls
+        await tick(m, 7, 0)
+        calls.clear()
+
+        await m.async_action_set({"timer": "Old", "temperature": 20})
+        assert m.find("Old")["gas"] is None, "an unrelated change must not set gas"
+        await m.async_action_set({"timer": "Old", "gas": True})
+        await tick(m, 6, 0)
+        assert ("switch.turn_on", "switch.gas", None) in calls, calls
+
+    asyncio.run(run())
+
+
+def test_gas_goes_off_after_electric_is_set():
+    async def run():
+        STORED.clear()
+        NOW["t"] = datetime(2026, 12, 14, 5, 0)
+        m, calls = make()
+        await m.async_start()
+        await m.async_save_timer(timer("E", "heating", "06:00", "07:00", gas=False), False)
+        await tick(m, 6, 0)
+        assert calls[1:3] == [
+            ("select.select_option", "select.electric", "2 kW"),
+            ("switch.turn_off", "switch.gas", None),
+        ], calls
+
+    asyncio.run(run())
+
 
 if __name__ == "__main__":
     stubs.run_tests(globals(), "timer manager")

@@ -14,7 +14,7 @@ Why this exists:
   "Electric off" / 1kW / 2kW / 3kW. Under the Combi's labels the shared steps
   read 900 W / 1800 W and 3 kW could not be chosen at all.
 - Its gas is an energy source the owner enables at the panel, so it is a
-  switch there -- while a Combi's stays a reading (#16).
+  switch -- as a Combi's is too, since #16 was reopened.
 - Its hot water has no ``WaterHeating.Mode``, so the Combi's water select
   never appears and nothing switched the water.
 - It publishes an energy source priority, its outdoor temperature and its own
@@ -22,9 +22,8 @@ Why this exists:
 
 What it pins:
 
-1. an Alde gets the gas switch and not the gas sensor, a Truma heater the
-   sensor and not the switch, the Alde-only rows wait for the device to say
-   it is an Alde, and a heater that names no supplier keeps the Combi rows,
+1. an Alde and a Truma heater both get the gas switch and no gas sensor, the
+   Alde-only rows wait for the device to say it is an Alde, and a heater that names no supplier keeps the Combi rows,
 2. the electric select is named in the Alde's steps, offers 3 kW, and writes
    to the Alde's own address,
 3. energy priority, outdoor temperature, the heating flag and the hot-water
@@ -115,7 +114,7 @@ def _by_key(entities, key: str):
 
 def test_an_alde_gets_a_gas_switch_and_no_gas_sensor() -> None:
     coordinator, switches = _setup(SWITCH, _alde)
-    gas = _by_key(switches, "gas_switch")
+    gas = _by_key(switches, "gas")
     assert gas._addr == ALDE
     assert gas.is_on is False
 
@@ -126,13 +125,13 @@ def test_an_alde_gets_a_gas_switch_and_no_gas_sensor() -> None:
     assert "gas" not in _keys(sensors), sensors
 
 
-def test_a_truma_heater_keeps_its_gas_reading_and_gets_no_switch() -> None:
-    """#16 still holds wherever the heater is not an Alde."""
-    _, sensors = _setup(BINARY, _combi)
-    assert _by_key(sensors, "gas")._addr == COMBI
-
+def test_a_truma_heater_gets_the_same_gas_switch_and_no_sensor() -> None:
+    """#16, reopened: a Combi honours the setting, so it is a control there too."""
     _, switches = _setup(SWITCH, _combi)
-    assert "gas_switch" not in _keys(switches), switches
+    assert _by_key(switches, "gas")._addr == COMBI
+
+    _, sensors = _setup(BINARY, _combi)
+    assert "gas" not in _keys(sensors), sensors
 
 
 def test_the_alde_controls_wait_for_the_alde_to_say_what_it_is() -> None:
@@ -146,21 +145,21 @@ def test_the_alde_controls_wait_for_the_alde_to_say_what_it_is() -> None:
 
     coordinator.report("EnergySrc", "GasLevel", 0, ALDE)
     coordinator.report("WaterHeating", "Active", 0, ALDE)
-    assert "gas_switch" not in _keys(switches)
+    assert "gas" in _keys(switches), "gas is the same switch on every make"
     assert "water_heating" not in _keys(switches)
 
     coordinator.report("Identify", "Supplier", "Alde", ALDE)
-    assert "gas_switch" in _keys(switches)
+    assert _keys(switches).count("gas") == 1
     assert "water_heating" in _keys(switches)
 
 
 def test_a_heater_that_names_no_supplier_keeps_the_combi_rows() -> None:
     coordinator = stubs.FakeCoordinator(BUS.Bus())
-    sensors = stubs.setup_platform(BINARY, coordinator)
+    switches = stubs.setup_platform(SWITCH, coordinator)
     selects = stubs.setup_platform(SELECT, coordinator)
     coordinator.report("EnergySrc", "GasLevel", 1, COMBI)
     coordinator.report("EnergySrc", "ElectricLevel", 2, COMBI)
-    assert _by_key(sensors, "gas").is_on is True
+    assert _by_key(switches, "gas").is_on is True
     assert _by_key(selects, "electric_level").current_option == "1800 W"
 
 
@@ -186,22 +185,22 @@ def test_a_name_without_a_supplier_does_not_settle_the_make() -> None:
 
     coordinator.report("Identify", "Supplier", "Alde", ALDE)
     assert "gas" not in _keys(sensors), sensors
-    assert "gas_switch" in _keys(switches)
+    assert "gas" in _keys(switches)
     assert _by_key(selects, "electric_level").current_option == "1 kW"
 
 
 def test_a_heater_naming_no_supplier_gets_its_rows_when_discovery_ends() -> None:
     coordinator = stubs.FakeCoordinator(BUS.Bus())
     coordinator.data.discovered = False
-    sensors = stubs.setup_platform(BINARY, coordinator)
+    selects = stubs.setup_platform(SELECT, coordinator)
 
     coordinator.report("Identify", "Name", "Combi 6 E", COMBI)
-    coordinator.report("EnergySrc", "GasLevel", 1, COMBI)
-    assert "gas" not in _keys(sensors)
+    coordinator.report("EnergySrc", "ElectricLevel", 1, COMBI)
+    assert "electric_level" not in _keys(selects)
 
     coordinator.data.discovered = True
-    coordinator.report("EnergySrc", "GasLevel", 1, COMBI)
-    assert _by_key(sensors, "gas").is_on is True
+    coordinator.report("EnergySrc", "ElectricLevel", 1, COMBI)
+    assert _by_key(selects, "electric_level").current_option == "900 W"
 
 
 def test_the_alde_electric_select_offers_its_own_three_steps() -> None:

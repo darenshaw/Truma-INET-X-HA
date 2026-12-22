@@ -236,7 +236,7 @@ rest are in [known limitations](docs/limitations.md).
 ## Docs
 
 - [Alde Compact 3020](docs/alde-3020.md) — every entity on an Alde setup, and setting the temperature
-- [Upgrading from 0.8.x](docs/upgrading.md) — the entity rename, and what to do
+- [Upgrading](docs/upgrading.md) — the Combi gas switch in 3.8, the 0.8.x entity rename, and what to do
 - [Reaching the panel](docs/connectivity.md) — RPA, kernels, proxies, addresses
 - [Pairing](docs/pairing.md) — the finicky bits, and where a bond lives
 - [Entities](docs/entities.md) — every entity (Truma Combi included), and what the panel withholds
