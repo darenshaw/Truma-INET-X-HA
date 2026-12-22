@@ -9,8 +9,9 @@ On a Combi that burns gas, `binary_sensor.<heater>_gas` is replaced by
 and dashboards or automations that use it need pointing at the switch. Nothing
 changes on an Alde, which already had the switch.
 
-Timers you saved before this leave gas as it is. To have one switch gas on or
-off, open it on the timers card, set **Gas on** and save.
+Timers you saved before this leave gas as it is. To have one switch gas on,
+open it on the timers card, tick **Gas on** and save. For off, tick it, untick it
+and save.
 
 ## From 0.8.x: every entity id changes
 
