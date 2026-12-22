@@ -1,21 +1,17 @@
 # Security Policy
 
-## Supported Versions
+## Supported versions
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+Fixes go into the latest release and the current beta. Please update before
+reporting.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+## Reporting a security problem
 
-## Reporting a Vulnerability
+Please don't open a public issue. Use **Report a vulnerability** on the
+repository's Security tab, which is private. This is a hobby project run by one
+person, so replies may take a few days.
 
-Use this section to tell people how to report a vulnerability.
+## Before sharing files
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+Diagnostics files have Bluetooth addresses removed but keep serial numbers. Logs
+are not cleaned at all.
