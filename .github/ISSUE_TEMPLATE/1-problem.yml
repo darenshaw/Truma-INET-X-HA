@@ -1,0 +1,95 @@
+name: Something isn't working
+description: The panel is paired, but something is wrong, missing or not supported yet.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. The diagnostics file is what usually finds the fault, so please attach it below.
+
+        **Can't pair the panel in the first place?** Go back and choose *Can't find or pair the panel* instead.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it about?
+      options:
+        - Wrong or missing reading
+        - A control doesn't work
+        - Connection drops or entities unavailable
+        - Timers
+        - Dashboard cards
+        - Hardware that isn't supported yet
+        - Something else
+    validations:
+      required: true
+  - type: dropdown
+    id: heater
+    attributes:
+      label: Which heater do you have?
+      options:
+        - Alde Compact 3020 HE / 3020 Plus
+        - Truma Combi 4 / 6 (gas)
+        - Truma Combi 4 E / 6 E (gas and electric)
+        - Truma Combi D 4 / D 6 (diesel)
+        - Truma Combi D 4 E / D 6 E (diesel and electric)
+        - Other (say which below)
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: other_hardware
+    attributes:
+      label: Other connected equipment
+      description: Air conditioning, electrical block, gas bottle or tank sensors, if you have them.
+      placeholder: "e.g. Truma Aventa Compact Plus, Schaudt EBL"
+  - type: input
+    id: version
+    attributes:
+      label: Integration version
+      description: Shown in HACS, or on the integration's page in Home Assistant.
+      placeholder: "e.g. 3.8.0b4"
+    validations:
+      required: true
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+      description: Settings → About.
+      placeholder: "e.g. 2026.12.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: bluetooth
+    attributes:
+      label: How does Home Assistant reach the panel?
+      options:
+        - Bluetooth built into the Home Assistant machine
+        - USB Bluetooth adapter
+        - ESPHome Bluetooth proxy
+        - More than one of these
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What happened, and what did you expect?
+      description: Include the steps to make it happen again, and whether it worked in an earlier version. Screenshots can be dropped in here.
+    validations:
+      required: true
+  - type: upload
+    id: diagnostics
+    attributes:
+      label: Diagnostics file
+      description: "Settings → Devices & services → Truma iNet X for HA → open the device → ⋮ → Download diagnostics. Please download it while the problem is happening. This issue is public: Bluetooth addresses are removed from the file automatically, but the serial numbers of your panel and appliances are not."
+    validations:
+      required: true
+      accept: ".json,.txt,.zip"
+  - type: upload
+    id: log
+    attributes:
+      label: Debug log (optional)
+      description: "On the integration's page, choose Enable debug logging, make the problem happen, then disable it and the log downloads. Logs are not cleaned automatically, so check for anything private before attaching."
+    validations:
+      required: false
+      accept: ".log,.txt,.zip"

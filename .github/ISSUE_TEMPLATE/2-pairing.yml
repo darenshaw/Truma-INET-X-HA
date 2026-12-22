@@ -1,0 +1,67 @@
+name: Can't find or pair the panel
+description: Home Assistant doesn't see the iNet X panel, or pairing fails.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Most pairing trouble is cured by the steps in the [pairing guide](https://github.com/darenshaw/Truma-INET-X-HA/blob/HEAD/docs/pairing.md), so please try those first.
+  - type: checkboxes
+    id: tried
+    attributes:
+      label: What have you tried?
+      options:
+        - label: Put the panel freshly into add-device mode and pressed Submit once
+        - label: Cleared the panel's saved Bluetooth devices (it only holds about 4)
+        - label: Turned the panel off and on again, then retried
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Where does it stop?
+      options:
+        - The panel is never found
+        - The panel is found, but pairing fails
+        - It paired before, but won't pair again
+    validations:
+      required: true
+  - type: dropdown
+    id: bluetooth
+    attributes:
+      label: How does Home Assistant reach the panel?
+      options:
+        - Bluetooth built into the Home Assistant machine
+        - USB Bluetooth adapter
+        - ESPHome Bluetooth proxy
+        - More than one of these
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Integration version
+      placeholder: "e.g. 3.8.0b4"
+    validations:
+      required: true
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version and what it runs on
+      placeholder: "e.g. 2026.12.1 on a Raspberry Pi 5"
+    validations:
+      required: true
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What happened?
+      description: Include the exact error message. Screenshots can be dropped in here.
+    validations:
+      required: true
+  - type: upload
+    id: log
+    attributes:
+      label: Home Assistant log (if you can)
+      description: "Settings → System → Logs → Download, taken straight after a failed attempt. This issue is public and logs can include Bluetooth addresses and details of other devices, so check it before attaching."
+    validations:
+      required: false
+      accept: ".log,.txt,.zip"
