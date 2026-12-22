@@ -1374,6 +1374,8 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
                 # on a session that was healthy throughout. Raising here turned
                 # those into false failures and cost a reconnect each time.
                 current = self._bus.device(addr).get(topic, param)
+                if current is None:
+                    current = self._bus.device(dest).get(topic, param)
                 self._writes_unconfirmed += 1
                 LOGGER.warning(
                     "Truma: %s.%s=%s is not published yet (it still reads %s "
@@ -1398,6 +1400,11 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         if param.endswith("Req"):
             return True
         accepted = _landed_values(topic, param, value)
+        # A topic the panel relays (RoomClimate, the climate mode) is published
+        # by the panel, not by the heater the entity sits on. Looking only at
+        # the heater found nothing and took every such write as applied.
+        if self._bus.device(addr).get(topic, param) is None:
+            addr = self._bus.command_dest(addr, topic)
         current = self._bus.device(addr).get(topic, param)
         if current is None or current in accepted:
             return True

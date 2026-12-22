@@ -582,6 +582,21 @@ def test_a_write_the_panel_has_not_applied_yet_is_not_an_error() -> None:
     )
 
 
+def test_a_held_mode_change_is_noticed_on_the_panel_that_publishes_it() -> None:
+    """RoomClimate is written for a heater and published by the panel."""
+    coord = _Coord()
+    coord._client = _Client()
+    _report(coord, PANEL, "RoomClimate", "Mode", 3)
+
+    previous = COORD._WRITE_CONFIRM_TIMEOUT
+    COORD._WRITE_CONFIRM_TIMEOUT = 0.2
+    try:
+        asyncio.run(coord.async_write(COMBI, "RoomClimate", "Mode", 0))
+    finally:
+        COORD._WRITE_CONFIRM_TIMEOUT = previous
+    assert coord.writes_unconfirmed == 1, "a held mode change went unnoticed"
+
+
 def test_a_write_the_device_republishes_is_confirmed() -> None:
     """The other half: the wait ends when the value arrives, not on a timer.
 
