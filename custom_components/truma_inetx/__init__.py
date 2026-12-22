@@ -94,7 +94,8 @@ async def _async_register_card(hass: HomeAssistant) -> None:
     )
 
     integration = await async_get_integration(hass, DOMAIN)
-    add_extra_js_url(hass, f"{CARD_URL}?v={integration.version}")
+    card_mtime = int((Path(__file__).parent / "frontend" / CARD_FILENAME).stat().st_mtime)
+    add_extra_js_url(hass, f"{CARD_URL}?v={integration.version}-{card_mtime}")
     custom_mtime = int((Path(__file__).parent / "frontend" / CUSTOM_CARD_FILENAME).stat().st_mtime)
     add_extra_js_url(hass, f"{CUSTOM_CARD_URL}?v={integration.version}-{custom_mtime}")
     timers_mtime = int((Path(__file__).parent / "frontend" / TIMERS_CARD_FILENAME).stat().st_mtime)

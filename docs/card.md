@@ -8,6 +8,11 @@ off. Home Assistant's own climate dial is bound to temperature and humidity
 only, and climate fan modes are arbitrary strings rather than a numeric range,
 so core cannot put fan speed on an arc.
 
+On an Alde, a **Heat source** list under the mode buttons picks gas, electric
+1, 2 or 3 kW, or gas plus electric: the thermostat's
+[presets](alde-3020.md#heat-source-presets). It shows *None on* while both are
+off. A heater without presets, such as a Combi, shows no list.
+
 **Nothing to install.** The integration serves the card at
 `/truma_inetx/truma-climate-dial-card.js` and registers it with the frontend, so
 it arrives and updates with the integration. Add it the ordinary way: edit a
@@ -31,13 +36,13 @@ name: Heating          # optional
 
 A HACS repository belongs to exactly one category, so this repository cannot
 also be published as a HACS *plugin*. Serving the card from the integration
-avoids a second repository to version and tag. The integration version is
-appended to the URL as a query string, because the frontend service worker
+avoids a second repository to version and tag. The integration version and the
+file's modification time are appended to the URL as a query string, because the frontend service worker
 caches assets for weeks and a browser hard-refresh does not bypass it — without
 a changing URL an updated card would never reach the browser.
 
 The trade-off: `add_extra_js_url` loads the module on every page load for every
-user, not only when the card is on screen. About 19 KB.
+user, not only when the card is on screen. About 24 KB.
 
 The card does not reimplement the dial. It instantiates Home Assistant's own
 `ha-control-circular-slider` and `ha-outlined-icon-button` and reuses the
@@ -55,6 +60,8 @@ shown in the card picker as **Truma climate dial (custom)**. It is the same dial
 because it subclasses `truma-climate-dial-card` and waits for that element to
 be defined first. Beneath the dial it can add a row of controls for the
 heater's switches and selects, so one card covers everything you use day to day.
+It does not show the basic card's **Heat source** list: add the switches and
+selects you want as buttons instead.
 
 What it adds:
 

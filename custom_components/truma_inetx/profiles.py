@@ -1408,6 +1408,41 @@ def rows_for(topic: str, param: str, platform: Platform) -> tuple[Row, ...]:
     )
 
 
+def energy_presets(device: Device) -> dict[str, tuple[tuple[str, int], ...]]:
+    """An Alde's heat source choices, each as the EnergySrc values it means.
+
+    For the climate entity's presets: gas and the electric element in one
+    choice, named in the element's own steps as the device enumerates them.
+    Empty for anything but an Alde with an electric element. On a Combi gas
+    is the heater's to move and not the user's (#16), so a preset that
+    promised gas on or off could not be kept there.
+
+    The values are in the order to write them: the source being kept comes
+    before the one being switched off, so a heater that is running is never
+    left with neither in between. Both off is not among the choices, since
+    the heater cannot heat like that.
+    """
+    if not _is_alde(device) or not device.reports("EnergySrc", "ElectricLevel"):
+        return {}
+    has_gas = device.reports("EnergySrc", "GasLevel")
+    values = device.allowed_values("EnergySrc", "ElectricLevel")
+    steps = {
+        label: ("ElectricLevel", value)
+        for value, label in _ALDE_ELECTRIC_LABELS.items()
+        if value and (values is None or value in values)
+    }
+    gas_on, gas_off = ("GasLevel", 1), ("GasLevel", 0)
+    presets: dict[str, tuple[tuple[str, int], ...]] = {}
+    if has_gas:
+        presets["Gas"] = (gas_on, ("ElectricLevel", 0))
+    for label, step in steps.items():
+        presets[f"Electric {label}"] = (step, gas_off) if has_gas else (step,)
+    if has_gas:
+        for label, step in steps.items():
+            presets[f"Gas + electric {label}"] = (gas_on, step)
+    return presets
+
+
 def native(row: Row, value: object) -> object:
     """Reduce a structured value, then apply a row's wire scale.
 

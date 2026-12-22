@@ -7,6 +7,18 @@ Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 
 ## Unreleased
 
+### Added
+- **Heat source presets on the Alde thermostat**: gas, electric 1/2/3 kW, or gas
+  plus electric 1/2/3 kW, set together in one choice. The separate gas switch and
+  electric select stay. A Combi gets none, because its heater moves the gas source
+  itself.
+- **Heat source list on the basic card** (Truma climate dial), for those presets.
+  The custom card is unchanged.
+
+### Changed
+- The basic card's URL now carries the file's modification time, as the other two
+  cards' already did, so an edit reaches the browser without a version bump.
+
 ### Docs
 - README: how to switch from the original integration, and install steps for the
   Marketplace that replaced HACS in Home Assistant 2026.11.

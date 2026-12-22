@@ -85,6 +85,7 @@ class ClimateEntityFeature(enum.IntFlag):
 
     TARGET_TEMPERATURE = 1
     FAN_MODE = 8
+    PRESET_MODE = 16
     TURN_OFF = 128
     TURN_ON = 256
 

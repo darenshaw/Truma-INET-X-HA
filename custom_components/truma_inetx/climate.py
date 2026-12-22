@@ -18,6 +18,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .bus import ActiveState, Bus
 from .coordinator import TrumaConfigEntry, TrumaCoordinator
 from .entity import TrumaEntity, async_add_per_device
+from .profiles import energy_presets
 
 # Home Assistant 2026.11 moved the climate entity's temperatures to ``native_``
 # names, as sensors did long ago: the entity reports in its own unit and Home
@@ -181,6 +182,10 @@ class TrumaClimate(TrumaEntity, ClimateEntity):
         capability attributes from it, so the frontend switches with the mode.
         """
         features = ClimateEntityFeature.TURN_ON | ClimateEntityFeature.TURN_OFF
+        if self.preset_modes:
+            # In every mode, off included: the heat source can be chosen
+            # before the heating is switched on.
+            features |= ClimateEntityFeature.PRESET_MODE
         if self.hvac_mode is HVACMode.FAN_ONLY:
             return features | ClimateEntityFeature.FAN_MODE
         # HEAT, OFF, and the not-yet-known case all keep the setpoint: while off
@@ -402,6 +407,36 @@ class TrumaClimate(TrumaEntity, ClimateEntity):
         await self.coordinator.async_write(
             self._addr, "AirCirculation", "FanLevel", level
         )
+
+    @property
+    def preset_modes(self) -> list[str] | None:
+        """The heat sources this appliance can be told to use, on an Alde."""
+        return list(energy_presets(self.device)) or None
+
+    @property
+    def preset_mode(self) -> str | None:
+        """The heat source in use, or None with gas and electric both off.
+
+        Read back from the same two parameters the Gas switch and the Electric
+        heating select show, so a change made there, by a timer or at the
+        panel is reflected here too.
+        """
+        for name, setting in energy_presets(self.device).items():
+            if all(
+                self.device.get("EnergySrc", param) == value
+                for param, value in setting
+            ):
+                return name
+        return None
+
+    async def async_set_preset_mode(self, preset_mode: str) -> None:
+        """Choose the heat source. Does not switch the heating on or off.
+
+        Every value is written, in the order the table gives, even one that
+        already reads right: between polls the last known value can be stale.
+        """
+        for param, value in energy_presets(self.device)[preset_mode]:
+            await self.coordinator.async_write(self._addr, "EnergySrc", param, value)
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Set the heating mode (relayed by the panel).
