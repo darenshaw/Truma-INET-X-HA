@@ -5,8 +5,8 @@
 > (Combi 4 / 6, E, D and D E, see [supported hardware](#supported-hardware)) and
 > adds support for an **Alde Compact 3020 and 3020 Plus** behind a Truma iNet X panel:
 > electric heating in 1 / 2 / 3 kW steps, gas and hot-water switches, energy
-> source priority, outside temperature and an air-heating flag. A Truma Combi
-> setup behaves exactly as upstream.
+> source priority, outside temperature and an air-heating flag. A user
+> reports 3.8 working on a **Truma Combi 6 E**.
 >
 > **Every entity on an Alde setup, what it does, and how to set the temperature:
 > [Alde Compact 3020](docs/alde-3020.md).**
@@ -43,8 +43,9 @@ cloud, no Truma account, no LIN wiring.
 
 Works with **Truma Combi** boilers and **Alde Compact 3020 / 3020 Plus** boilers
 behind an iNet X panel. Developed against an iNet X with an **Alde 3030 Plus
-control panel and an Alde Compact 3020 HE boiler**, and checked on a Truma
-Combi 4; see [supported hardware](#supported-hardware) for what has been
+control panel and an Alde Compact 3020 HE boiler**, checked on a Truma
+Combi 4, and reported working by a user on a Combi 6 E; see
+[supported hardware](#supported-hardware) for what has been
 measured on which boiler. Reports from other setups are welcome.
 
 > ### ⚠️ Updating from 0.8.x: **every entity id changes**
@@ -150,7 +151,7 @@ list below is what has been seen, not a hard limit. Anything that has reported
 shows up as its own device under the panel, named by the hardware (for example
 *Combi 6 E* or *EBL25x 5*).
 
-✅ measured on a real vehicle · 🟡 mapped from another project's testing, not yet
+✅ measured or reported working on a real vehicle · 🟡 mapped from another project's testing, not yet
 seen with this integration · 🔵 tested on the original integration this
 build is based on · ⚪ same family and protocol, expected to work, no
 report yet
@@ -161,7 +162,7 @@ report yet
 |---|---|---|
 | **Alde Compact 3020 HE / 3020 Plus** | Gas + electric (1 / 2 / 3 kW) | ✅ the developer's own van |
 | **Truma Combi 4 / 6** | Gas | ✅ Combi 4  · ⚪ Combi 6 |
-| **Truma Combi 4 E / 6 E** | Gas + electric (900 / 1800 W) | 🔵 (Combi 6 E measured  |
+| **Truma Combi 4 E / 6 E** | Gas + electric (900 / 1800 W) | ✅ Combi 6 E (3.8, reported by a user)  · 🔵 Combi 4 E |
 | **Truma Combi D 4 / D 6** | Diesel | 🔵 (Combi D 4 GEN2 measured) |
 | **Truma Combi D 4 E / D 6 E** | Diesel + electric | 🔵 |
 

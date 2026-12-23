@@ -8,8 +8,8 @@ Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 ## 3.8.0 — 2026-12-23
 
 Everything from the four 3.8.0 betas below. On an Alde Compact 3020 HE the presets
-and the basic card were used with the real heater. A Combi user reports the beta
-working. The pairing changes are covered by offline tests only.
+and the basic card were used with the real heater. A Combi 6 E user reports the
+beta working. The pairing changes are covered by offline tests only.
 
 **Upgrading on a Combi:** gas is now a switch, so dashboards and automations that use
 `binary_sensor.<heater>_gas` need pointing at `switch.<heater>_gas`. See
