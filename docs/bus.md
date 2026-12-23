@@ -49,7 +49,7 @@ Entity ids changed with this shape in the 0.9.0 betas — see
 
 ## Why some parameters are read-only
 
-**Gas is a switch, since 3.8.0b2 on a Combi too.** `EnergySrc.GasLevel` is
+**Gas is a switch, since 3.8.0 on a Combi too.** `EnergySrc.GasLevel` is
 writable, and the panel offers it as a control itself. It was a read-only sensor
 on a Combi because switching the electric element off was measured turning gas on
 by itself. Later measurements on a Combi 6 E (#16) found a narrower rule: the
