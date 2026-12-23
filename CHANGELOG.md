@@ -5,6 +5,34 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.8.0 — 2026-12-23
+
+Everything from the four 3.8.0 betas below. On an Alde Compact 3020 HE the presets
+and the basic card were used with the real heater. A Combi 6 E user reports the
+beta working. A user paired a panel fresh through an ESPHome Bluetooth proxy (an
+ESP32 NodeMCU WROOM-32) and reports everything working. Clearing an old pairing on a
+proxy is covered by offline tests only.
+
+**Upgrading on a Combi:** gas is now a switch, so dashboards and automations that use
+`binary_sensor.<heater>_gas` need pointing at `switch.<heater>_gas`. See
+[upgrading](docs/upgrading.md).
+
+### Added
+- Heat source presets on the Alde thermostat (gas, electric 1/2/3 kW, or both), and a
+  **Heat source** list for them on the basic card.
+- Gas on/off switch on a Combi, which timers can use too.
+- Outside temperature for a sensor wired to the panel, as a Combi can have.
+- An option to clear an old pairing saved on ESPHome Bluetooth proxies, offered after a
+  failed pairing.
+
+### Fixed
+- No more false "did not apply" errors when the panel is slow to apply a command.
+- Pairing: Reconfigure pauses the running connection, one refused attempt no longer
+  uses up the whole pairing time, and the "discovered" card follows the panel's changing
+  Bluetooth address.
+- Basic card: the power button also switches heating on, and there is no fan button on
+  a heater without a fan mode.
+
 ## 3.8.0b4 — 2026-12-22 (beta)
 
 ### Fixed

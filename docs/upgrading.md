@@ -2,7 +2,7 @@
 
 [← README](../README.md)
 
-## 3.8.0b2: the Combi gas sensor becomes a switch
+## 3.8.0: the Combi gas sensor becomes a switch
 
 On a Combi that burns gas, `binary_sensor.<heater>_gas` is replaced by
 `switch.<heater>_gas`. The old sensor stays as `unavailable` until you delete it,

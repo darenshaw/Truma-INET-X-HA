@@ -54,7 +54,7 @@ body:
     id: version
     attributes:
       label: Integration version
-      placeholder: "e.g. 3.8.0b4"
+      placeholder: "e.g. 3.8.0"
     validations:
       required: true
   - type: input

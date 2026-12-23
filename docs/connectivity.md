@@ -68,6 +68,10 @@ bluetooth_proxy:
   active: true
 ```
 
+**Tested boards:** an ESP32 NodeMCU WROOM-32 (CP2102 USB chip, USB-C), on stock
+ESPHome with the config above: a user paired a panel fresh through it and everything
+works. Other ESP32 boards should work the same way.
+
 Put the proxy **within a few metres of the panel**. Distance shows up as
 `ESP_GATT_CONN_FAIL_ESTABLISH` connect failures rather than a clean error.
 

@@ -65,7 +65,7 @@ body:
     attributes:
       label: Integration version
       description: Shown in HACS, or on the integration's page in Home Assistant.
-      placeholder: "e.g. 3.8.0b4"
+      placeholder: "e.g. 3.8.0"
     validations:
       required: true
   - type: input

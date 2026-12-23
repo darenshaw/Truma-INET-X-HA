@@ -72,11 +72,11 @@ measured this on 2026-11-29: 9.4 s, then 3.5, 4.9, 9.7 and about 13 minutes, eac
 on a healthy connection and each applied in the end. Nothing is queued on this
 side, and why the panel does it is not known.
 
-Since 3.8.0b3 the integration looks for the new value for 5 s. If it has not
+Since 3.8.0 the integration looks for the new value for 5 s. If it has not
 appeared, the command returns without an error, the log says `is not published
 yet`, and `writes_unconfirmed` in the [diagnostics](diagnostics.md) goes up by
 one. The entity shows the old value until the panel publishes the new one. From
-3.6.3 to 3.8.0b2 the same delay was reported as a failure and dropped the
+3.6.3 to 3.7.2 the same delay was reported as a failure and dropped the
 connection.
 
 One command is still refused rather than left to arrive: choosing a hot water step
