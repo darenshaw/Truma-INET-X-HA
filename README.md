@@ -94,6 +94,10 @@ all been tested with a Truma panel.
 Assistant OS (Linux kernel 6.18), connected to an iNet X panel with an Alde
 Compact 3020 HE.
 
+**Tested by a user:** an ESPHome Bluetooth proxy on an ESP32 NodeMCU
+WROOM-32 board (CP2102 USB chip, USB-C), connected to an iNet X panel. The panel
+was paired fresh with this integration through the proxy and everything works.
+
 ## Install
 
 [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=darenshaw&repository=truma-inet-x-ha&category=integration)
