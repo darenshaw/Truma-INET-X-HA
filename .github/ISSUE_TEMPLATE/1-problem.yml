@@ -64,8 +64,8 @@ body:
     id: version
     attributes:
       label: Integration version
-      description: Shown in HACS, or on the integration's page in Home Assistant.
-      placeholder: "e.g. 3.8.0"
+      description: "Copy it exactly: HACS → Truma iNet X for HA shows it on the right (for example 3.8.1b2). The diagnostics file includes it too."
+      placeholder: "e.g. 3.8.1b2"
     validations:
       required: true
   - type: input
@@ -88,6 +88,18 @@ body:
         - Not sure
     validations:
       required: true
+  - type: input
+    id: proxy_connections
+    attributes:
+      label: Bluetooth connections in use
+      description: "Settings → Bluetooth (or Settings → Devices & services → Bluetooth) shows each adapter or proxy with a count like \"2/3 active connections\". Copy it here, or put \"not sure\"."
+      placeholder: "e.g. ESP32 proxy: 2/3 active connections"
+  - type: input
+    id: other_bluetooth
+    attributes:
+      label: Other Bluetooth integrations on the same adapter or proxy
+      description: Anything else that connects over Bluetooth through it, such as a battery monitor (BMS), a smart lock or a tank sensor. Put "none" if there are none.
+      placeholder: "e.g. BMS BLE for two batteries"
   - type: textarea
     id: what_happened
     attributes:
@@ -99,14 +111,14 @@ body:
     id: diagnostics
     attributes:
       label: Diagnostics file
-      description: "Settings → Devices & services → Truma iNet X for HA → open the device → ⋮ → Download diagnostics. Please download it while the problem is happening. This issue is public: Bluetooth addresses are removed from the file automatically, but the serial numbers of your panel and appliances are not."
+      description: "Settings → Devices & services → Truma iNet X for HA → ⋮ → Download diagnostics. It includes the last 30 connects, drops and failed attempts and how many Bluetooth connections each adapter or proxy is using, so please download it soon after the problem, before Home Assistant restarts. This issue is public: Bluetooth addresses are removed from the file automatically, but the serial numbers of your panel and appliances are not."
     validations:
       required: true
       accept: ".json,.txt,.zip"
   - type: upload
     id: log
     attributes:
-      label: Debug log (optional)
+      label: Debug log (optional, only if asked)
       description: "On the integration's page, choose Enable debug logging, make the problem happen, then disable it and the log downloads. Logs are not cleaned automatically, so check for anything private before attaching."
     validations:
       required: false

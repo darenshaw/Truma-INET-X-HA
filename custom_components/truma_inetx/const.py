@@ -65,6 +65,16 @@ MODEL = "iNet X Panel"
 # which kind of adapter is missing -- Home Assistant picks among whatever can
 # reach the panel, and the reason none can is the user's to find.
 ISSUE_NO_ROUTE = "no_route"
+# Raised beside the re-pair card when connects keep failing with the panel in
+# range, saying what is known (issue #28). One per panel.
+ISSUE_CANNOT_CONNECT = "cannot_connect_in_range"
+
+
+def cannot_connect_issue_id(panel: str) -> str:
+    """The issue id for one panel, in the characters an id is safe in."""
+    return ISSUE_CANNOT_CONNECT + "_" + "".join(
+        c if c.isalnum() else "_" for c in panel.lower()
+    )
 # The id this issue had before it stopped being about proxies. Deleted once at
 # startup so an issue raised by an older version does not linger with no
 # translation behind it.

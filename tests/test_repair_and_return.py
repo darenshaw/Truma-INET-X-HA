@@ -50,6 +50,9 @@ class _Coord:
         self._connected_event = asyncio.Event()
         self._wake_event = asyncio.Event()
 
+    def _async_raise_cannot_connect(self, *_a, **_kw) -> None:
+        """The connection record is tested in test_connection_history.py."""
+
     _note_failure_in_range = COORD.TrumaCoordinator._note_failure_in_range
     _on_panel_heard = COORD.TrumaCoordinator._on_panel_heard
 

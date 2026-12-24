@@ -16,6 +16,32 @@ describes it in every frame, so a download answers "what does this value mean"
 without anyone watching their heater and writing it down. The same descriptions
 are logged, once each, at debug level.
 
+## The connection record
+
+From 3.8.1b3 the download also carries `connection_history`: the last 30
+connects, drops and failed attempts, recorded whether or not debug logging was
+on (issue #28). Each entry has the time in UTC and, as it applies:
+
+- **connected:** which adapter or proxy heard the panel best (`via`), the
+  transport (`proxy` or `local`), the address kind and the signal strength.
+  Back-to-back connects in poll mode are one entry with a count (`times`).
+- **disconnected:** the reason the session gave, such as `no data for 90s` or
+  `the link was closed from outside`. A stop or a finished poll is not a drop
+  and is not recorded.
+- **connect_failed:** the error, and each adapter's or proxy's connections in
+  use at that moment (`slots`: in use, total, and the devices holding them).
+- **repair_asked** and **no_route:** when the integration raised a repair.
+
+Beside the events are the figures the diagnostic sensors show (last disconnect
+and its reason, failed connects in a row, connected via, signal strength), and
+`bluetooth_slots`: every adapter's or proxy's connections in use when the file
+was downloaded. `integration_version` is read off the running code.
+
+The record is kept in memory, so a restart of Home Assistant empties it:
+download the file before restarting. Addresses in it, including those of the
+devices holding a proxy's connections, are redacted like the rest; the counts
+stay.
+
 `contested_topics` names the topics more than one device publishes on that
 vehicle — usually none, which is why a single flat view of the bus looked
 correct for so long. `unattributed` holds anything that arrived without a usable

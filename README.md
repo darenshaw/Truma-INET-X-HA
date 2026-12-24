@@ -241,7 +241,9 @@ and pick the form that fits:
 
 **To get the diagnostics file:** Settings → Devices & services → Truma iNet X for
 HA → open the device → ⋮ → **Download diagnostics**, ideally while the problem is
-happening.
+happening and before Home Assistant restarts. It includes the last 30 connects,
+drops and failed attempts, so for a dropped connection it is usually all that
+is needed.
 
 Issues are public. Bluetooth addresses are removed from the file, but serial
 numbers are not. For a security problem, please follow the

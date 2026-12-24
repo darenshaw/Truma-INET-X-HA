@@ -5,8 +5,16 @@ from __future__ import annotations
 import json
 from datetime import datetime
 
-from homeassistant.components.sensor import SensorEntity
-from homeassistant.const import EntityCategory, Platform
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorStateClass,
+)
+from homeassistant.const import (
+    SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+    EntityCategory,
+    Platform,
+)
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -14,6 +22,7 @@ from .const import LOGGER
 from .coordinator import TrumaConfigEntry, TrumaCoordinator
 from .entity import TrumaEntity, TrumaParamEntity, async_add_rows
 from .profiles import Row, native, presented_raw
+from .truma.const import DEV_PANEL
 
 # Home Assistant refuses a state longer than this.
 _MAX_STATE = 255
@@ -30,6 +39,19 @@ async def async_setup_entry(
 ) -> None:
     """Set up Truma sensors."""
     coordinator = entry.runtime_data
+    # Like the connection sensor, these describe the link rather than the bus,
+    # so they exist from setup and stay available while the link is down --
+    # which is exactly when they are wanted (issue #28).
+    async_add_entities(
+        cls(coordinator)
+        for cls in (
+            TrumaLastDisconnectSensor,
+            TrumaLastDisconnectReasonSensor,
+            TrumaFailedConnectsSensor,
+            TrumaConnectedViaSensor,
+            TrumaSignalStrengthSensor,
+        )
+    )
     async_add_rows(
         coordinator,
         async_add_entities,
@@ -255,3 +277,79 @@ class TrumaSensor(TrumaParamEntity, SensorEntity):
                 self.row.translation_key,
             )
         return None
+
+
+class _TrumaLinkSensor(TrumaEntity, SensorEntity):
+    """A figure about the BLE link, read from the coordinator's history."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _gate_on_connected = False  # about the link itself, so never gated on it
+    _link_entity = True
+    _key = ""
+
+    def __init__(self, coordinator: TrumaCoordinator) -> None:
+        """Initialize on the panel's device."""
+        super().__init__(coordinator, DEV_PANEL, self._key)
+
+
+class TrumaLastDisconnectSensor(_TrumaLinkSensor):
+    """When the link last dropped (not counting a stop or a finished poll)."""
+
+    _key = _attr_translation_key = "last_disconnect"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    @property
+    def native_value(self) -> datetime | None:
+        return self.coordinator.history.last_disconnect_at
+
+
+class TrumaLastDisconnectReasonSensor(_TrumaLinkSensor):
+    """Why the link last dropped, in the session's own words."""
+
+    _key = _attr_translation_key = "last_disconnect_reason"
+
+    @property
+    def native_value(self) -> str | None:
+        reason = self.coordinator.history.last_disconnect_reason
+        return reason[:_MAX_STATE] if reason else None
+
+
+class TrumaFailedConnectsSensor(_TrumaLinkSensor):
+    """Connect attempts that failed since the last one that worked."""
+
+    _key = _attr_translation_key = "failed_connects"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    @property
+    def native_value(self) -> int:
+        return self.coordinator.history.failed_in_a_row
+
+
+class TrumaConnectedViaSensor(_TrumaLinkSensor):
+    """The adapter or proxy that carried the last session that came up."""
+
+    _key = _attr_translation_key = "connected_via"
+
+    @property
+    def native_value(self) -> str | None:
+        via = self.coordinator.history.connected_via
+        return via[:_MAX_STATE] if via else None
+
+
+class TrumaSignalStrengthSensor(_TrumaLinkSensor):
+    """The panel's signal at the last connect or failed attempt, in dBm.
+
+    Taken from the scanner hearing it best at that moment, so it moves with
+    the record rather than with every advert. Off by default, as Home
+    Assistant does for signal-strength sensors.
+    """
+
+    _key = _attr_translation_key = "signal_strength"
+    _attr_device_class = SensorDeviceClass.SIGNAL_STRENGTH
+    _attr_native_unit_of_measurement = SIGNAL_STRENGTH_DECIBELS_MILLIWATT
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_entity_registry_enabled_default = False
+
+    @property
+    def native_value(self) -> int | None:
+        return self.coordinator.history.rssi

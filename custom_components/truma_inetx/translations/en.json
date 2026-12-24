@@ -48,6 +48,10 @@
     "no_route": {
       "title": "Nothing can connect to the Truma panel",
       "description": "Home Assistant can hear the Truma panel advertising, but none of the Bluetooth adapters or proxies it has can connect to it.\n\nThe panel uses a rotating Bluetooth private address, and it only answers a connect that puts its *current* address on air. Whether that happens depends on the host:\n\n- A Linux kernel below 6.19 does it in software, so a plain local adapter works.\n- From 6.19 onwards the kernel sends the panel's identity address instead, which the panel does not answer. A local adapter then only works if its controller supports LL Privacy and BlueZ has programmed the panel's key into the resolving list, which it currently does not do for this kind of bond. A kernel fix is posted upstream and not yet merged.\n- An ESPHome Bluetooth proxy's controller does it itself, on any host.\n\nCheck that the panel is in range of whichever of these you have, and that nothing else is holding a connection to it. Note that a bond lives on the adapter it was made with: if the adapter or proxy that paired the panel is no longer there, the panel has to be paired again.\n\nHome Assistant chooses which adapter or proxy to connect through by itself; this integration does not pin the panel to one."
+    },
+    "cannot_connect_in_range": {
+      "title": "Can't connect to {name}, although it is in range",
+      "description": "Home Assistant hears the panel, but connecting to it has failed many times in a row.\n\n- **Heard by:** {heard_by}\n- **Signal:** {rssi}\n- **Bluetooth connections in use:** {slots}\n- **Any adapter or proxy full:** {full}\n\n**What to do:**\n\n1. If an adapter or proxy is full, free a connection: restart the proxy (unplug it for 10 seconds), or turn off another Bluetooth integration that keeps its links open (a battery monitor, for example) while you pair.\n2. Put the panel in add-device mode and open the re-pair card for {name}. Home Assistant calls it **Authentication expired**. You can also use **Reconfigure** on the integration.\n3. If it still fails, download the diagnostics for the integration and attach them to a problem report.\n\nThis goes away by itself the next time the panel connects."
     }
   },
   "entity": {
@@ -252,6 +256,21 @@
       },
       "raw_parameter": {
         "name": "{parameter} (raw)"
+      },
+      "last_disconnect": {
+        "name": "Last disconnect"
+      },
+      "last_disconnect_reason": {
+        "name": "Last disconnect reason"
+      },
+      "failed_connects": {
+        "name": "Failed connects in a row"
+      },
+      "connected_via": {
+        "name": "Connected via"
+      },
+      "signal_strength": {
+        "name": "Signal strength"
       }
     },
     "switch": {

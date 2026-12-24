@@ -23,6 +23,11 @@ Every entity sits on the bus device that reported it, below the panel — see
 | Fan level | `number` | 0–10 |
 | Heating | `binary_sensor` | Whether the appliance is making heat right now, by whichever source is doing it — not a flame: measured on a Combi 6 E with the gas off at the appliance and the 1800 W element carrying the load, the parameter (`System.FlameStatus`, Truma's name) followed the element, switching 1 → 2 within a second of the shore draw falling from 1703 W to 36 W (#27). Standing by reads off |
 | BLE connection | `binary_sensor` | Diagnostic — is the panel connected |
+| Last disconnect | `sensor` | Diagnostic — when the link last dropped (a stop or a finished poll does not count) |
+| Last disconnect reason | `sensor` | Diagnostic — why, in the session's words |
+| Failed connects in a row | `sensor` | Diagnostic — attempts that failed since the last one that worked |
+| Connected via | `sensor` | Diagnostic — the adapter or proxy that heard the panel best at the last connect |
+| Signal strength | `sensor` | Diagnostic, off by default — the panel's signal at the last connect or failed attempt, in dBm |
 | Fresh water | `sensor` | % — only where the vehicle has a tank sensor |
 | Grey water | `sensor` | % — only where the vehicle has a tank sensor |
 | Fresh water pump | `switch` | Only where the vehicle has one |

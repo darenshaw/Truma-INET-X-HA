@@ -217,6 +217,7 @@ def install_homeassistant() -> None:
         CONF_ADDRESS="address",
         CONF_NAME="name",
         PERCENTAGE="%",
+        SIGNAL_STRENGTH_DECIBELS_MILLIWATT="dBm",
         EntityCategory=EntityCategory,
         Platform=Platform,
         UnitOfElectricCurrent=SimpleNamespace(AMPERE="A"),
@@ -292,6 +293,7 @@ def install_homeassistant() -> None:
             WEIGHT="weight",
             BATTERY="battery",
             CURRENT="current",
+            SIGNAL_STRENGTH="signal_strength",
         ),
         SensorStateClass=SimpleNamespace(MEASUREMENT="measurement"),
     )
@@ -357,6 +359,7 @@ def stub_transport() -> None:
     mod("truma_pkg.bt", async_panel_advertising=lambda *a: False,
         async_resolve_device=None, async_wait_until_heard=None,
         async_track_panel_heard=lambda *a: (lambda: None),
+        async_panel_signal=lambda *a: (None, None),
         ADDR_IDENTITY="identity", ADDR_RPA="rpa",
         address_kind=lambda _name, _address: "rpa")
 
@@ -385,6 +388,14 @@ class FakeCoordinator:
         bus.discovered = True
         self._listeners: list = []
         self.writes: list[tuple[int, str, str, int]] = []
+        # The connection record the link sensors read (see history.py).
+        self.history = SimpleNamespace(
+            last_disconnect_at=None,
+            last_disconnect_reason=None,
+            failed_in_a_row=0,
+            connected_via=None,
+            rssi=None,
+        )
         coordinator = self
 
         class _Entry:
@@ -472,16 +483,25 @@ class FakeCoordinator:
             self.data.update(topic, param, value, addr)
 
 
-def setup_platform(platform, coordinator) -> list:
-    """Run a platform's real setup, collecting what it creates."""
+def setup_platform(platform, coordinator, *, include_link: bool = False) -> list:
+    """Run a platform's real setup, collecting what it creates.
+
+    The sensors about the BLE link itself (``_link_entity``) exist on every
+    panel from setup, whatever the bus says, so they are left out unless asked
+    for: a test about which bus values make entities is not about them.
+    """
     import asyncio
 
     made: list = []
-    asyncio.run(
-        platform.async_setup_entry(
-            None, coordinator.entry, lambda new: made.extend(new)
+
+    def _add(new) -> None:
+        made.extend(
+            entity
+            for entity in new
+            if include_link or not getattr(entity, "_link_entity", False)
         )
-    )
+
+    asyncio.run(platform.async_setup_entry(None, coordinator.entry, _add))
     return made
 
 

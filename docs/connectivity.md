@@ -91,6 +91,21 @@ connections"). From 3.8.1b2 a failed pairing says so when every slot is taken,
 and the log lists what holds them. Restart the proxy, or turn the other
 integration off while you pair.
 
+When connects keep failing while the panel is advertising nearby, Home
+Assistant shows a re-pair card titled **Authentication expired**. That is
+Home Assistant's own name for it; nothing has expired. From 3.8.1b3 a second
+card sits beside it, **Can't connect to … although it is in range**, saying
+which adapter or proxy hears the panel, how strongly, and how many connections
+each is using, with whether any is full. It clears itself on the next good
+connect.
+
+The panel's device page also has diagnostic sensors for the link: **Last
+disconnect**, **Last disconnect reason**, **Failed connects in a row**,
+**Connected via** and **Signal strength** (off by default). They stay readable
+while the link is down, and their history shows patterns such as a drop at the
+same time every night. The diagnostics download has the
+[last 30 connection events](diagnostics.md#the-connection-record).
+
 If the integration hears the panel advertising but cannot connect to it
 repeatedly, it raises an issue under Settings → **Repairs** saying so, rather
 than leaving the entities unavailable with no explanation. It stays quiet while

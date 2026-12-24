@@ -137,6 +137,9 @@ class _Coord:
         pass
 
     _finish_startup = COORD.TrumaCoordinator._finish_startup
+    def _record_connected(self, *_a, **_kw) -> None:
+        """The connection record is tested in test_connection_history.py."""
+
     _run_session = COORD.TrumaCoordinator._run_session
     _may_restart_in_link = COORD.TrumaCoordinator._may_restart_in_link
 

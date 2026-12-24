@@ -48,6 +48,10 @@
     "no_route": {
       "title": "Nichts kann das Truma-Bedienteil erreichen",
       "description": "Home Assistant empfängt die Bluetooth-Werbung des Truma-Bedienteils, aber keiner der vorhandenen Bluetooth-Adapter und -Proxys kann eine Verbindung zu ihm aufbauen.\n\nDas Bedienteil verwendet eine rotierende private Bluetooth-Adresse und antwortet nur auf einen Verbindungsversuch, der seine *aktuelle* Adresse auf die Luft bringt. Ob das geschieht, hängt vom Host ab:\n\n- Ein Linux-Kernel vor 6.19 erledigt das in Software, ein einfacher lokaler Adapter funktioniert also.\n- Ab 6.19 sendet der Kernel stattdessen die Identitätsadresse des Bedienteils, auf die das Bedienteil nicht antwortet. Ein lokaler Adapter funktioniert dann nur, wenn sein Controller LL Privacy unterstützt und BlueZ den Schlüssel des Bedienteils in die Resolving List eingetragen hat, was es für diese Art der Kopplung derzeit nicht tut. Eine Kernel-Korrektur ist upstream eingereicht und noch nicht übernommen.\n- Der Controller eines ESPHome-Bluetooth-Proxys erledigt das selbst, auf jedem Host.\n\nPrüfe, dass das Bedienteil in Reichweite dessen ist, was davon vorhanden ist, und dass nicht schon etwas anderes eine Verbindung zu ihm hält. Beachte, dass eine Kopplung an dem Adapter hängt, mit dem sie hergestellt wurde: Ist der Adapter oder Proxy, der das Bedienteil gekoppelt hat, nicht mehr da, muss das Bedienteil erneut gekoppelt werden.\n\nHome Assistant wählt selbst, über welchen Adapter oder Proxy verbunden wird; diese Integration bindet das Bedienteil nicht an einen bestimmten."
+    },
+    "cannot_connect_in_range": {
+      "title": "Keine Verbindung zu {name}, obwohl es in Reichweite ist",
+      "description": "Home Assistant empfängt das Bedienteil, aber der Verbindungsaufbau ist mehrmals hintereinander fehlgeschlagen.\n\n- **Empfangen von:** {heard_by}\n- **Signal:** {rssi}\n- **Belegte Bluetooth-Verbindungen:** {slots}\n- **Adapter oder Proxy voll:** {full}\n\n**Was zu tun ist:**\n\n1. Ist ein Adapter oder Proxy voll, gib eine Verbindung frei: Starte den Proxy neu (10 Sekunden vom Strom trennen) oder schalte während der Kopplung eine andere Bluetooth-Integration aus, die ihre Verbindungen offen hält (zum Beispiel einen Batteriemonitor).\n2. Versetze das Bedienteil in den Modus zum Hinzufügen eines Geräts und öffne die Karte zum erneuten Koppeln für {name}. Home Assistant nennt sie **Authentifizierung abgelaufen**. Du kannst auch **Neu konfigurieren** in der Integration verwenden.\n3. Schlägt es weiterhin fehl, lade die Diagnosedaten der Integration herunter und hänge sie an eine Problemmeldung an.\n\nDieser Hinweis verschwindet von selbst, sobald sich das Bedienteil wieder verbindet."
     }
   },
   "entity": {
@@ -252,6 +256,21 @@
       },
       "raw_parameter": {
         "name": "{parameter} (Rohwert)"
+      },
+      "last_disconnect": {
+        "name": "Letzte Trennung"
+      },
+      "last_disconnect_reason": {
+        "name": "Grund der letzten Trennung"
+      },
+      "failed_connects": {
+        "name": "Fehlgeschlagene Verbindungen in Folge"
+      },
+      "connected_via": {
+        "name": "Verbunden über"
+      },
+      "signal_strength": {
+        "name": "Signalstärke"
       }
     },
     "switch": {

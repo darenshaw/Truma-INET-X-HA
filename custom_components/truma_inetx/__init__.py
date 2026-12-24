@@ -19,6 +19,7 @@ from .const import (
     DOMAIN,
     LOGGER,
     PLACEHOLDER_GROUPS,
+    cannot_connect_issue_id,
 )
 from .coordinator import (
     TrumaConfigEntry,
@@ -276,3 +277,17 @@ async def async_unload_entry(hass: HomeAssistant, entry: TrumaConfigEntry) -> bo
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     await entry.runtime_data.async_stop()
     return unload_ok
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: TrumaConfigEntry) -> None:
+    """Drop this panel's "cannot connect" repair with the panel itself.
+
+    The issue is per panel and cleared by the next good connect, which a
+    removed panel never makes.
+    """
+    from homeassistant.helpers import issue_registry as ir
+
+    # The coordinator's own id for the panel (see TrumaCoordinator.unique_id).
+    panel = entry.unique_id or entry.data.get(CONF_ADDRESS)
+    if panel:
+        ir.async_delete_issue(hass, DOMAIN, cannot_connect_issue_id(panel))

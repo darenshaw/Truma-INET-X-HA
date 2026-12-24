@@ -5,6 +5,35 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.8.1b3 — 2026-12-24 (beta)
+
+Everything in 3.8.1b2, plus easier diagnosis of connection problems, prompted by
+[issue 28](https://github.com/darenshaw/truma-inet-x-ha/issues/28). Tested offline only.
+
+### Added
+- **A record of the connection** is kept whether or not debug logging is on: the last
+  30 connects, drops and failed attempts, with the reason, which adapter or proxy was
+  used, the signal strength, and how many Bluetooth connections each proxy had in use
+  when a connect failed. It is in the diagnostics download, along with the
+  integration version.
+- **Diagnostic sensors** on the panel: Last disconnect, Last disconnect reason,
+  Failed connects in a row, Connected via, and Signal strength (off by default). They
+  stay readable while the panel is disconnected.
+- **A plain-words repair card** beside Home Assistant's "Authentication expired"
+  re-pair card, when connects keep failing with the panel in range. It says which
+  adapter or proxy hears the panel, how strongly, how many connections are in use and
+  whether any is full, and what to do. It clears itself on the next good connect.
+
+### Changed
+- The problem and pairing report forms ask for the diagnostics file first, say exactly
+  where to read the integration version, and ask for the proxy's connection count and
+  any other Bluetooth integrations sharing it.
+
+### Documentation
+- [Diagnostics](docs/diagnostics.md): the connection record.
+- [Connectivity](docs/connectivity.md) and [entities](docs/entities.md): the new card
+  and sensors.
+
 ## 3.8.1b2 — 2026-12-24 (beta)
 
 Everything in 3.8.1b1, plus a clearer message when pairing fails because the

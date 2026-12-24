@@ -29,11 +29,22 @@ from .bt import (
     ADDR_IDENTITY,
     address_kind,
     async_panel_advertising,
+    async_panel_signal,
     async_resolve_device,
     async_track_panel_heard,
     async_wait_until_heard,
 )
 from .bus import ActiveState, Bus, Device
+from .history import (
+    CONNECT_FAILED,
+    CONNECTED,
+    DISCONNECTED,
+    NO_ROUTE,
+    REPAIR_ASKED,
+    ConnectionHistory,
+    slots_for_record,
+)
+from .slots import async_scanner_name, async_slot_uses
 from .const import (
     CONF_DETECTED_ONLY,
     DEFAULT_DETECTED_ONLY,
@@ -41,12 +52,14 @@ from .const import (
     PLACEHOLDER_GROUPS,
     PLACEHOLDER_OTHER,
     DOMAIN,
+    ISSUE_CANNOT_CONNECT,
     ISSUE_NO_PROXY_ROUTE_LEGACY,
     ISSUE_NO_ROUTE,
     LOGGER,
     MANUFACTURER,
     MODEL,
     NO_ROUTE_MISSES_BEFORE_WARNING,
+    cannot_connect_issue_id,
 )
 from .truma.const import DEV_BLE_MGMT, DEV_PANEL
 from .truma.protocol import build_write_frame
@@ -341,6 +354,10 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         # able to connect to it. Debounces the repair issue (see
         # _async_note_no_route).
         self._no_route_misses = 0
+        # The last few connects, drops and failed attempts, kept whether or
+        # not debug logging is on, for the diagnostics download and the
+        # diagnostic sensors (issue #28). Recording never touches the link.
+        self.history = ConnectionHistory()
         self._store: Store = Store(hass, _STORAGE_VERSION, f"{DOMAIN}_{entry.entry_id}")
         # Everything the store holds: the app identity plus our own
         # bookkeeping. Kept whole so a save never drops a key it did not know.
@@ -409,6 +426,7 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
             "with is able to connect",
             self.unique_id,
         )
+        self._record(NO_ROUTE, with_slots=True)
         ir.async_create_issue(
             self.hass,
             DOMAIN,
@@ -421,6 +439,116 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
                 "/blob/main/docs/connectivity.md"
             ),
         )
+
+    @property
+    def _cannot_connect_issue_id(self) -> str:
+        """One issue per panel: two vans on one Home Assistant are two faults."""
+        return cannot_connect_issue_id(self.unique_id)
+
+    def _async_raise_cannot_connect(self) -> None:
+        """Say in plain words why the re-pair card has appeared (issue #28).
+
+        Home Assistant titles the re-pair card "Authentication expired", which
+        reads like a password problem. This issue sits beside it with what we
+        actually know: the panel is heard, how strongly, and whether the
+        adapter or proxy has a free connection. The re-pair card stays, because
+        it is the button that pairs again.
+        """
+        try:
+            uses = async_slot_uses(self.hass)
+            source, rssi = async_panel_signal(self.hass, self.unique_id)
+            self._record(REPAIR_ASKED, rssi=rssi, slots=slots_for_record(uses))
+            full = [use for use in uses if use.free == 0]
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                self._cannot_connect_issue_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key=ISSUE_CANNOT_CONNECT,
+                translation_placeholders={
+                    "name": self.unique_id,
+                    "rssi": f"{rssi} dBm" if rssi is not None else "unknown",
+                    "heard_by": async_scanner_name(source) or "unknown",
+                    "slots": "; ".join(use.describe() for use in uses)
+                    or "not reported",
+                    "full": "Yes: " + ", ".join(use.name for use in full)
+                    if full
+                    else "No",
+                },
+                learn_more_url=(
+                    "https://github.com/darenshaw/truma-inet-x-ha"
+                    "/blob/main/docs/connectivity.md"
+                ),
+            )
+        except Exception:  # noqa: BLE001 - an explanation, never a fault
+            LOGGER.debug("Truma %s: could not raise the issue", self.unique_id, exc_info=True)
+
+    def _async_clear_cannot_connect(self) -> None:
+        try:
+            ir.async_delete_issue(self.hass, DOMAIN, self._cannot_connect_issue_id)
+        except Exception:  # noqa: BLE001
+            LOGGER.debug("Truma %s: could not clear the issue", self.unique_id, exc_info=True)
+
+    def _record(self, kind: str, *, with_slots: bool = False, **fields) -> None:
+        """Add to the connection history and refresh the diagnostic sensors.
+
+        Never raises and never waits: whatever goes wrong here costs the
+        record, not the session.
+        """
+        try:
+            if with_slots and "slots" not in fields:
+                fields["slots"] = slots_for_record(async_slot_uses(self.hass))
+            if "rssi" not in fields:
+                _source, fields["rssi"] = async_panel_signal(self.hass, self.unique_id)
+            self.history.record(kind, **fields)
+        except Exception:  # noqa: BLE001
+            LOGGER.debug("Truma %s: could not record %s", self.unique_id, kind, exc_info=True)
+            return
+        try:
+            self.async_update_listeners()
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _record_connected(self, client) -> None:
+        """A session came up: say over what, then clear the explanation."""
+        try:
+            source, rssi = async_panel_signal(self.hass, self.unique_id)
+            self._record(
+                CONNECTED,
+                via=async_scanner_name(source) or getattr(client, "transport", None),
+                transport=getattr(client, "transport", None),
+                address_kind=self._last_kind,
+                rssi=rssi,
+            )
+        except Exception:  # noqa: BLE001
+            pass
+        self._async_clear_cannot_connect()
+
+    def _record_round_end(self, connected: bool, failure: str | None) -> None:
+        """How one round of the session loop ended, for the history.
+
+        A round whose session came up and then ended is a disconnect, with the
+        reason the session gave; a planned end (a stop, a finished poll) is not
+        a fault and is not recorded. A round that never got a session up is a
+        failed connect, with the proxy's slots at that moment.
+        """
+        try:
+            if self._session_ok:
+                if self._stop or (connected and self.poll_interval):
+                    return
+                reason = (self._end_reason or failure or "the session ended").removeprefix(
+                    f"Truma {self.unique_id}: "
+                )
+                self._record(DISCONNECTED, reason=reason)
+            elif failure is not None and not self._stop:
+                self._record(
+                    CONNECT_FAILED,
+                    error=failure.removeprefix(f"Truma {self.unique_id}: "),
+                    with_slots=True,
+                )
+        except Exception:  # noqa: BLE001
+            pass
 
     def _async_clear_no_route(self) -> None:
         """Reset the miss counter and drop the issue if it was raised."""
@@ -748,10 +876,12 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         delay = _RECONNECT_DELAY_BASE
         while not self._stop:
             connected = False
+            failure: str | None = None
             self._end_reason = None
             try:
                 connected = await self._connect_and_run()
             except Exception as exc:  # noqa: BLE001
+                failure = str(exc) or type(exc).__name__
                 LOGGER.debug("Truma session ended: %s", exc)
                 self._end_reason = self._end_reason or str(exc)
                 self._note_attempt_failed()
@@ -765,6 +895,7 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
                 # _finish_startup), so this close is the last resort.
                 await self._disconnect_client(self._end_reason)
                 self._connected_event.clear()
+            self._record_round_end(connected, failure)
             if connected and self.poll_interval and not self._stop:
                 # Poll mode: the link going away is the plan, not a fault. The
                 # reading we just took is still the current state, so leave the
@@ -817,6 +948,7 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
                 self.unique_id,
             )
             self.config_entry.async_start_reauth(self.hass)
+            self._async_raise_cannot_connect()
 
     def _note_attempt_failed(self) -> None:
         """Learn from an attempt that ended badly, at both levels.
@@ -1337,6 +1469,7 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         self._bus.discovered = True
         self._session_ok = True
         self._session_transport = client.transport
+        self._record_connected(client)
         if self._last_kind is not None:
             # The panel answered, encrypted and subscribed on this address, so
             # this is the kind that works here. Connecting alone would not have
