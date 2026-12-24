@@ -59,6 +59,13 @@ other, and a download naming only the address cannot say so.
 
 Stock firmware is enough; nothing custom is needed.
 
+**Use ESPHome 2026.11.0 or later on the proxy, not 2026.10.** ESPHome 2026.10 is
+built on ESP-IDF 5.5.6, which can erase the panel's pairing keys from the proxy when
+a paired panel reconnects. The connection then works until something interrupts it,
+and cannot be made again without pairing afresh.
+[Fixed in 2026.11.0](https://github.com/esphome/esphome/pull/22559). After updating
+the proxy, pair once more with **Reconfigure**.
+
 ```yaml
 esp32:
   framework:
