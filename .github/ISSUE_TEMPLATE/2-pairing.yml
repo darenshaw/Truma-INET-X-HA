@@ -14,6 +14,7 @@ body:
         - label: Put the panel freshly into add-device mode and pressed Submit once
         - label: Cleared the panel's saved Bluetooth devices (it only holds about 4)
         - label: Turned the panel off and on again, then retried
+        - label: Restarted the ESPHome proxy (unplugged it for 10 seconds), if you use one, then retried
   - type: dropdown
     id: stage
     attributes:
@@ -22,6 +23,20 @@ body:
         - The panel is never found
         - The panel is found, but pairing fails
         - It paired before, but won't pair again
+    validations:
+      required: true
+  - type: dropdown
+    id: heater
+    attributes:
+      label: Which heater do you have?
+      options:
+        - Alde Compact 3020 HE / 3020 Plus
+        - Truma Combi 4 / 6 (gas)
+        - Truma Combi 4 E / 6 E (gas and electric)
+        - Truma Combi D 4 / D 6 (diesel)
+        - Truma Combi D 4 E / D 6 E (diesel and electric)
+        - Other (say which below)
+        - Not sure
     validations:
       required: true
   - type: dropdown
@@ -37,17 +52,48 @@ body:
     validations:
       required: true
   - type: input
+    id: esphome_version
+    attributes:
+      label: ESPHome version on your Bluetooth proxy
+      description: "In the ESPHome dashboard, open the proxy and copy its Version (this integration needs 2026.11.0 or later). If you don't use an ESPHome proxy, put \"no proxy\"."
+      placeholder: "e.g. 2026.12.2, or no proxy"
+    validations:
+      required: true
+  - type: input
     id: proxy_connections
     attributes:
       label: Bluetooth connections in use
       description: "Settings → Bluetooth (or Settings → Devices & services → Bluetooth) shows each adapter or proxy with a count like \"2/3 active connections\". Copy it here, or put \"not sure\"."
       placeholder: "e.g. ESP32 proxy: 2/3 active connections"
+    validations:
+      required: true
   - type: input
     id: other_bluetooth
     attributes:
       label: Other Bluetooth integrations on the same adapter or proxy
       description: Anything else that connects over Bluetooth through it, such as a battery monitor (BMS), a smart lock or a tank sensor. Put "none" if there are none.
       placeholder: "e.g. BMS BLE for two batteries"
+    validations:
+      required: true
+  - type: input
+    id: signal
+    attributes:
+      label: Panel signal strength
+      description: "Settings → Devices & services → Bluetooth → Configure → Advertisement monitor, find the row named Truma iNetX-… and copy its RSSI number (closer to 0 is stronger). Put \"not listed\" if the panel isn't there, or \"not sure\"."
+      placeholder: "e.g. -63"
+    validations:
+      required: true
+  - type: dropdown
+    id: phone_app
+    attributes:
+      label: Was the Truma iNet X phone app open nearby?
+      description: The phone app can hold the panel's connection while it's open, which stops Home Assistant connecting.
+      options:
+        - "No"
+        - "Yes"
+        - Not sure
+    validations:
+      required: true
   - type: input
     id: panel_firmware
     attributes:

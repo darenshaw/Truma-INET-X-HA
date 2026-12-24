@@ -28,6 +28,11 @@ Everything in 3.8.1b2, plus easier diagnosis of connection problems, prompted by
 - The problem and pairing report forms ask for the diagnostics file first, say exactly
   where to read the integration version, and ask for the proxy's connection count and
   any other Bluetooth integrations sharing it.
+- Both forms can't be sent without the ESPHome version on the proxy ("no proxy" if
+  there isn't one), the connection count, other Bluetooth integrations, the panel's
+  signal strength, the heater model, and whether the Truma phone app was open nearby.
+  The pairing form also asks whether the proxy was restarted, and the problem form
+  asks when it happened.
 
 ### Documentation
 - [Diagnostics](docs/diagnostics.md): the connection record.
