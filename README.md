@@ -95,8 +95,9 @@ Assistant OS (Linux kernel 6.18), connected to an iNet X panel with an Alde
 Compact 3020 HE.
 
 **Tested by a user:** an ESPHome Bluetooth proxy on an ESP32 NodeMCU
-WROOM-32 board (CP2102 USB chip, USB-C), connected to an iNet X panel. The panel
-was paired fresh with this integration through the proxy and everything works.
+WROOM-32 board (CP2102 USB chip, USB-C), connected to an iNet X panel with a
+Truma Combi D 6 E. The panel was paired fresh with this integration through the
+proxy and everything works.
 
 ## Install
 
@@ -168,7 +169,7 @@ report yet
 | **Truma Combi 4 / 6** | Gas | ✅ Combi 4  · ⚪ Combi 6 |
 | **Truma Combi 4 E / 6 E** | Gas + electric (900 / 1800 W) | ✅ Combi 6 E (3.8, reported by a user)  · 🔵 Combi 4 E |
 | **Truma Combi D 4 / D 6** | Diesel | 🔵 (Combi D 4 GEN2 measured) |
-| **Truma Combi D 4 E / D 6 E** | Diesel + electric | 🔵 |
+| **Truma Combi D 4 E / D 6 E** | Diesel + electric | ✅ Combi D 6 E (3.8, reported by a user) · 🔵 Combi D 4 E |
 
 ### Air conditioning
 
