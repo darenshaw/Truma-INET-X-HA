@@ -82,6 +82,15 @@ through it and everything works. Other ESP32 boards should work the same way.
 Put the proxy **within a few metres of the panel**. Distance shows up as
 `ESP_GATT_CONN_FAIL_ESTABLISH` connect failures rather than a clean error.
 
+**A proxy holds only a few connections at once** (three by default), shared by
+every integration that uses it. A battery monitor or another device that keeps
+its link open takes one for good. With none free, pairing fails at the connect
+with a timeout or `ESP_GATT_ERROR`, which looks like a range problem. Home
+Assistant shows the count under Settings → Bluetooth (for example "2/3 active
+connections"). From 3.8.1b2 a failed pairing says so when every slot is taken,
+and the log lists what holds them. Restart the proxy, or turn the other
+integration off while you pair.
+
 If the integration hears the panel advertising but cannot connect to it
 repeatedly, it raises an issue under Settings → **Repairs** saying so, rather
 than leaving the entities unavailable with no explanation. It stays quiet while

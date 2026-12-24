@@ -27,7 +27,8 @@
       }
     },
     "error": {
-      "pairing_failed": "Die Kopplung mit dem Bedienteil ist fehlgeschlagen. Versetze es wieder in den Modus zum Hinzufügen eines Geräts und versuche es erneut. Schlägt das fehl, leere seine gespeicherte Bluetooth-Geräteliste (sie fasst nur etwa vier Geräte); hilft auch das nicht, schalte das Bedienteil aus und wieder ein, versetze es erneut in den Modus zum Hinzufügen eines Geräts und beginne von vorn."
+      "pairing_failed": "Die Kopplung mit dem Bedienteil ist fehlgeschlagen. Versetze es wieder in den Modus zum Hinzufügen eines Geräts und versuche es erneut. Schlägt das fehl, leere seine gespeicherte Bluetooth-Geräteliste (sie fasst nur etwa vier Geräte); hilft auch das nicht, schalte das Bedienteil aus und wieder ein, versetze es erneut in den Modus zum Hinzufügen eines Geräts und beginne von vorn.",
+      "no_free_slots": "Kopplung nicht möglich: Der Bluetooth-Adapter oder Proxy, der das Bedienteil erreicht, hat keine freie Verbindung ({slots}). Eine andere Integration, etwa ein Batteriemonitor, hält möglicherweise ihre Verbindungen offen. Starte den Proxy neu (10 Sekunden vom Strom trennen) oder schalte diese Integration während der Kopplung aus, versetze dann das Bedienteil in den Modus zum Hinzufügen eines Geräts und versuche es erneut."
     },
     "abort": {
       "no_devices_found": "Kein Truma iNet X Bedienteil gefunden. Stelle sicher, dass das Bedienteil eingeschaltet und in Bluetooth-Reichweite ist.",

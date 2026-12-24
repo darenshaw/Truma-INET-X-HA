@@ -5,6 +5,24 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.8.1b2 — 2026-12-24 (beta)
+
+Everything in 3.8.1b1, plus a clearer message when pairing fails because the
+Bluetooth proxy is full ([issue 28](https://github.com/darenshaw/truma-inet-x-ha/issues/28)).
+Tested offline only.
+
+### Changed
+- **A failed pairing says when the proxy has no free connection.** An ESPHome proxy
+  holds only a few connections, shared with other integrations such as battery
+  monitors. When every one is taken, pairing now shows "no free connection" with how
+  many are in use, instead of the general pairing error.
+- After any failed pairing, the log lists each adapter or proxy's connections in use
+  and which devices hold them.
+
+### Documentation
+- [Connectivity](docs/connectivity.md): proxy connection slots, and what to do when
+  they are full.
+
 ## 3.8.1b1 — 2026-12-24 (beta)
 
 Tested offline only here. The change comes from
