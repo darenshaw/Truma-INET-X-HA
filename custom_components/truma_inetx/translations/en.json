@@ -27,7 +27,8 @@
       }
     },
     "error": {
-      "pairing_failed": "Could not pair with the panel. Put it back into add-device mode and try again. If that fails, clear its saved Bluetooth device list (it holds only about four devices); if clearing the list does not help either, power-cycle the panel, put it into add-device mode again and start over."
+      "pairing_failed": "Could not pair with the panel. Put it back into add-device mode and try again. If that fails, clear its saved Bluetooth device list (it holds only about four devices); if clearing the list does not help either, power-cycle the panel, put it into add-device mode again and start over.",
+      "no_free_slots": "Could not pair: the Bluetooth adapter or proxy that reaches the panel has no free connection ({slots}). Another integration, such as a battery monitor, may be keeping its links open. Restart the proxy (unplug it for 10 seconds), or turn that integration off while you pair, then put the panel in add-device mode and try again."
     },
     "abort": {
       "no_devices_found": "No Truma iNet X panels found. Make sure the panel is powered on and in Bluetooth range.",

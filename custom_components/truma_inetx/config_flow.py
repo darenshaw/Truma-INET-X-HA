@@ -44,6 +44,7 @@ from .bt import (
 from .const import CONF_DETECTED_ONLY, DEFAULT_DETECTED_ONLY, DOMAIN, LOGGER
 from .coordinator import CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL
 from .pairing import ensure_bonded
+from .slots import all_full, async_slot_uses
 
 # How long the pairing step busy-loops Pair() while the panel is in add-device
 # mode before reporting failure.
@@ -347,8 +348,10 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
         """
         assert self._name is not None and self._address is not None
         errors: dict[str, str] = {}
+        placeholders: dict[str, str] = {"name": self._name, "slots": ""}
         if user_input is not None:
             bonded, client = False, None
+            uses: list = []
             # One dialler at a time: the running session and the pairing would
             # otherwise compete for the panel and take turns failing.
             entry = self._repair_entry()
@@ -369,6 +372,9 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
             except Exception:  # noqa: BLE001 - surface as a flow error, not a crash
                 LOGGER.exception("Truma pairing error")
             finally:
+                # Read the slots now, before the entry is put back and its own
+                # session takes one again.
+                uses = [] if bonded else async_slot_uses(self.hass)
                 # Put the entry back unless it bonded: then the reload that ends
                 # the flow loads it, and that setup adopts the handed-over link.
                 # Loading it here as well would dial the panel a second time.
@@ -398,6 +404,21 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
                 return self.async_create_entry(title=self._name, data=data)
             errors["base"] = "pairing_failed"
             self._pairing_failed = True
+            # A proxy with every connection slot taken fails the connect
+            # before the panel is reached, and that looks like a range problem
+            # in the log (issue #28). Say so when it is the case.
+            if uses:
+                LOGGER.warning(
+                    "Truma %s: pairing failed; Bluetooth connection slots: %s",
+                    self._name,
+                    "; ".join(
+                        f"{use.describe()} ({', '.join(use.allocated) or 'none listed'})"
+                        for use in uses
+                    ),
+                )
+            if all_full(uses):
+                errors["base"] = "no_free_slots"
+                placeholders["slots"] = ", ".join(use.describe() for use in uses)
 
         # The consent is only offered once pairing has failed: most pairings
         # never need it, and it drops a bond that may still be good.
@@ -410,7 +431,7 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="pair",
             data_schema=schema,
             errors=errors,
-            description_placeholders={"name": self._name},
+            description_placeholders=placeholders,
         )
 
     def _repair_entry(self) -> ConfigEntry | None:
