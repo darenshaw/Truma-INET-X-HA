@@ -110,6 +110,7 @@ class _Coord:
     unique_id = "Truma iNetX-AC4C1E"
     poll_interval = 0
     _client = None
+    _end_reason = None
 
     def __init__(self, clock: _Clock) -> None:
         self.hass = types.SimpleNamespace(
@@ -136,6 +137,8 @@ class _Coord:
         pass
 
     _finish_startup = COORD.TrumaCoordinator._finish_startup
+    _run_session = COORD.TrumaCoordinator._run_session
+    _may_restart_in_link = COORD.TrumaCoordinator._may_restart_in_link
 
 
 def _hold(client_kwargs: dict) -> tuple[float, _Client]:

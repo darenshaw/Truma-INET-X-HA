@@ -5,6 +5,26 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.8.1b1 — 2026-12-24 (beta)
+
+Tested offline only here. The change comes from
+[PR 60](https://github.com/rpodgorny/hass-truma-inetx/pull/60) by Seppl01 in the original
+project, who reports it recovering three times out of three on a Combi 4 over an ESPHome
+proxy.
+
+### Changed
+- **A session that stalls is restarted without closing the Bluetooth link.** Closing it
+  can make the panel refuse new connections until it is power-cycled. The restart is
+  tried twice, then the link is closed and reconnected as before. Poll mode is unchanged.
+- The log says who closed the link: `closing the BLE link (…)` with the reason when this
+  integration did, `the BLE link was closed from outside` when it was the proxy, the panel
+  or the radio.
+- Commands are refused, with "not connected", until a restarted session is registered.
+
+### Documentation
+- [Connectivity](docs/connectivity.md): use ESPHome 2026.11.0 or later on a Bluetooth
+  proxy. 2026.10 can lose the pairing.
+
 ## 3.8.0 — 2026-12-23
 
 Everything from the four 3.8.0 betas below. On an Alde Compact 3020 HE the presets
