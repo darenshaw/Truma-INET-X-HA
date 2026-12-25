@@ -29,6 +29,7 @@ from .bt import (
     ADDR_IDENTITY,
     address_kind,
     async_panel_advertising,
+    async_panel_rssi_at,
     async_panel_signal,
     async_resolve_device,
     async_track_panel_heard,
@@ -511,13 +512,26 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
             pass
 
     def _record_connected(self, client) -> None:
-        """A session came up: say over what, then clear the explanation."""
+        """A session came up: say over what, then clear the explanation.
+
+        Both the name and the signal are the carrying adapter's. The one that
+        hears the panel best is often another: on the van a USB adapter held
+        the link while the record named the proxy with the stronger signal.
+        Where Home Assistant does not say, record "proxy" or "local" rather
+        than guess at a name.
+        """
         try:
-            source, rssi = async_panel_signal(self.hass, self.unique_id)
+            transport = getattr(client, "transport", None)
+            source = getattr(getattr(client, "link_scanner", None), "source", None)
+            rssi = (
+                async_panel_rssi_at(self.hass, self.unique_id, source)
+                if source
+                else None
+            )
             self._record(
                 CONNECTED,
-                via=async_scanner_name(source) or getattr(client, "transport", None),
-                transport=getattr(client, "transport", None),
+                via=async_scanner_name(source) or transport,
+                transport=transport,
                 address_kind=self._last_kind,
                 rssi=rssi,
             )

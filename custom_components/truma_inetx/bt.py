@@ -320,6 +320,28 @@ def async_panel_signal(hass: HomeAssistant, name: str) -> tuple[str | None, int 
     return getattr(best, "source", None), rssi if isinstance(rssi, int) else None
 
 
+def async_panel_rssi_at(hass: HomeAssistant, name: str, source: str) -> int | None:
+    """How strongly one particular adapter or proxy hears this panel.
+
+    For the record of the connection only, like :func:`async_panel_signal`.
+    Asked over every address the panel is known by, because adapters differ in
+    the one they report: a host that resolves the panel's private address gives
+    the identity address, a proxy the address on air. The freshest counts.
+    """
+    heard = [
+        (getattr(info, "time", 0.0) or 0.0, getattr(sd.advertisement, "rssi", None))
+        for info in _panel_infos(hass, name)
+        for sd in bluetooth.async_scanner_devices_by_address(
+            hass, info.address, connectable=True
+        )
+        if getattr(sd.scanner, "source", None) == source
+    ]
+    if not heard:
+        return None
+    rssi = max(heard, key=lambda item: item[0])[1]
+    return rssi if isinstance(rssi, int) else None
+
+
 def async_track_panel_heard(
     hass: HomeAssistant, name: str, on_heard: Callable[[], None]
 ) -> Callable[[], None]:

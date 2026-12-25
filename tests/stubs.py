@@ -360,6 +360,7 @@ def stub_transport() -> None:
         async_resolve_device=None, async_wait_until_heard=None,
         async_track_panel_heard=lambda *a: (lambda: None),
         async_panel_signal=lambda *a: (None, None),
+        async_panel_rssi_at=lambda *a: None,
         ADDR_IDENTITY="identity", ADDR_RPA="rpa",
         address_kind=lambda _name, _address: "rpa")
 

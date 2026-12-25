@@ -5,6 +5,17 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.8.1b4 — 2026-12-25 (beta)
+
+Everything in 3.8.1b3, with its connection record corrected. Tested offline only.
+
+### Fixed
+- **Connected via named the wrong adapter.** It showed whichever adapter or proxy heard
+  the panel best, not the one carrying the connection, so a panel connected through a USB
+  adapter could read as connected through a proxy. The sensor, the signal strength and the
+  connection record in the diagnostics now describe the adapter in use. In a diagnostics
+  file from 3.8.1b3, go by `transport` (`proxy` or `local`) instead.
+
 ## 3.8.1b3 — 2026-12-24 (beta)
 
 Everything in 3.8.1b2, plus easier diagnosis of connection problems, prompted by

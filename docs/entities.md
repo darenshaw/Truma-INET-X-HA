@@ -26,8 +26,8 @@ Every entity sits on the bus device that reported it, below the panel — see
 | Last disconnect | `sensor` | Diagnostic — when the link last dropped (a stop or a finished poll does not count) |
 | Last disconnect reason | `sensor` | Diagnostic — why, in the session's words |
 | Failed connects in a row | `sensor` | Diagnostic — attempts that failed since the last one that worked |
-| Connected via | `sensor` | Diagnostic — the adapter or proxy that heard the panel best at the last connect |
-| Signal strength | `sensor` | Diagnostic, off by default — the panel's signal at the last connect or failed attempt, in dBm |
+| Connected via | `sensor` | Diagnostic — the adapter or proxy that carried the last connection, or `proxy` / `local` where Home Assistant does not say which. In 3.8.1b3 it named the one that heard the panel best, which could be a different one |
+| Signal strength | `sensor` | Diagnostic, off by default — the panel's signal in dBm: at the adapter that carried the last connection, or the strongest heard at a failed attempt |
 | Fresh water | `sensor` | % — only where the vehicle has a tank sensor |
 | Grey water | `sensor` | % — only where the vehicle has a tank sensor |
 | Fresh water pump | `switch` | Only where the vehicle has one |
