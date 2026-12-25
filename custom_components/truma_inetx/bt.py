@@ -298,6 +298,28 @@ def _panel_infos(hass: HomeAssistant, name: str) -> list:
     ]
 
 
+def async_panel_signal(hass: HomeAssistant, name: str) -> tuple[str | None, int | None]:
+    """Which scanner hears this panel best right now, and how strongly.
+
+    For the record of the connection only (see history.py), never for picking
+    a path: Home Assistant does that by itself (see the module docstring).
+    Returns the source of the strongest recent advert and its rssi, or
+    ``(None, None)`` when the panel is not heard.
+    """
+    infos = _panel_infos(hass, name)
+    if not infos:
+        return None, None
+    newest = max(getattr(info, "time", 0.0) or 0.0 for info in infos)
+    recent = [
+        info
+        for info in infos
+        if newest - (getattr(info, "time", 0.0) or 0.0) <= STALE_ADVERT_SECONDS
+    ] or infos
+    best = max(recent, key=lambda info: getattr(info, "rssi", -127) or -127)
+    rssi = getattr(best, "rssi", None)
+    return getattr(best, "source", None), rssi if isinstance(rssi, int) else None
+
+
 def async_track_panel_heard(
     hass: HomeAssistant, name: str, on_heard: Callable[[], None]
 ) -> Callable[[], None]:

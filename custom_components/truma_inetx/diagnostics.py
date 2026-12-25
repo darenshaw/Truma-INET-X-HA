@@ -10,7 +10,10 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.const import CONF_ADDRESS, CONF_NAME
 from homeassistant.core import HomeAssistant
 
+from .const import DOMAIN
 from .coordinator import TrumaConfigEntry
+from .history import slots_for_record
+from .slots import async_slot_uses
 
 # The BLE address is a resolvable private address that still pins the panel to
 # a location, and muid/uuid are the persisted app identity the panel bonds
@@ -135,8 +138,24 @@ async def async_get_config_entry_diagnostics(
             # does not simply look empty.
             "unattributed": bus.unattributed,
         }
+    try:
+        from homeassistant.loader import async_get_integration
+
+        version = str((await async_get_integration(hass, DOMAIN)).version)
+    except Exception:  # noqa: BLE001 - a download without it is still a download
+        version = None
+    history = getattr(coordinator, "history", None)
     return redact_addresses({
+        # Read off the running code, so a report cannot carry a mistyped one.
+        "integration_version": version,
         "entry": async_redact_data(entry.as_dict(), TO_REDACT),
+        # The last few connects, drops and failed attempts, recorded whether
+        # or not debug logging was on, and each adapter's or proxy's
+        # connections in use right now (issue #28). Addresses in them, the
+        # devices holding a proxy's connections included, are redacted below
+        # like every other; the counts stay.
+        "connection_history": history.as_dict() if history is not None else None,
+        "bluetooth_slots": slots_for_record(async_slot_uses(hass)),
         "last_update_success": coordinator.last_update_success,
         # Which kind of address this host connects on ("identity" or "rpa"),
         # learned from the first session that worked. Not identifying -- it

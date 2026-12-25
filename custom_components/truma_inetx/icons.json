@@ -134,6 +134,18 @@
       },
       "raw_parameter": {
         "default": "mdi:code-braces"
+      },
+      "last_disconnect": {
+        "default": "mdi:lan-disconnect"
+      },
+      "last_disconnect_reason": {
+        "default": "mdi:message-alert-outline"
+      },
+      "failed_connects": {
+        "default": "mdi:counter"
+      },
+      "connected_via": {
+        "default": "mdi:bluetooth-connect"
       }
     },
     "switch": {

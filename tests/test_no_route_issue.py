@@ -202,6 +202,9 @@ class _Coord:
     def __init__(self) -> None:
         self._no_route_misses = 0
 
+    def _record(self, *_a, **_kw) -> None:
+        """The connection record is tested in test_connection_history.py."""
+
     _async_note_no_route = COORD.TrumaCoordinator._async_note_no_route
     _async_clear_no_route = COORD.TrumaCoordinator._async_clear_no_route
 

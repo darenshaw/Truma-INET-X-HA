@@ -90,3 +90,16 @@ def async_slot_uses(hass: HomeAssistant) -> list[SlotUse]:
         return getattr(scanner, "name", None) if scanner is not None else None
 
     return slot_uses(allocations or (), name_of)
+
+
+def async_scanner_name(source: str | None) -> str | None:
+    """The friendly name Home Assistant shows for an adapter or proxy."""
+    if not source:
+        return None
+    try:
+        from habluetooth import get_manager
+
+        scanner = get_manager().async_scanner_by_source(source)
+    except Exception:  # noqa: BLE001 - a label, never a reason to fail
+        return source
+    return getattr(scanner, "name", None) or source
