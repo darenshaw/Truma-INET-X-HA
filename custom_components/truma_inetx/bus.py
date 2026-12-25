@@ -227,6 +227,20 @@ class Device:
         return None
 
     @property
+    def firmware(self) -> str | None:
+        """This device's software version as Truma writes it, if it publishes one.
+
+        Four numbers, ``3.6.18.1``: major, minor, bug fix, build.
+        """
+        parts = [
+            self.get(IDENTIFY_TOPIC, param)
+            for param in ("SwMaj", "SwMin", "SwBgFx", "SwBdNr")
+        ]
+        if parts[0] is None or parts[1] is None:
+            return None
+        return ".".join(str(part) for part in parts if part is not None)
+
+    @property
     def serial(self) -> str | None:
         """This device's serial number, if it publishes one."""
         for key, value in self.params.items():

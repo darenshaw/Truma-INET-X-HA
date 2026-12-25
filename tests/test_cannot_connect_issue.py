@@ -87,6 +87,7 @@ class _Coord:
     _cannot_connect_issue_id = COORD.TrumaCoordinator._cannot_connect_issue_id
     _async_raise_cannot_connect = COORD.TrumaCoordinator._async_raise_cannot_connect
     _async_clear_cannot_connect = COORD.TrumaCoordinator._async_clear_cannot_connect
+    _slot_record = COORD.TrumaCoordinator._slot_record
     _record = COORD.TrumaCoordinator._record
     _record_connected = COORD.TrumaCoordinator._record_connected
     _record_round_end = COORD.TrumaCoordinator._record_round_end

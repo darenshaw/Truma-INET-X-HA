@@ -39,6 +39,26 @@ and its reason, failed connects in a row, connected via, signal strength), and
 `bluetooth_slots`: every adapter's or proxy's connections in use when the file
 was downloaded. `integration_version` is read off the running code.
 
+From 3.8.1b5 the file also answers what used to be asked by hand:
+
+- **`esphome_proxies`:** each ESPHome Bluetooth proxy's ESPHome version, build
+  time, board and whether Home Assistant can reach it, plus its uptime, Wi-Fi
+  signal, free memory and last reset reason if it has sensors for them. Its IP
+  address and Wi-Fi name are not included.
+- **`held_for`**, beside `held_by` wherever connections in use are listed: what
+  is holding each one. `this panel`, the integration that owns the device (such
+  as `bms_ble`), or `unknown device`. `this panel` while the integration is
+  disconnected suggests a link stuck on the proxy.
+- **`panel_heard_by`:** every adapter or proxy that hears the panel now, with
+  its signal strength.
+- **On each disconnect:** how long the link had lasted (`connected_for_s`), the
+  connections in use and whether each proxy was reachable (`proxies_online`).
+  On each connect through a proxy: its `esphome_version`.
+- **`recording_since`:** when the record began, so a restart shows.
+- **`firmware`** on each device on the bus, the panel and heater included.
+
+It cannot say whether the Truma phone app was open or how the panel was fitted.
+
 The record is kept in memory, so a restart of Home Assistant empties it:
 download the file before restarting. Addresses in it, including those of the
 devices holding a proxy's connections, are redacted like the rest; the counts

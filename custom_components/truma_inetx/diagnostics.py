@@ -13,6 +13,7 @@ from homeassistant.core import HomeAssistant
 from .const import DOMAIN
 from .coordinator import TrumaConfigEntry
 from .history import slots_for_record
+from .proxies import async_holder_label, async_panel_heard_by, async_proxy_details
 from .slots import async_slot_uses
 
 # The BLE address is a resolvable private address that still pins the panel to
@@ -122,6 +123,7 @@ async def async_get_config_entry_diagnostics(
                     "instance": bus.devices[addr].instance,
                     "name": bus.devices[addr].name,
                     "serial": bus.devices[addr].serial,
+                    "firmware": bus.devices[addr].firmware,
                 }
                 for addr in sorted(bus.devices)
             },
@@ -155,7 +157,20 @@ async def async_get_config_entry_diagnostics(
         # devices holding a proxy's connections included, are redacted below
         # like every other; the counts stay.
         "connection_history": history.as_dict() if history is not None else None,
-        "bluetooth_slots": slots_for_record(async_slot_uses(hass)),
+        # ``held_for`` beside each says what is holding it, so a link to the
+        # panel still up while ``bus.connected`` is false can be seen.
+        "bluetooth_slots": slots_for_record(
+            async_slot_uses(hass),
+            async_holder_label(
+                hass,
+                getattr(coordinator, "unique_id", "") or "",
+                history.panel_addresses if history is not None else (),
+            ),
+        ),
+        "esphome_proxies": async_proxy_details(hass),
+        "panel_heard_by": async_panel_heard_by(
+            hass, getattr(coordinator, "unique_id", "") or ""
+        ),
         "last_update_success": coordinator.last_update_success,
         # Which kind of address this host connects on ("identity" or "rpa"),
         # learned from the first session that worked. Not identifying -- it

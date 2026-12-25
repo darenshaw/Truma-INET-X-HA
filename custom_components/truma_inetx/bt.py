@@ -298,6 +298,33 @@ def _panel_infos(hass: HomeAssistant, name: str) -> list:
     ]
 
 
+def async_panel_addresses(hass: HomeAssistant, name: str) -> set[str]:
+    """Every address this panel is currently heard under, for the record only.
+
+    By name alone: the service UUID says "a Truma panel", and this has to say
+    which one.
+    """
+    return {
+        info.address.upper()
+        for info in _panel_infos(hass, name)
+        if info.name == name
+    }
+
+
+def async_panel_heard(hass: HomeAssistant, name: str) -> dict[str, int]:
+    """The panel's strongest rssi at each scanner hearing it, for the record."""
+    heard: dict[str, int] = {}
+    for address in async_panel_addresses(hass, name):
+        for sd in bluetooth.async_scanner_devices_by_address(
+            hass, address, connectable=False
+        ):
+            source = getattr(sd.scanner, "source", None)
+            rssi = getattr(sd.advertisement, "rssi", None)
+            if source and rssi is not None:
+                heard[source] = max(rssi, heard.get(source, rssi))
+    return heard
+
+
 def async_panel_signal(hass: HomeAssistant, name: str) -> tuple[str | None, int | None]:
     """Which scanner hears this panel best right now, and how strongly.
 
