@@ -295,6 +295,17 @@ class TrumaBleClient:
             return None
         return "proxy" if client_is_proxy(self._client) else "local"
 
+    @property
+    def link_scanner(self) -> object | None:
+        """Home Assistant's adapter or proxy that carries this link, if known.
+
+        The path Home Assistant chose at the connect, which need not be the one
+        that hears the panel best. Its client wrapper keeps it in a private
+        attribute, so a Home Assistant that renames it costs only the name in
+        the connection record (see coordinator._record_connected).
+        """
+        return getattr(self._client, "_connected_scanner", None)
+
     async def connect(
         self,
         ble_device: BLEDevice,

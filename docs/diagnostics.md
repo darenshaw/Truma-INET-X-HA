@@ -22,8 +22,10 @@ From 3.8.1b3 the download also carries `connection_history`: the last 30
 connects, drops and failed attempts, recorded whether or not debug logging was
 on (issue #28). Each entry has the time in UTC and, as it applies:
 
-- **connected:** which adapter or proxy heard the panel best (`via`), the
-  transport (`proxy` or `local`), the address kind and the signal strength.
+- **connected:** which adapter or proxy carried the link (`via`), the
+  transport (`proxy` or `local`), the address kind and that adapter's signal strength.
+  In 3.8.1b3 `via` and the signal were those of whichever heard the panel best,
+  so trust `transport` in a download from that version.
   Back-to-back connects in poll mode are one entry with a count (`times`).
 - **disconnected:** the reason the session gave, such as `no data for 90s` or
   `the link was closed from outside`. A stop or a finished poll is not a drop

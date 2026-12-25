@@ -10,7 +10,7 @@ What it pins:
    the issue carries the panel, signal, scanner and slot use,
 2. a full proxy is named as full; slots never reported say so,
 3. the next good connect clears the issue and is recorded with what carried
-   it,
+   it -- not with whatever hears the panel best, which is often another adapter,
 4. a round that ended after a session came up is a disconnect with its
    reason; one that never came up is a failed connect with the slots; a stop
    or a finished poll is not recorded,
@@ -27,10 +27,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from test_no_route_issue import COORD, CONST, IR, PANEL, _Info, _set_adverts  # noqa: E402
+from test_no_route_issue import BT, COORD, CONST, IR, PANEL, _Info, _set_adverts  # noqa: E402
 
 SLOTS = sys.modules["truma_pkg.slots"]
 PROXY = "Truma Bluetooth Proxy (A8:42:E3:B9:B0:5A)"
+DONGLE_SOURCE = "00:1A:7D:00:00:01"
+DONGLE = f"hci0 ({DONGLE_SOURCE})"
 ISSUE = f"{CONST.DOMAIN}.{CONST.cannot_connect_issue_id(PANEL)}"
 
 
@@ -45,7 +47,15 @@ def _uses(free: int):
 def _world(free: int | None) -> None:
     COORD.async_slot_uses = lambda _hass: [] if free is None else _uses(free)
     COORD.async_panel_signal = lambda _hass, _name: ("A8:42:E3:B9:B0:5A", -63)
-    COORD.async_scanner_name = lambda _source: PROXY
+    COORD.async_panel_rssi_at = lambda _hass, _name, source: {
+        "A8:42:E3:B9:B0:5A": -63, DONGLE_SOURCE: -78}.get(source)
+    COORD.async_scanner_name = {"A8:42:E3:B9:B0:5A": PROXY, DONGLE_SOURCE: DONGLE}.get
+
+
+def _link(transport: str, source: str | None):
+    """A live client, carried by the adapter or proxy ``source``."""
+    scanner = types.SimpleNamespace(source=source) if source else None
+    return types.SimpleNamespace(transport=transport, link_scanner=scanner)
 
 
 class _Entry:
@@ -117,13 +127,53 @@ def test_a_good_connect_clears_it_and_is_recorded() -> None:
     _world(free=1)
     c = _Coord()
     c._async_raise_cannot_connect()
-    c._record_connected(types.SimpleNamespace(transport="proxy"))
+    c._record_connected(_link("proxy", "A8:42:E3:B9:B0:5A"))
     assert ISSUE not in IR.active
     last = c.history.events[-1]
     assert last["event"] == "connected" and last["via"] == PROXY, last
     assert last["transport"] == "proxy" and last["address_kind"] == "rpa"
     assert c.history.connected_via == PROXY
     assert c.refreshes >= 1, "the sensors were not told"
+
+
+def test_the_record_names_the_link_not_the_loudest_scanner() -> None:
+    """Measured on the van 2026-12-25: a USB adapter carried the link while a
+    proxy heard the panel better, and the record named the proxy."""
+    _world(free=1)  # the proxy is the one that hears the panel best
+    c = _Coord()
+    c._record_connected(_link("local", DONGLE_SOURCE))
+    last = c.history.events[-1]
+    assert last["via"] == DONGLE and last["transport"] == "local", last
+    assert last["rssi"] == -78, "the signal must be the carrying adapter's"
+    assert c.history.connected_via == DONGLE
+
+
+def test_an_unknown_path_is_not_guessed() -> None:
+    _world(free=1)
+    c = _Coord()
+    c._record_connected(_link("local", None))
+    last = c.history.events[-1]
+    assert last["via"] == "local", last
+    assert last.get("rssi") is None, last
+
+
+def test_the_signal_is_read_at_one_adapter() -> None:
+    def device(source, rssi):
+        return types.SimpleNamespace(
+            scanner=types.SimpleNamespace(source=source),
+            advertisement=types.SimpleNamespace(rssi=rssi),
+        )
+
+    # The dongle reports the identity address, the proxy the one on air.
+    heard = {"74:B8:39:00:00:01": [device(DONGLE_SOURCE, -64)],
+             "43:94:0B:00:00:01": [device("A8:42:E3:B9:B0:5A", -55)]}
+    _set_adverts(*(_Info(name=PANEL, address=a) for a in heard))
+    BT.bluetooth.async_scanner_devices_by_address = (
+        lambda _hass, address, connectable: heard[address]
+    )
+    assert BT.async_panel_rssi_at(None, PANEL, DONGLE_SOURCE) == -64
+    assert BT.async_panel_rssi_at(None, PANEL, "A8:42:E3:B9:B0:5A") == -55
+    assert BT.async_panel_rssi_at(None, PANEL, "nobody") is None
 
 
 def test_how_each_round_ended() -> None:
