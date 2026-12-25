@@ -59,12 +59,23 @@ other, and a download naming only the address cannot say so.
 
 Stock firmware is enough; nothing custom is needed.
 
-**Use ESPHome 2026.11.0 or later on the proxy, not 2026.10.** ESPHome 2026.10 is
-built on ESP-IDF 5.5.6, which can erase the panel's pairing keys from the proxy when
-a paired panel reconnects. The connection then works until something interrupts it,
-and cannot be made again without pairing afresh.
-[Fixed in 2026.11.0](https://github.com/esphome/esphome/pull/22559). After updating
-the proxy, pair once more with **Reconfigure**.
+**Use ESPHome 2026.12.0 or later on the proxy.** Earlier versions have two faults that
+matter here:
+
+- **Before 2026.12.0**, a failed connection to one device could also drop another
+  device's working connection on the same proxy
+  ([esphome#23840](https://github.com/esphome/esphome/issues/23840)). The proxy's radio
+  could go on holding the dropped link, so the device would not connect again until it was
+  power-cycled. It needs two or more devices connecting through the same proxy, such as
+  the panel and a battery monitor.
+- **2026.10** is built on ESP-IDF 5.5.6, which can erase the panel's pairing keys from the
+  proxy when a paired panel reconnects. The connection then works until something
+  interrupts it, and cannot be made again without pairing afresh.
+  [Fixed in 2026.11.0](https://github.com/esphome/esphome/pull/22559). After updating a
+  proxy from 2026.10, pair once more with **Reconfigure**.
+
+Updating the ESPHome app in Home Assistant is not enough: install the new version on the
+proxy as well.
 
 ```yaml
 esp32:
@@ -78,6 +89,10 @@ bluetooth_proxy:
 **Tested boards:** an ESP32 NodeMCU WROOM-32 (CP2102 USB chip, USB-C), on stock
 ESPHome with the config above: a user paired a panel with a Combi D 6 E fresh
 through it and everything works. Other ESP32 boards should work the same way.
+
+**Listen-only proxies don't work.** The panel needs a proxy that can make connections.
+Shelly and SMLIGHT devices, and ESPHome on BK72xx or LN882x boards, only listen for
+adverts. An ESP32-S2 has no Bluetooth at all.
 
 Put the proxy **within a few metres of the panel**. Distance shows up as
 `ESP_GATT_CONN_FAIL_ESTABLISH` connect failures rather than a clean error.

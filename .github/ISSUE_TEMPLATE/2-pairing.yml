@@ -55,7 +55,7 @@ body:
     id: esphome_version
     attributes:
       label: ESPHome version on your Bluetooth proxy
-      description: "In the ESPHome dashboard, open the proxy and copy its Version (this integration needs 2026.11.0 or later). If you don't use an ESPHome proxy, put \"no proxy\"."
+      description: "In the ESPHome dashboard, open the proxy and copy its Version (use 2026.12.0 or later: earlier versions can drop the panel). If you don't use an ESPHome proxy, put \"no proxy\"."
       placeholder: "e.g. 2026.12.2, or no proxy"
     validations:
       required: true
