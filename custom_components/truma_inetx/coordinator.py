@@ -45,6 +45,7 @@ from .history import (
     ConnectionHistory,
     slots_for_record,
 )
+from .proxies import async_holder_label, async_proxies_online, async_proxy_version
 from .slots import async_scanner_name, async_slot_uses
 from .const import (
     CONF_DETECTED_ONLY,
@@ -458,7 +459,7 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         try:
             uses = async_slot_uses(self.hass)
             source, rssi = async_panel_signal(self.hass, self.unique_id)
-            self._record(REPAIR_ASKED, rssi=rssi, slots=slots_for_record(uses))
+            self._record(REPAIR_ASKED, rssi=rssi, slots=self._slot_record(uses))
             full = [use for use in uses if use.free == 0]
             ir.async_create_issue(
                 self.hass,
@@ -491,6 +492,13 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         except Exception:  # noqa: BLE001
             LOGGER.debug("Truma %s: could not clear the issue", self.unique_id, exc_info=True)
 
+    def _slot_record(self, uses: list) -> list | None:
+        """The connections in use, with what is holding each of them."""
+        return slots_for_record(
+            uses,
+            async_holder_label(self.hass, self.unique_id, self.history.panel_addresses),
+        )
+
     def _record(self, kind: str, *, with_slots: bool = False, **fields) -> None:
         """Add to the connection history and refresh the diagnostic sensors.
 
@@ -499,7 +507,9 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         """
         try:
             if with_slots and "slots" not in fields:
-                fields["slots"] = slots_for_record(async_slot_uses(self.hass))
+                fields["slots"] = self._slot_record(async_slot_uses(self.hass))
+                # A proxy that went off the network takes its links with it.
+                fields["proxies_online"] = async_proxies_online(self.hass)
             if "rssi" not in fields:
                 _source, fields["rssi"] = async_panel_signal(self.hass, self.unique_id)
             self.history.record(kind, **fields)
@@ -532,6 +542,7 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
                 CONNECTED,
                 via=async_scanner_name(source) or transport,
                 transport=transport,
+                esphome_version=async_proxy_version(self.hass, source),
                 address_kind=self._last_kind,
                 rssi=rssi,
             )
@@ -554,7 +565,7 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
                 reason = (self._end_reason or failure or "the session ended").removeprefix(
                     f"Truma {self.unique_id}: "
                 )
-                self._record(DISCONNECTED, reason=reason)
+                self._record(DISCONNECTED, reason=reason, with_slots=True)
             elif failure is not None and not self._stop:
                 self._record(
                     CONNECT_FAILED,
@@ -1099,6 +1110,7 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         self._async_clear_no_route()
         self._last_addr = ble_device.address
         self._last_kind = address_kind(self.unique_id, ble_device.address)
+        self.history.remember_address(ble_device.address)
         # Dial while the panel is still audible: the resolved address is only
         # good for as long as the host's cache of it is (see
         # bt.async_wait_until_heard). A stale dial costs a ~20 s timeout during

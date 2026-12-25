@@ -15,12 +15,16 @@ from __future__ import annotations
 
 import json
 from collections import deque
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
 # Enough for a night of retries at the longest backoff, small enough that a
 # diagnostics download stays readable.
 HISTORY_LENGTH = 30
+
+# How many of the panel's own recent addresses to remember; it changes them.
+_ADDRESSES_KEPT = 20
 
 CONNECTED = "connected"
 DISCONNECTED = "disconnected"
@@ -73,6 +77,13 @@ class ConnectionHistory:
         self.failed_in_a_row: int = 0
         self.connected_via: str | None = None
         self.rssi: int | None = None
+        # A restart of Home Assistant empties the record, so say when it began.
+        try:
+            self.since: datetime | None = clock()
+        except Exception:  # noqa: BLE001 - see record()
+            self.since = None
+        self._connected_at: datetime | None = None
+        self._panel_addresses: deque[str] = deque(maxlen=_ADDRESSES_KEPT)
 
     def record(self, kind: str, **fields: Any) -> None:
         """Add one event. Never raises."""
@@ -83,6 +94,8 @@ class ConnectionHistory:
                 value = _plain(value)
                 if value is not None:
                     event[key] = value
+            if kind == DISCONNECTED and self._connected_at is not None:
+                event["connected_for_s"] = round((at - self._connected_at).total_seconds())
             last = self._events[-1] if self._events else None
             if kind == CONNECTED and last is not None and last["event"] == CONNECTED:
                 # Back-to-back connects with no drop between them are poll
@@ -97,14 +110,34 @@ class ConnectionHistory:
                 self.rssi = rssi
             if kind == CONNECTED:
                 self.failed_in_a_row = 0
+                self._connected_at = at
                 self.connected_via = event.get("via") or self.connected_via
             elif kind == DISCONNECTED:
                 self.last_disconnect_at = at
+                self._connected_at = None
                 self.last_disconnect_reason = event.get("reason") or "unknown"
             elif kind == CONNECT_FAILED:
                 self.failed_in_a_row += 1
         except Exception:  # noqa: BLE001 - a record must never cost a session
             return
+
+    def remember_address(self, address: Any) -> None:
+        """Note an address the panel was dialled on. Never raises.
+
+        Kept only to recognise a link still held under it, so it is not in
+        ``as_dict`` and never reaches a download.
+        """
+        try:
+            address = str(address).upper()
+            if address in self._panel_addresses:
+                self._panel_addresses.remove(address)
+            self._panel_addresses.append(address)
+        except Exception:  # noqa: BLE001 - a record must never cost a session
+            return
+
+    @property
+    def panel_addresses(self) -> tuple[str, ...]:
+        return tuple(self._panel_addresses)
 
     @property
     def events(self) -> list[dict[str, Any]]:
@@ -114,6 +147,7 @@ class ConnectionHistory:
     def as_dict(self) -> dict[str, Any]:
         """Everything, JSON-safe, for the diagnostics download."""
         return {
+            "recording_since": self.since.isoformat() if self.since else None,
             "last_disconnect_at": (
                 self.last_disconnect_at.isoformat() if self.last_disconnect_at else None
             ),
@@ -125,8 +159,15 @@ class ConnectionHistory:
         }
 
 
-def slots_for_record(uses: list) -> list[dict[str, Any]] | None:
-    """The slot snapshot as plain data for an event, or None if none reported."""
+def slots_for_record(
+    uses: list, label: Callable[[str], str] | None = None
+) -> list[dict[str, Any]] | None:
+    """The slot snapshot as plain data for an event, or None if none reported.
+
+    ``label`` says what each address belongs to. The addresses are redacted in
+    a download, so without it the file says how many connections are held but
+    not whether one of them is the panel's own.
+    """
     try:
         out = [
             {
@@ -135,6 +176,7 @@ def slots_for_record(uses: list) -> list[dict[str, Any]] | None:
                 "slots": use.slots,
                 "held_by": list(use.allocated),
             }
+            | ({"held_for": [label(a) for a in use.allocated]} if label else {})
             for use in uses
         ]
     except Exception:  # noqa: BLE001

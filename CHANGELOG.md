@@ -5,9 +5,23 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.8.1b5 — 2026-12-26 (beta)
+
+Everything in 3.8.1b4, plus more in the diagnostics download. Tested offline only.
+
+### Added
+- **More in the diagnostics download**, so less has to be asked for in an issue
+  ([issue 28](https://github.com/darenshaw/truma-inet-x-ha/issues/28)): each ESPHome
+  proxy's version, whether it is online and its uptime, Wi-Fi signal, free memory and
+  last reset reason where it reports them; what is holding each Bluetooth connection
+  (the panel, or which integration); every adapter that hears the panel; how long each
+  connection lasted; and the panel's and heater's firmware. Bluetooth addresses, IP
+  addresses and Wi-Fi names are left out.
+
 ## 3.8.1b4 — 2026-12-25 (beta)
 
 Everything in 3.8.1b3, with its connection record corrected. Tested offline only.
+Not published: its changes are in 3.8.1b5.
 
 ### Fixed
 - **Connected via named the wrong adapter.** It showed whichever adapter or proxy heard
