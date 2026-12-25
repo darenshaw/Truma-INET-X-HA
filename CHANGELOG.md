@@ -33,6 +33,8 @@ Everything in 3.8.1b2, plus easier diagnosis of connection problems, prompted by
   signal strength, the heater model, and whether the Truma phone app was open nearby.
   The pairing form also asks whether the proxy was restarted, and the problem form
   asks when it happened.
+- The forms say where to find the version in Marketplace (Home Assistant 2026.11 and
+  later), and the README says how to get beta versions from Marketplace.
 
 ### Documentation
 - [Diagnostics](docs/diagnostics.md): the connection record.

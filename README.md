@@ -101,7 +101,7 @@ proxy and everything works.
 
 ## Install
 
-[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=darenshaw&repository=truma-inet-x-ha&category=integration)
+[![Open in Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=darenshaw&repository=truma-inet-x-ha&category=integration)
 
 Or by hand, on Home Assistant 2026.11 or newer: **Settings → Marketplace → Add
 from link** → `https://github.com/darenshaw/truma-inet-x-ha`, install **Truma
@@ -109,6 +109,12 @@ iNet X for HA**, restart Home Assistant. On 2026.10 or older: HACS → ⋮ →
 **Custom repositories** → add the same address as category **Integration**,
 install and restart. Without either, copy `custom_components/truma_inetx/` into
 `config/custom_components/` and restart.
+
+**Beta versions** (marked as pre-releases on GitHub) are only offered if you ask
+for them: Settings → Devices & services → **Marketplace** → the **Truma iNet X
+for HA** device → enable the **Pre-release** entity, then turn it on. The beta
+then shows under Settings → Updates. On 2026.10 or older, in HACS: ⋮ →
+**Redownload** → **Show beta versions**.
 
 ### Switching from the original integration
 

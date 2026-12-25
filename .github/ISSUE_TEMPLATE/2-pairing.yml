@@ -112,7 +112,7 @@ body:
     id: version
     attributes:
       label: Integration version
-      description: "Copy it exactly: HACS → Truma iNet X for HA shows it on the right (for example 3.8.1b2). The diagnostics file includes it too."
+      description: "Copy it exactly: Settings → Updates, or Settings → Marketplace → Truma iNet X for HA (on Home Assistant 2026.10 or older: HACS → Truma iNet X for HA). For example 3.8.1b2. The diagnostics file includes it too."
       placeholder: "e.g. 3.8.1b2"
     validations:
       required: true
