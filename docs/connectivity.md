@@ -120,6 +120,13 @@ connections"). From 3.8.1b2 a failed pairing says so when every slot is taken,
 and the log lists what holds them. Restart the proxy, or turn the other
 integration off while you pair.
 
+**Where you can, give the panel an ESP32 of its own.** A proxy shared with a
+battery monitor or other Bluetooth devices splits its one radio and its few
+connections between them, and before ESPHome 2026.12.0 a fault on one device's
+connection could drop the panel's too. A separate ESP32 just for the panel
+(they're cheap) rules all of that out. Place it within a few metres of the
+panel, and leave the other devices on their own proxy.
+
 When connects keep failing while the panel is advertising nearby, Home
 Assistant shows a re-pair card titled **Authentication expired**. That is
 Home Assistant's own name for it; nothing has expired. From 3.8.1b3 a second
