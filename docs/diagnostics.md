@@ -64,6 +64,24 @@ download the file before restarting. Addresses in it, including those of the
 devices holding a proxy's connections, are redacted like the rest; the counts
 stay.
 
+## The requirements record
+
+From 3.9.0b1 `requirements` holds the result of the
+[requirements check](connectivity.md#the-requirements-check): the minimum versions, how
+things are `now`, and a `record` that survives a restart. The record has the first check
+(the day the panel was added, or the first run of a version with this check) and the
+latest 19 changes, oldest first. A new entry is made when the integration, Home Assistant,
+the kernel, a local adapter, or a proxy's version changes. Each has:
+
+- `since`, when it was first seen (UTC), and the versions, `local_adapters` and `proxies`
+  at that point;
+- `problems`: `old_home_assistant`, `old_proxy`, `dongle_kernel` or `listen_only`;
+- `connected_via`, the adapter or proxy that last carried the panel on that setup,
+  `last_connected`, and `drops`, how many times the connection was lost.
+
+So "worked on one version, dropped after the next" can be read straight off it. Adapter
+names are kept without their Bluetooth address.
+
 `contested_topics` names the topics more than one device publishes on that
 vehicle — usually none, which is why a single flat view of the bus looked
 correct for so long. `unattributed` holds anything that arrived without a usable

@@ -24,6 +24,22 @@
         "data_description": {
           "forget_bond": "Nur für ESPHome-Bluetooth-Proxys. Aktivieren, wenn das Koppeln weiter fehlschlägt, nachdem die Geräteliste des Bedienteils gelöscht wurde. Schlägt auch dieser Versuch fehl, wird jeder ESPHome-Proxy, der das Bedienteil empfängt, aufgefordert, es zu vergessen, und das Koppeln wird erneut versucht. Andere Bluetooth-Geräte sind nicht betroffen."
         }
+      },
+      "old_home_assistant": {
+        "title": "Home Assistant muss aktualisiert werden",
+        "description": "Dieses Home Assistant hat die Version {home_assistant}. Diese Integration braucht {min_home_assistant} oder neuer; mit deiner Version lädt das meiste davon nicht.\n\nAktualisiere zuerst Home Assistant. Um trotzdem fortzufahren, wähle **OK**."
+      },
+      "old_proxy": {
+        "title": "Aktualisiere zuerst deinen Bluetooth-Proxy",
+        "description": "Diese ESP32-Bluetooth-Proxys laufen mit einer ESPHome-Version vor {min_esphome}: **{proxies}**.\n\nÄltere Versionen können die Verbindung zum Bedienteil abbrechen oder dessen Kopplung verlieren, sodass es sich nicht mehr verbinden kann.\n\n**Empfohlen:** Schließe dieses Fenster, aktualisiere den Proxy in der ESPHome-App (**Update**, oder **Install**, wenn die App selbst schon aktuell ist) und füge das Bedienteil danach erneut hinzu.\n\nUm trotzdem fortzufahren, wähle **OK**. Du kannst später aktualisieren, musst dann aber eventuell erneut koppeln."
+      },
+      "dongle_kernel": {
+        "title": "Dieser Rechner kann sich eventuell nicht wieder mit dem Bedienteil verbinden",
+        "description": "Home Assistant läuft hier auf dem Linux-Kernel {kernel} mit eigenem Bluetooth-Adapter und ohne ESPHome-Bluetooth-Proxy. Ab Kernel 6.19 lässt sich das Bedienteil über einen solchen Adapter oft koppeln, danach aber nicht wieder verbinden.\n\n**Empfohlen:** Verwende einen ESP32 als Bluetooth-Proxy mit ESPHome {min_esphome} oder neuer.\n\nUm trotzdem fortzufahren, wähle **OK**."
+      },
+      "listen_only": {
+        "title": "Nichts hier kann sich mit dem Bedienteil verbinden",
+        "description": "Home Assistant empfängt Bluetooth-Geräte, aber keiner der Adapter oder Proxys kann eine Verbindung aufbauen. Shelly-Geräte und einige andere Proxys hören nur zu, ebenso ein ESPHome-Proxy mit `active: false`.\n\nDas Bedienteil braucht einen Bluetooth-Adapter an diesem Rechner oder einen ESP32-Proxy mit ESPHome {min_esphome} oder neuer.\n\nUm es trotzdem zu versuchen, wähle **OK**."
       }
     },
     "error": {
@@ -52,6 +68,49 @@
     "cannot_connect_in_range": {
       "title": "Keine Verbindung zu {name}, obwohl es in Reichweite ist",
       "description": "Home Assistant empfängt das Bedienteil, aber der Verbindungsaufbau ist mehrmals hintereinander fehlgeschlagen.\n\n- **Empfangen von:** {heard_by}\n- **Signal:** {rssi}\n- **Belegte Bluetooth-Verbindungen:** {slots}\n- **Adapter oder Proxy voll:** {full}\n\n**Was zu tun ist:**\n\n1. Ist ein Adapter oder Proxy voll, gib eine Verbindung frei: Starte den Proxy neu (10 Sekunden vom Strom trennen) oder schalte während der Kopplung eine andere Bluetooth-Integration aus, die ihre Verbindungen offen hält (zum Beispiel einen Batteriemonitor).\n2. Versetze das Bedienteil in den Modus zum Hinzufügen eines Geräts und öffne die Karte zum erneuten Koppeln für {name}. Home Assistant nennt sie **Authentifizierung abgelaufen**. Du kannst auch **Neu konfigurieren** in der Integration verwenden.\n3. Schlägt es weiterhin fehl, lade die Diagnosedaten der Integration herunter und hänge sie an eine Problemmeldung an.\n\nDieser Hinweis verschwindet von selbst, sobald sich das Bedienteil wieder verbindet."
+    },
+    "old_home_assistant": {
+      "title": "Home Assistant ist zu alt für die Truma-Integration",
+      "description": "Dieses Home Assistant hat die Version {home_assistant}. Die Truma-Integration braucht {min_home_assistant} oder neuer; mit deiner Version lädt das meiste davon nicht.\n\nAktualisiere Home Assistant unter Einstellungen, System, Updates. Der Hinweis verschwindet dann von selbst."
+    },
+    "dongle_kernel": {
+      "title": "Das Truma-Bedienteil verbindet sich über diesen Bluetooth-Adapter eventuell nicht wieder",
+      "description": "Home Assistant läuft hier auf dem Linux-Kernel {kernel} mit eigenem Bluetooth-Adapter und ohne ESPHome-Bluetooth-Proxy. Ab Kernel 6.19 lässt sich das Bedienteil über einen solchen Adapter oft koppeln, danach aber nicht wieder verbinden.\n\nWenn die Verbindung abbricht und nicht zurückkommt, verwende einen ESP32 als Bluetooth-Proxy mit ESPHome {min_esphome} oder neuer und kopple das Bedienteil erneut. Wenn es sich problemlos wieder verbindet, wähle **Ignorieren**."
+    },
+    "old_proxy": {
+      "title": "Bluetooth-Proxy {proxy} für das Truma-Bedienteil aktualisieren",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{proxy} läuft mit einer alten ESPHome-Version",
+            "description": "{proxy} läuft mit ESPHome {version}. Das Truma-Bedienteil braucht auf einem Bluetooth-Proxy {min_esphome} oder neuer: Ältere Versionen können die Verbindung abbrechen oder die Kopplung verlieren, sodass es sich nicht mehr verbinden kann.\n\nEin Update wird empfohlen.",
+            "menu_options": {
+              "update_now": "Jetzt aktualisieren",
+              "update_steps": "Zeig mir, wie ich ihn aktualisiere",
+              "turn_off": "Ausschalten und das Bluetooth dieses Rechners verwenden",
+              "ignore": "So lassen"
+            }
+          },
+          "update_now": {
+            "title": "{proxy} jetzt aktualisieren?",
+            "description": "Die neue Version wird erstellt und über WLAN installiert, das dauert einige Minuten. Während des Neustarts steht alles auf {proxy} still, auch das Bedienteil, falls es darüber verbunden ist.\n\nWähle **OK**, um zu starten."
+          },
+          "update_steps": {
+            "title": "So aktualisierst du {proxy}",
+            "description": "1. Aktualisiere die ESPHome-App unter Einstellungen, Apps (in älteren Versionen Add-ons) auf {min_esphome} oder neuer.\n2. Öffne ESPHome, suche {proxy} und wähle **Update**. Wird es nicht angeboten, nimm im Menü ⋮ **Install** und **Wirelessly**. Nur die App zu aktualisieren reicht nicht.\n3. Wenn sich das Bedienteil nicht wieder verbindet, kopple es über **Neu konfigurieren** an der Truma-Integration erneut.\n\nWenn du den Proxy über die ESPHome-Website installiert hast und er nicht in deiner ESPHome-App ist, installiere ihn dort per USB neu und kopple dann erneut.\n\nDer Hinweis verschwindet innerhalb einer Stunde nach dem Update."
+          },
+          "turn_off": {
+            "title": "{proxy} ausschalten?",
+            "description": "**Damit wird alles auf {proxy} ausgeschaltet, nicht nur Bluetooth für das Bedienteil.** Seine Sensoren und Schalter fallen aus, ebenso jedes Bluetooth-Gerät, das nur er empfängt, etwa Gassensoren oder ein Batteriemonitor. Gerade darüber verbunden: {users}.\n\nDanach:\n\n1. Das Bedienteil muss in Reichweite des Bluetooth-Adapters dieses Rechners sein.\n2. Kopple das Bedienteil über **Neu konfigurieren** an der Truma-Integration erneut, falls es mit diesem Adapter noch nicht gekoppelt war.\n\nZum Rückgängigmachen aktiviere {proxy} unter Einstellungen, Geräte & Dienste, ESPHome wieder.\n\nWähle **OK**, um ihn auszuschalten, oder schließe das Fenster, um ihn anzulassen."
+          }
+        },
+        "abort": {
+          "update_gone": "Home Assistant bietet dieses Update nicht mehr an. Aktualisiere den Proxy stattdessen in der ESPHome-App.",
+          "update_started": "Das Update wurde gestartet. Du kannst es an der Update-Entität des Proxys verfolgen. Der Hinweis verschwindet innerhalb einer Stunde nach dem Abschluss.",
+          "clears_itself": "Der Hinweis verschwindet innerhalb einer Stunde nach dem Update.",
+          "ignored": "Es bleibt, wie es ist. Über die Reparaturen-Seite kannst du ignorierte Hinweise wieder anzeigen."
+        }
+      }
     }
   },
   "entity": {

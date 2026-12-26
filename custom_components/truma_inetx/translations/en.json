@@ -24,6 +24,22 @@
         "data_description": {
           "forget_bond": "Only for ESPHome Bluetooth proxies. Tick this if pairing keeps failing after the panel's device list was cleared. If this attempt fails too, every ESPHome proxy that can hear the panel is asked to forget it, and pairing is tried again. Other Bluetooth devices are not affected."
         }
+      },
+      "old_home_assistant": {
+        "title": "Home Assistant needs an update",
+        "description": "This Home Assistant is version {home_assistant}. This integration needs {min_home_assistant} or later, and most of it won't load on yours.\n\nUpdate Home Assistant first. To carry on anyway, select **Submit**."
+      },
+      "old_proxy": {
+        "title": "Update your Bluetooth proxy first",
+        "description": "These ESP32 Bluetooth proxies run an ESPHome version older than {min_esphome}: **{proxies}**.\n\nOlder versions can drop the panel's connection, or lose its pairing so it can't connect again.\n\n**Recommended:** close this, update the proxy in the ESPHome app (**Update**, or **Install** if you've already updated the app), then add the panel again.\n\nTo carry on anyway, select **Submit**. You can update later, but may have to pair again."
+      },
+      "dongle_kernel": {
+        "title": "This computer may not be able to reconnect to the panel",
+        "description": "Home Assistant here runs on Linux kernel {kernel} with its own Bluetooth adapter and no ESPHome Bluetooth proxy. From kernel 6.19, an adapter like this often pairs with the panel but then can't reconnect to it.\n\n**Recommended:** use an ESP32 as a Bluetooth proxy, with ESPHome {min_esphome} or later.\n\nTo carry on anyway, select **Submit**."
+      },
+      "listen_only": {
+        "title": "Nothing here can connect to the panel",
+        "description": "Home Assistant can hear Bluetooth devices, but none of its adapters or proxies can make a connection. Shelly devices and some other proxies only listen, and so does an ESPHome proxy with `active: false`.\n\nThe panel needs a Bluetooth adapter on this computer, or an ESP32 proxy with ESPHome {min_esphome} or later.\n\nTo try anyway, select **Submit**."
       }
     },
     "error": {
@@ -52,6 +68,49 @@
     "cannot_connect_in_range": {
       "title": "Can't connect to {name}, although it is in range",
       "description": "Home Assistant hears the panel, but connecting to it has failed many times in a row.\n\n- **Heard by:** {heard_by}\n- **Signal:** {rssi}\n- **Bluetooth connections in use:** {slots}\n- **Any adapter or proxy full:** {full}\n\n**What to do:**\n\n1. If an adapter or proxy is full, free a connection: restart the proxy (unplug it for 10 seconds), or turn off another Bluetooth integration that keeps its links open (a battery monitor, for example) while you pair.\n2. Put the panel in add-device mode and open the re-pair card for {name}. Home Assistant calls it **Authentication expired**. You can also use **Reconfigure** on the integration.\n3. If it still fails, download the diagnostics for the integration and attach them to a problem report.\n\nThis goes away by itself the next time the panel connects."
+    },
+    "old_home_assistant": {
+      "title": "Home Assistant is too old for the Truma integration",
+      "description": "This Home Assistant is version {home_assistant}. The Truma integration needs {min_home_assistant} or later, and most of it won't load on yours.\n\nUpdate Home Assistant under Settings, System, Updates. This then goes away by itself."
+    },
+    "dongle_kernel": {
+      "title": "The Truma panel may not reconnect through this Bluetooth adapter",
+      "description": "Home Assistant here runs on Linux kernel {kernel} with its own Bluetooth adapter and no ESPHome Bluetooth proxy. From kernel 6.19, an adapter like this often pairs with the panel but then can't reconnect to it.\n\nIf the panel drops and doesn't come back, use an ESP32 as a Bluetooth proxy, with ESPHome {min_esphome} or later, and pair the panel again. If it reconnects without trouble, select **Ignore**."
+    },
+    "old_proxy": {
+      "title": "Update the Bluetooth proxy {proxy} for the Truma panel",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{proxy} runs an old ESPHome version",
+            "description": "{proxy} runs ESPHome {version}. The Truma panel needs {min_esphome} or later on a Bluetooth proxy: older versions can drop its connection, or lose its pairing so it can't connect again.\n\nUpdating is recommended.",
+            "menu_options": {
+              "update_now": "Update it now",
+              "update_steps": "Show me how to update it",
+              "turn_off": "Turn it off and use this computer's Bluetooth",
+              "ignore": "Carry on as it is"
+            }
+          },
+          "update_now": {
+            "title": "Update {proxy} now?",
+            "description": "This builds the new version and installs it over Wi-Fi, which takes several minutes. Everything on {proxy} stops while it restarts, including the panel if it is connected through it.\n\nSelect **Submit** to start."
+          },
+          "update_steps": {
+            "title": "How to update {proxy}",
+            "description": "1. Update the ESPHome app under Settings, Apps (Add-ons on older versions) to {min_esphome} or later.\n2. Open ESPHome, find {proxy} and select **Update**. If it isn't offered, use the ⋮ menu, **Install**, **Wirelessly**. Updating the app alone is not enough.\n3. If the panel doesn't reconnect, pair it again with **Reconfigure** on the Truma integration.\n\nIf you installed the proxy from the ESPHome website and it isn't in your ESPHome app, install it again from there over USB, then pair again.\n\nThis repair goes away within an hour of the update."
+          },
+          "turn_off": {
+            "title": "Turn off {proxy}?",
+            "description": "**This turns off everything on {proxy}, not only Bluetooth for the panel.** Any sensors or switches it has stop, and so does every Bluetooth device only it can hear, such as gas sensors or a battery monitor. Connected through it right now: {users}.\n\nAfterwards:\n\n1. The panel has to be in range of this computer's own Bluetooth adapter.\n2. Pair the panel again with **Reconfigure** on the Truma integration, unless it was already paired with that adapter.\n\nTo undo it, go to Settings, Devices & services, ESPHome and enable {proxy} again.\n\nSelect **Submit** to turn it off, or close this to leave it on."
+          }
+        },
+        "abort": {
+          "update_gone": "Home Assistant no longer offers this update. Update the proxy in the ESPHome app instead.",
+          "update_started": "The update has started. You can follow it on the proxy's update entity. This repair goes away within an hour of it finishing.",
+          "clears_itself": "This repair goes away within an hour of the update.",
+          "ignored": "Carrying on as it is. You can bring this back from the Repairs page by showing ignored repairs."
+        }
+      }
     }
   },
   "entity": {
