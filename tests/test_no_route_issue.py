@@ -111,7 +111,7 @@ def _load():
     """Import the real const/bt/coordinator with externals stubbed out."""
     _mod("homeassistant", __path__=[])
     _mod("homeassistant.core", HomeAssistant=object, callback=lambda f: f)
-    _mod("homeassistant.config_entries", ConfigEntry=dict)
+    _mod("homeassistant.config_entries", ConfigEntry=dict, SOURCE_REAUTH="reauth")
     _mod("homeassistant.exceptions", HomeAssistantError=RuntimeError)
     _mod("homeassistant.helpers", __path__=[], issue_registry=IR)
     _mod("homeassistant.helpers.storage", Store=object)

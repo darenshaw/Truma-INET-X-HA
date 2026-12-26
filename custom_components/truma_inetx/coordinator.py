@@ -14,7 +14,7 @@ import logging
 import uuid
 
 from bleak_retry_connector import BleakClientWithServiceCache
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
@@ -492,6 +492,25 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         except Exception:  # noqa: BLE001
             LOGGER.debug("Truma %s: could not clear the issue", self.unique_id, exc_info=True)
 
+    def _async_close_repair_card(self) -> None:
+        """Close the re-pair card once the panel is back (issue #28).
+
+        Home Assistant keeps the card, and its "Authentication expired" repair,
+        until the flow ends, and nothing but a re-pair ended it. Left up, it
+        invites replacing a pairing that works. Only our own request is closed,
+        not a Reconfigure the user opened.
+        """
+        try:
+            # A list first: closing one changes what this is read from.
+            for flow in list(
+                self.config_entry.async_get_active_flows(self.hass, {SOURCE_REAUTH})
+            ):
+                self.hass.config_entries.flow.async_abort(flow["flow_id"])
+        except Exception:  # noqa: BLE001 - a leftover card, never a fault
+            LOGGER.debug(
+                "Truma %s: could not close the re-pair card", self.unique_id, exc_info=True
+            )
+
     def _slot_record(self, uses: list) -> list | None:
         """The connections in use, with what is holding each of them."""
         return slots_for_record(
@@ -549,6 +568,7 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         except Exception:  # noqa: BLE001
             pass
         self._async_clear_cannot_connect()
+        self._async_close_repair_card()
 
     def _record_round_end(self, connected: bool, failure: str | None) -> None:
         """How one round of the session loop ended, for the history.

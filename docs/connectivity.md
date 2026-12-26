@@ -242,7 +242,9 @@ Home Assistant's own name for it; nothing has expired. From 3.8.1b3 a second
 card sits beside it, **Can't connect to … although it is in range**, saying
 which adapter or proxy hears the panel, how strongly, and how many connections
 each is using, with whether any is full. It clears itself on the next good
-connect.
+connect, and from 3.8.1b7 so does the re-pair card. On an earlier version, if
+Truma is connected again, ignore the re-pair card: restarting Home Assistant
+removes it.
 
 The panel's device page also has diagnostic sensors for the link: **Last
 disconnect**, **Last disconnect reason**, **Failed connects in a row**,

@@ -5,6 +5,17 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.8.1b7 — 2026-12-26 (beta)
+
+Everything in 3.8.1b6, plus one fix. Tested offline only.
+
+### Fixed
+- **The re-pair card staying up after Truma reconnected**
+  ([issue 28](https://github.com/darenshaw/truma-inet-x-ha/issues/28)). The
+  **Authentication expired** card, with its **Reconfigure** button, now closes by itself
+  on the next good connect. Before, it stayed until you paired again or restarted Home
+  Assistant, although nothing was wrong any more.
+
 ## 3.8.1b6 — 2026-12-26 (beta)
 
 Everything in 3.8.1b5, plus one fix. Tested offline only.

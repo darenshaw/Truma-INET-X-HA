@@ -210,7 +210,7 @@ def install_homeassistant() -> None:
     mod("homeassistant", __path__=[])
     mod("homeassistant.core", HomeAssistant=object, callback=lambda f: f,
         Event=object)
-    mod("homeassistant.config_entries", ConfigEntry=dict)
+    mod("homeassistant.config_entries", ConfigEntry=dict, SOURCE_REAUTH="reauth")
     mod(
         "homeassistant.const",
         ATTR_TEMPERATURE="temperature",

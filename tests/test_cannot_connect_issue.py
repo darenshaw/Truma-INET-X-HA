@@ -14,7 +14,9 @@ What it pins:
 4. a round that ended after a session came up is a disconnect with its
    reason; one that never came up is a failed connect with the slots; a stop
    or a finished poll is not recorded,
-5. a sensor refresh that throws costs nothing.
+5. a sensor refresh that throws costs nothing,
+6. the next good connect also closes the re-pair card, and only that one: a
+   failed round leaves it, and so does a re-pair the user opened themselves.
 
 Run: ``python3 tests/test_cannot_connect_issue.py``
 """
@@ -58,22 +60,45 @@ def _link(transport: str, source: str | None):
     return types.SimpleNamespace(transport=transport, link_scanner=scanner)
 
 
-class _Entry:
+class _Flows:
+    """Home Assistant's open flows, by id, with the source of each."""
+
     def __init__(self) -> None:
+        self.open: dict[str, str] = {}
+
+    def async_abort(self, flow_id: str) -> None:
+        del self.open[flow_id]
+
+
+class _Entry:
+    def __init__(self, flows: _Flows) -> None:
         self.reauths = 0
+        self._flows = flows
 
     def async_start_reauth(self, _hass) -> None:
         self.reauths += 1
+        self._flows.open["card"] = "reauth"
+
+    def async_get_active_flows(self, _hass, sources):
+        # A generator over the live dict, as Home Assistant's is.
+        return (
+            {"flow_id": flow_id, "context": {"source": source}}
+            for flow_id, source in self._flows.open.items()
+            if source in sources
+        )
 
 
 class _Coord:
-    hass = object()
     unique_id = PANEL
     poll_interval = 0
 
     def __init__(self) -> None:
         self.history = COORD.ConnectionHistory()
-        self.config_entry = _Entry()
+        self.flows = _Flows()
+        self.hass = types.SimpleNamespace(
+            config_entries=types.SimpleNamespace(flow=self.flows)
+        )
+        self.config_entry = _Entry(self.flows)
         self._failures_in_range = 0
         self._session_ok = False
         self._stop = False
@@ -87,6 +112,7 @@ class _Coord:
     _cannot_connect_issue_id = COORD.TrumaCoordinator._cannot_connect_issue_id
     _async_raise_cannot_connect = COORD.TrumaCoordinator._async_raise_cannot_connect
     _async_clear_cannot_connect = COORD.TrumaCoordinator._async_clear_cannot_connect
+    _async_close_repair_card = COORD.TrumaCoordinator._async_close_repair_card
     _slot_record = COORD.TrumaCoordinator._slot_record
     _record = COORD.TrumaCoordinator._record
     _record_connected = COORD.TrumaCoordinator._record_connected
@@ -135,6 +161,50 @@ def test_a_good_connect_clears_it_and_is_recorded() -> None:
     assert last["transport"] == "proxy" and last["address_kind"] == "rpa"
     assert c.history.connected_via == PROXY
     assert c.refreshes >= 1, "the sensors were not told"
+
+
+def _card_is_up() -> _Coord:
+    IR.__init__()
+    _set_adverts(_Info(name=PANEL))
+    _world(free=1)
+    c = _Coord()
+    for _ in range(COORD._FAILURES_BEFORE_REPAIR):
+        c._note_failure_in_range()
+    assert "card" in c.flows.open
+    return c
+
+
+def test_a_good_connect_closes_the_repair_card() -> None:
+    """Seen on the van 2026-12-26: Truma reconnected and the card stayed."""
+    c = _card_is_up()
+    c._record_connected(_link("proxy", "A8:42:E3:B9:B0:5A"))
+    assert not c.flows.open, c.flows.open
+    # With no card up, the next good connect has nothing to do.
+    c._record_connected(_link("proxy", "A8:42:E3:B9:B0:5A"))
+
+
+def test_a_failed_round_leaves_the_card() -> None:
+    c = _card_is_up()
+    c._record_round_end(False, "ESP_GATT_ERROR")
+    assert "card" in c.flows.open
+
+
+def test_a_repair_the_user_opened_is_left_alone() -> None:
+    c = _card_is_up()
+    c.flows.open["theirs"] = "reconfigure"
+    c._record_connected(_link("proxy", "A8:42:E3:B9:B0:5A"))
+    assert c.flows.open == {"theirs": "reconfigure"}
+
+
+def test_a_card_that_will_not_close_costs_nothing() -> None:
+    c = _card_is_up()
+
+    def _gone(_flow_id: str) -> None:
+        raise RuntimeError("UnknownFlow")
+
+    c.flows.async_abort = _gone
+    c._record_connected(_link("proxy", "A8:42:E3:B9:B0:5A"))
+    assert ISSUE not in IR.active
 
 
 def test_the_record_names_the_link_not_the_loudest_scanner() -> None:
