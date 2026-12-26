@@ -66,11 +66,18 @@ measured on which boiler. Reports from other setups are welcome.
 
 ## What you need
 
-Either a **local Bluetooth adapter** on a host whose kernel resolves the
-panel's rotating address (Linux below 6.19), or an **ESPHome Bluetooth proxy**
-on stock `esp-idf` firmware, which works on any host. Neither is a fallback for
-the other — which you have decides. On kernel 6.19+ a local adapter usually
-does not work: [reaching the panel](docs/connectivity.md) has the kernel
+One of these two:
+
+- **An ESP32 Bluetooth proxy running [our full code](#recommended-a-standalone-esp32-proxy).**
+  It works on any Home Assistant system. A standard ESPHome proxy without the code can
+  pair, but may not reconnect after a drop or restart.
+- **A recognised Bluetooth adapter**, meaning one on
+  [Home Assistant's lists](#choosing-bluetooth-hardware), with Home Assistant running on
+  a Linux kernel below 6.19.
+
+Please check you have one of these before reporting a connection problem.
+
+On kernel 6.19+ a local adapter usually does not work: [reaching the panel](docs/connectivity.md) has the kernel
 commits, the proxy config and how Home Assistant picks the path.
 
 ### Choosing Bluetooth hardware
@@ -80,8 +87,8 @@ the Truma panel, within a few metres (about 10 ft) of it. It works whatever syst
 Assistant runs on, but is still in [beta testing](#beta-versions). Use the
 [full code below](#recommended-a-standalone-esp32-proxy).
 
-**USB adapter:** only on Linux kernels below 6.19 (see above). Check Home
-Assistant's lists before buying:
+**Or a recognised Bluetooth adapter:** only on Linux kernels below 6.19 (see above).
+Choose one from Home Assistant's lists of working adapters, not the unsupported one:
 
 - [High-performance adapters](https://www.home-assistant.io/connectivity/bluetooth/#known-working-high-performance-adapters)
 - [Other working adapters](https://www.home-assistant.io/connectivity/bluetooth/#known-working-adapters) (can be slow to connect)
@@ -100,12 +107,20 @@ all been tested with a Truma panel.
 Assistant OS (Linux kernel 6.18), connected to an iNet X panel with an Alde
 Compact 3020 HE.
 
+**Also tested by the developer:** an M5Stack Atom as an ESPHome Bluetooth proxy, with the
+`on_boot:` part of the [code below](#recommended-a-standalone-esp32-proxy).
+
 **Tested by a user:** an ESPHome Bluetooth proxy on an ESP32 NodeMCU
 WROOM-32 board (CP2102 USB chip, USB-C), connected to an iNet X panel with a
 Truma Combi D 6 E. The panel was paired fresh with this integration through the
 proxy and everything works.
 
 ### Recommended: a standalone ESP32 proxy
+
+> [!IMPORTANT]
+> **The `on_boot:` code is needed.** Without it, the panel can stop accepting the ESP32
+> after any drop or restart, and Truma stays offline until you switch the panel off and
+> on. A standard ESPHome proxy doesn't include it.
 
 Give the panel an ESP32 of its own, with no battery monitors or other Bluetooth devices
 connecting through it. Use **ESPHome 2026.12.0 or later** and this full code:
@@ -160,12 +175,21 @@ bluetooth_proxy:
   active: true
 ```
 
+**Which `board:` to use**
+
+| Device | `board:` | Status |
+|---|---|---|
+| **M5Stack Atom** (original ESP32) | `m5stack-atom` | ✅ the developer's own proxy, with the `on_boot:` part |
+| **ESP32 NodeMCU WROOM-32** | `esp32dev` | ✅ paired and working for a user, before the `on_boot:` part was added |
+| **M5Stack AtomS3** (ESP32-S3) | `m5stack-atoms3` | ⚪ the code builds for it, no report yet |
+
 Change `board:` to match yours, and use your own API key and Wi-Fi details. If you're
 updating an ESP32 that's already in Home Assistant, keep its existing `name:`, API key
 and any `ota:` password.
 
-The `on_boot:` part helps the panel reconnect after a drop. It has been tested on one
-panel so far, and it may not stop the drop itself:
+The `on_boot:` part lets Truma reconnect by itself. It only works for pairings made after
+it's installed, so **pair again** if the ESP32 was already paired. It may not stop the drop
+itself, and it has been tested on one panel so far:
 [what it does](docs/connectivity.md#the-identity-key-setting).
 
 **Pairing: only this ESP32 should be on**
