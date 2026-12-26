@@ -44,6 +44,7 @@ from .bt import (
 from .const import CONF_DETECTED_ONLY, DEFAULT_DETECTED_ONLY, DOMAIN, LOGGER
 from .coordinator import CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL
 from .pairing import ensure_bonded
+from .requirements import INSTALL_STEPS, async_install_check
 from .slots import all_full, async_slot_uses
 
 # How long the pairing step busy-loops Pair() while the panel is in add-device
@@ -102,6 +103,9 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
         self._name: str | None = None
         self._address: str | None = None
         self._pairing_failed = False
+        # Warnings still to show before the pairing step; None until checked.
+        self._warnings: list[str] | None = None
+        self._warning_names: dict[str, str] = {}
 
     async def async_step_bluetooth(
         self, discovery_info: BluetoothServiceInfoBleak
@@ -191,7 +195,7 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
                 or context.get("dismiss_protected")
                 # Older Home Assistant does not set that flag. Being on the
                 # pairing step says the same: the user has submitted the card.
-                or flow.get("step_id") == "pair"
+                or flow.get("step_id") in ("pair", *INSTALL_STEPS)
             ):
                 return "card_in_progress"
             LOGGER.debug(
@@ -213,12 +217,55 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
             self._address = self._discovery_info.address
             # The card can outlive the address it was created with.
             self._refresh_address()
-            return await self.async_step_pair()
+            return await self._async_warn_then_pair()
         self._set_confirm_only()
         return self.async_show_form(
             step_id="confirm",
             description_placeholders={"name": self._name},
         )
+
+    async def _async_warn_then_pair(self) -> ConfigFlowResult:
+        """Show each requirement that is not met, then pair whatever it was.
+
+        Only when a panel is being added. A re-pair skips it: that panel has
+        the same warnings as repairs already.
+        """
+        if self._warnings is None:
+            self._warnings, self._warning_names = async_install_check(self.hass)
+        elif not self._warnings:
+            # Reading them took time, and the address rotates.
+            self._refresh_address()
+        if not self._warnings:
+            return await self.async_step_pair()
+        return self.async_show_form(
+            step_id=self._warnings.pop(0),
+            data_schema=vol.Schema({}),
+            description_placeholders=self._warning_names,
+        )
+
+    async def async_step_old_home_assistant(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Home Assistant is older than the integration needs."""
+        return await self._async_warn_then_pair()
+
+    async def async_step_old_proxy(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """A Bluetooth proxy runs an ESPHome version with known faults."""
+        return await self._async_warn_then_pair()
+
+    async def async_step_dongle_kernel(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """A dongle, no proxy, and a kernel that can't reconnect through one."""
+        return await self._async_warn_then_pair()
+
+    async def async_step_listen_only(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Nothing Home Assistant listens with can make a connection."""
+        return await self._async_warn_then_pair()
 
     def _refresh_address(self) -> None:
         """Dial the address the panel is advertising now, not the card's.
@@ -270,7 +317,7 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
             self._abort_if_unique_id_configured(updates={CONF_ADDRESS: info.address})
             self._name = name
             self._address = info.address
-            return await self.async_step_pair()
+            return await self._async_warn_then_pair()
 
         configured_names = self._async_current_ids()
         await self._collect_discovered(configured_names)

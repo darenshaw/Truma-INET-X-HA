@@ -28,6 +28,8 @@ from .coordinator import (
     registry_device,
 )
 from .profiles import rows_for
+from .requirements import RequirementsWatch
+from .requirements import async_remove as async_remove_requirements
 from .timers import TimerManager, async_register_services, async_register_websocket
 from .truma.const import DEV_PANEL
 
@@ -189,6 +191,14 @@ async def _async_finish_setup(
         hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _async_stop)
     )
 
+    # Before the platforms, so that a Home Assistant too old to load them still
+    # gets the repair that says so.
+    coordinator.requirements = RequirementsWatch(
+        hass, entry.entry_id, lambda: coordinator.data.connected
+    )
+    entry.async_on_unload(coordinator.requirements.async_stop)
+    await coordinator.requirements.async_start()
+
     if coordinator.detected_only:
         _async_remove_placeholders(hass, entry, coordinator)
     # The "detected hardware only" option decides which entities exist, so a
@@ -286,6 +296,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: TrumaConfigEntry) -> No
     removed panel never makes.
     """
     from homeassistant.helpers import issue_registry as ir
+
+    await async_remove_requirements(hass, entry.entry_id)
 
     # The coordinator's own id for the panel (see TrumaCoordinator.unique_id).
     panel = entry.unique_id or entry.data.get(CONF_ADDRESS)

@@ -28,7 +28,7 @@ from .profiles import energy_presets
 # reading and no setpoint.
 #
 # Asked of the type rather than of the version number, the way the coordinator
-# asks DeviceInfo about ``via_device_id``: hacs.json still declares 2024.12, and
+# asks DeviceInfo about ``via_device_id``: hacs.json still declares 2025.3, and
 # a Home Assistant that predates the native names reads only the old ones. So
 # the native names are always what this entity defines, and the old ones are
 # kept as aliases of them only where nothing else would read the value.

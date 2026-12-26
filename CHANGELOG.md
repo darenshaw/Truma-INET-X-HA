@@ -5,6 +5,28 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.9.0b1 — unreleased (beta)
+
+Everything in 3.8.1, plus a check of what the panel needs. Tested offline only.
+
+### Added
+- **A minimum requirements check.** It looks at the Home Assistant version, the ESPHome
+  version of each Bluetooth proxy (2026.12.0 or later), whether anything here can connect
+  to the panel at all, and whether a local Bluetooth adapter is on its own on Linux kernel
+  6.19 or later. Adding a panel shows a warning before pairing, and you can always carry on.
+  After that it checks every hour and raises a repair, which clears itself once fixed.
+- **Choices for an old proxy**, on its repair: start the update where Home Assistant offers
+  it, see the steps, turn the proxy off and use this computer's Bluetooth where that could
+  work, or carry on. Nothing is updated or turned off without a second confirmation.
+- **The result is kept for the diagnostics download**: the first check and each change
+  since, with the versions, which adapter carried the panel, when it was last connected
+  and how many times it dropped on each setup. Unlike the connection record it survives a
+  restart. Bluetooth addresses are left out.
+
+### Changed
+- **Home Assistant 2025.3 is the oldest supported version.** HACS was told 2024.12, but the
+  entities have needed 2025.3 for some time and fail to load before it.
+
 ## 3.8.1b6 — 2026-12-26 (beta)
 
 Everything in 3.8.1b5, plus one fix. Tested offline only.
