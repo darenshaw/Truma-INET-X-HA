@@ -105,6 +105,10 @@ class Row:
     # created only once its device stops saying the parameter is unavailable,
     # which for the timers means a slot appears when a timer is put in it.
     requires_avail: bool = False
+    # With ``requires_avail``: hold to it even when the "detected hardware only"
+    # option is off. An empty timer slot is worth showing there, because it is a
+    # slot; a sensor socket with nothing plugged in is only ever "unknown".
+    never_unfitted: bool = False
 
     # The values a translated name interpolates, given the parameter's own
     # name. For a row that a device publishes several numbered copies of: one
@@ -1247,6 +1251,7 @@ ROWS: dict[tuple[str, str], tuple[Row, ...]] = {
             scale=TENTHS,
             precision=1,
             requires_avail=True,
+            never_unfitted=True,
             reduce=_fitted_temperature,
         ),
     ),
