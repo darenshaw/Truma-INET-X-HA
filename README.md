@@ -108,7 +108,7 @@ Assistant OS (Linux kernel 6.18), connected to an iNet X panel with an Alde
 Compact 3020 HE.
 
 **Also tested by the developer:** an M5Stack Atom as an ESPHome Bluetooth proxy, with the
-[full code below](#recommended-a-standalone-esp32-proxy).
+`on_boot:` part of the [code below](#recommended-a-standalone-esp32-proxy).
 
 **Tested by a user:** an ESPHome Bluetooth proxy on an ESP32 NodeMCU
 WROOM-32 board (CP2102 USB chip, USB-C), connected to an iNet X panel with a
@@ -179,7 +179,7 @@ bluetooth_proxy:
 
 | Device | `board:` | Status |
 |---|---|---|
-| **M5Stack Atom** (original ESP32) | `m5stack-atom` | ✅ the developer's own proxy, with this code |
+| **M5Stack Atom** (original ESP32) | `m5stack-atom` | ✅ the developer's own proxy, with the `on_boot:` part |
 | **ESP32 NodeMCU WROOM-32** | `esp32dev` | ✅ paired and working for a user, before the `on_boot:` part was added |
 | **M5Stack AtomS3** (ESP32-S3) | `m5stack-atoms3` | ⚪ the code builds for it, no report yet |
 
