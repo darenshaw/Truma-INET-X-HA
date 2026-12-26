@@ -107,6 +107,11 @@ proxy and everything works.
 
 ### Recommended: a standalone ESP32 proxy
 
+> [!IMPORTANT]
+> **The `on_boot:` code is needed.** Without it, the panel can stop accepting the ESP32
+> after any drop or restart, and Truma stays offline until you switch the panel off and
+> on. A standard ESPHome proxy doesn't include it.
+
 Give the panel an ESP32 of its own, with no battery monitors or other Bluetooth devices
 connecting through it. Use **ESPHome 2026.12.0 or later** and this full code:
 
@@ -164,8 +169,9 @@ Change `board:` to match yours, and use your own API key and Wi-Fi details. If y
 updating an ESP32 that's already in Home Assistant, keep its existing `name:`, API key
 and any `ota:` password.
 
-The `on_boot:` part helps the panel reconnect after a drop. It has been tested on one
-panel so far, and it may not stop the drop itself:
+The `on_boot:` part lets Truma reconnect by itself. It only works for pairings made after
+it's installed, so **pair again** if the ESP32 was already paired. It may not stop the drop
+itself, and it has been tested on one panel so far:
 [what it does](docs/connectivity.md#the-identity-key-setting).
 
 **Pairing: only this ESP32 should be on**

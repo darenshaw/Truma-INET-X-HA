@@ -80,6 +80,11 @@ proxy as well.
 
 ### Full code for a standalone proxy
 
+> [!IMPORTANT]
+> **The `on_boot:` code is needed.** Without it, the panel can stop accepting the ESP32
+> after any drop or restart, and Truma stays offline until you switch the panel off and
+> on. A standard ESPHome proxy doesn't include it.
+
 ```yaml
 substitutions:
   name: truma-bluetooth-proxy
@@ -138,7 +143,8 @@ and any `ota:` password. `esp-idf` and `active: true` are both required.
 
 When an ESP32 pairs, it also gives the panel a private "identity key". After the
 connection closes, the panel then seems to ignore that ESP32 until the panel is switched
-off and on. The `on_boot:` part of the code stops the ESP32 sharing that key. Credit goes
+off and on. The `on_boot:` part of the code stops the ESP32 sharing that key, so it's
+needed on any ESP32 proxy used with the panel. Credit goes
 to [Moormerlander's ESP32 project](https://github.com/Moormerlander/esphome-truma-inetx),
 which found this first.
 
