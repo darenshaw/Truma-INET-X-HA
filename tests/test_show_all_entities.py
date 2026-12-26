@@ -9,7 +9,10 @@ What it pins:
 3. off, a row the bus does publish is built once, on its real device,
 4. off, hardware that turns up later gets its real entity and the
    placeholder is removed from the entity registry,
-5. off, timer slots the panel marks unavailable are built anyway.
+5. off, timer slots the panel marks unavailable are built anyway,
+6. off, an outdoor sensor the panel says is not fitted is still not built, the
+   entity an earlier version registered for it goes, and one that is fitted
+   (or is fitted later) is built and kept.
 
 Run: ``python3 tests/test_show_all_entities.py``
 """
@@ -126,6 +129,51 @@ def test_off_builds_empty_timer_slots() -> None:
         )
     timers = sorted(e._param for e in switches if e._addr == PANEL)
     assert timers == [f"Timer{n}State" for n in range(1, 7)], timers
+
+
+OUTSIDE = "Temperature.ExternalRaw"
+
+
+def _outside(coordinator, *, fitted: bool) -> None:
+    coordinator.describe(
+        "Temperature", "ExternalRaw", PANEL, type=10,
+        avail=1 if fitted else 0, v=98 if fitted else -299,
+    )
+
+
+def test_off_still_withholds_an_unfitted_outdoor_sensor() -> None:
+    REGISTRY.removed.clear()
+    coordinator = _coordinator(show_all=True)
+    sensors = stubs.setup_platform(SENSOR, coordinator)
+    _outside(coordinator, fitted=False)
+    _outside(coordinator, fitted=False)
+    assert OUTSIDE not in _keys(sensors, PANEL)
+    leftovers = [e for e in REGISTRY.removed if f"0101_{OUTSIDE}_sensor" in e]
+    assert len(leftovers) == 1, REGISTRY.removed
+
+    _outside(coordinator, fitted=True)
+    built = [e for e in sensors if e._addr == PANEL and f"{e._topic}.{e._param}" == OUTSIDE]
+    assert [e.native_value for e in built] == [9.8]
+
+
+def test_a_fitted_outdoor_sensor_is_kept() -> None:
+    REGISTRY.removed.clear()
+    coordinator = _coordinator(show_all=True)
+    sensors = stubs.setup_platform(SENSOR, coordinator)
+    _outside(coordinator, fitted=True)
+    # Going quiet later is not a reason to take a built entity away.
+    _outside(coordinator, fitted=False)
+    assert OUTSIDE in _keys(sensors, PANEL)
+    assert not [e for e in REGISTRY.removed if f"0101_{OUTSIDE}" in e]
+
+
+def test_on_leaves_the_registry_alone() -> None:
+    REGISTRY.removed.clear()
+    coordinator = _coordinator(show_all=False)
+    sensors = stubs.setup_platform(SENSOR, coordinator)
+    _outside(coordinator, fitted=False)
+    assert OUTSIDE not in _keys(sensors, PANEL)
+    assert not REGISTRY.removed
 
 
 if __name__ == "__main__":

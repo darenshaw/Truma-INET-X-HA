@@ -164,9 +164,14 @@ def async_add_rows(
     entities are never available. If the hardware later turns up, its own
     entity is built on its own device and the placeholder is removed, so
     nothing is listed twice. The same option builds the rows that wait for
-    ``avail``, such as empty timer slots, without waiting.
+    ``avail``, such as empty timer slots, without waiting -- except a row marked
+    ``never_unfitted``, which stays withheld. Earlier versions built that one
+    too, so with the option off its leftover registry entry is removed; Home
+    Assistant gives it back with its name and id if the sensor is ever fitted.
     """
     made: set[tuple[int, str, str, Platform]] = set()
+    # Withheld rows whose leftover registry entry has been looked for already.
+    cleared: set[tuple[int, str, str, Platform]] = set()
     show_all = not coordinator.detected_only
 
     @callback
@@ -187,8 +192,8 @@ def async_add_rows(
                     if ident in made:
                         continue
                     if (
-                        not show_all
-                        and row.requires_avail
+                        row.requires_avail
+                        and (not show_all or row.never_unfitted)
                         and device.meta(topic, param).get("avail") == 0
                     ):
                         # Only an explicit 0 withholds it. A device that says
@@ -199,6 +204,9 @@ def async_add_rows(
                         #
                         # Not recorded as made: a slot filled later is built
                         # at the update that fills it.
+                        if show_all and ident not in cleared:
+                            cleared.add(ident)
+                            _remove_registered(addr, topic, param)
                         continue
                     if row.when is not None and not (
                         device.reports("Identify", "Supplier")
@@ -228,7 +236,6 @@ def async_add_rows(
         published = {
             key for device in coordinator.data.devices.values() for key in device.params
         }
-        registry = er.async_get(coordinator.hass)
         out: list[Entity] = []
         for (topic, param), rows in ROWS.items():
             key = f"{topic}.{param}"
@@ -238,7 +245,7 @@ def async_add_rows(
                     # The hardware has turned up: its own entity is built on
                     # its own device, so the stand-in goes.
                     made.discard(ident)
-                    _remove_placeholder(registry, topic, param)
+                    _remove_registered(DEV_NOT_DETECTED, topic, param)
                 continue
             if ident in made:
                 continue
@@ -254,13 +261,9 @@ def async_add_rows(
                 break
         return out
 
-    def _remove_placeholder(
-        registry: er.EntityRegistry, topic: str, param: str
-    ) -> None:
-        unique_id = (
-            f"{coordinator.unique_id}_{DEV_NOT_DETECTED:04X}_"
-            f"{topic}.{param}_{platform}"
-        )
+    def _remove_registered(addr: int, topic: str, param: str) -> None:
+        registry = er.async_get(coordinator.hass)
+        unique_id = f"{coordinator.unique_id}_{addr:04X}_{topic}.{param}_{platform}"
         entity_id = registry.async_get_entity_id(platform, DOMAIN, unique_id)
         if entity_id is not None:
             registry.async_remove(entity_id)

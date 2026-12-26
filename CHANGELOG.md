@@ -5,6 +5,17 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.8.1b6 — 2026-12-26 (beta)
+
+Everything in 3.8.1b5, plus one fix. Tested offline only.
+
+### Fixed
+- **An empty Outside temperature sensor on the panel.** With **Only create entities for
+  detected hardware** turned off, the panel got an Outside temperature that always read
+  unknown where no outdoor sensor is wired to it, such as with an Alde. It is no longer
+  created there, and one left by an earlier version is removed. The Alde's own Outside
+  sensor, and a panel sensor that is fitted, are unchanged.
+
 ## 3.8.1b5 — 2026-12-26 (beta)
 
 Everything in 3.8.1b4, plus more in the diagnostics download. Tested offline only.

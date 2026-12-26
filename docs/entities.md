@@ -134,6 +134,8 @@ With the switch **off**:
 - Placeholders are created only once parameter discovery has finished, so a
   parameter that is just slow to arrive is not mistaken for missing hardware.
 - Empty timer slots (the ones the panel marks unavailable) are created too.
+- The panel's own **Outside temperature** is the exception: it is created only where
+  the panel says a sensor is wired to it, whatever this option is set to.
 - If the hardware turns up later, its real entity is created on its own device,
   named by the hardware itself (for example *Combi 6 E*, *EBL25x 5* or
   *FreshJet 6*) and hung off the panel, and the placeholder is removed from the
