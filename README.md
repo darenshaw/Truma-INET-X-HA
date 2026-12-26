@@ -75,9 +75,10 @@ commits, the proxy config and how Home Assistant picks the path.
 
 ### Choosing Bluetooth hardware
 
-**Best choice: an ESPHome Bluetooth proxy** (an ESP32), within a few metres
-(about 10 ft) of the panel. It works whatever system Home Assistant runs on, but is
-still in [beta testing](#beta-versions). Use `esp-idf` and `active: true`: see [running a proxy](docs/connectivity.md#running-a-proxy).
+**Best choice: a standalone ESPHome Bluetooth proxy**, meaning an ESP32 used only for
+the Truma panel, within a few metres (about 10 ft) of it. It works whatever system Home
+Assistant runs on, but is still in [beta testing](#beta-versions). Use the
+[full code below](#recommended-a-standalone-esp32-proxy).
 
 **USB adapter:** only on Linux kernels below 6.19 (see above). Check Home
 Assistant's lists before buying:
@@ -103,6 +104,91 @@ Compact 3020 HE.
 WROOM-32 board (CP2102 USB chip, USB-C), connected to an iNet X panel with a
 Truma Combi D 6 E. The panel was paired fresh with this integration through the
 proxy and everything works.
+
+### Recommended: a standalone ESP32 proxy
+
+Give the panel an ESP32 of its own, with no battery monitors or other Bluetooth devices
+connecting through it. Use **ESPHome 2026.12.0 or later** and this full code:
+
+```yaml
+substitutions:
+  name: truma-bluetooth-proxy
+  friendly_name: Truma Bluetooth Proxy
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  # Stops this ESP32 giving the panel its identity key when it pairs.
+  # Only affects pairings made after this is installed.
+  on_boot:
+    priority: -100
+    then:
+      - wait_until:
+          condition:
+            lambda: 'return esp32_ble::global_ble->is_active();'
+      - lambda: |-
+          uint8_t init_key = ESP_BLE_ENC_KEY_MASK;
+          esp_err_t err = esp_ble_gap_set_security_param(ESP_BLE_SM_SET_INIT_KEY, &init_key, sizeof(init_key));
+          if (err == ESP_OK) {
+            ESP_LOGI("truma", "Identity key will not be shared when pairing");
+          } else {
+            ESP_LOGE("truma", "Could not stop sharing the identity key: %d", err);
+          }
+
+esp32:
+  board: esp32dev        # change this to match your board
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: "PUT_YOUR_OWN_API_KEY_HERE"
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+# Leave this empty: the default scan settings suit the panel best.
+esp32_ble_tracker:
+
+bluetooth_proxy:
+  active: true
+```
+
+Change `board:` to match yours, and use your own API key and Wi-Fi details. If you're
+updating an ESP32 that's already in Home Assistant, keep its existing `name:`, API key
+and any `ota:` password.
+
+The `on_boot:` part helps the panel reconnect after a drop. It has been tested on one
+panel so far, and it may not stop the drop itself:
+[what it does](docs/connectivity.md#the-identity-key-setting).
+
+**Pairing: only this ESP32 should be on**
+
+1. Leave only the new ESP32 on. Unplug every other Bluetooth proxy, and disable any
+   built-in or USB Bluetooth adapter under Settings → Devices & services →
+   **Bluetooth** (⋮ → **Disable**). Turn Bluetooth off on phones and tablets nearby.
+2. If this ESP32 has been paired with the panel before, delete **every** entry for it
+   from the panel's **Connected smartphones** list, then switch the panel off and on.
+3. Put the panel in add-device mode **on the panel itself**, as your phone's Bluetooth
+   is off.
+4. In Home Assistant, add **Truma iNet X for HA**, or use ⋮ → **Reconfigure** if it's
+   already set up, and press **Submit once**. If that fails, a box called
+   **Clear the old pairing saved on my Bluetooth proxies** appears: tick it, put the
+   panel back in add-device mode and submit again.
+5. Once it's connected, check that **Connected via** on the panel's device page names
+   the new ESP32. Then turn everything else back on.
+
+**Why turn the others off?** The pairing is saved only on the adapter or proxy that made
+it, and Home Assistant chooses which one to use. With just one on, it can't pick the
+wrong one.
+
+More detail: [running a proxy](docs/connectivity.md#running-a-proxy).
 
 ## Install
 
@@ -164,6 +250,10 @@ That comes from Home Assistant, not this integration, and entity ids are not
 affected.
 
 ## Pair
+
+> [!IMPORTANT]
+> **Using an ESP32 proxy?** Turn off every other Bluetooth proxy, adapter and phone
+> nearby before you pair: [the steps](#recommended-a-standalone-esp32-proxy).
 
 The panel uses **Just Works** pairing and bonds only while its add-device
 screen is up:

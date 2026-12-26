@@ -57,7 +57,8 @@ other, and a download naming only the address cannot say so.
 
 ## Running a proxy
 
-Stock firmware is enough; nothing custom is needed.
+**We recommend a standalone proxy:** an ESP32 used only for the Truma panel. It runs
+normal ESPHome with the [full code below](#full-code-for-a-standalone-proxy).
 
 **Use ESPHome 2026.12.0 or later on the proxy.** Earlier versions have two faults that
 matter here:
@@ -77,17 +78,110 @@ matter here:
 Updating the ESPHome app in Home Assistant is not enough: install the new version on the
 proxy as well.
 
+### Full code for a standalone proxy
+
 ```yaml
+substitutions:
+  name: truma-bluetooth-proxy
+  friendly_name: Truma Bluetooth Proxy
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  # Stops this ESP32 giving the panel its identity key when it pairs.
+  # Only affects pairings made after this is installed.
+  on_boot:
+    priority: -100
+    then:
+      - wait_until:
+          condition:
+            lambda: 'return esp32_ble::global_ble->is_active();'
+      - lambda: |-
+          uint8_t init_key = ESP_BLE_ENC_KEY_MASK;
+          esp_err_t err = esp_ble_gap_set_security_param(ESP_BLE_SM_SET_INIT_KEY, &init_key, sizeof(init_key));
+          if (err == ESP_OK) {
+            ESP_LOGI("truma", "Identity key will not be shared when pairing");
+          } else {
+            ESP_LOGE("truma", "Could not stop sharing the identity key: %d", err);
+          }
+
 esp32:
+  board: esp32dev        # change this to match your board
   framework:
-    type: esp-idf   # required: more connection slots + in-controller RPA resolution
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: "PUT_YOUR_OWN_API_KEY_HERE"
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+# Leave this empty: the default scan settings suit the panel best.
+esp32_ble_tracker:
 
 bluetooth_proxy:
   active: true
 ```
 
+Change `board:` to match yours, and use your own API key and Wi-Fi details. If you're
+updating an ESP32 that's already in Home Assistant, keep its existing `name:`, API key
+and any `ota:` password. `esp-idf` and `active: true` are both required.
+
+### The identity key setting
+
+When an ESP32 pairs, it also gives the panel a private "identity key". After the
+connection closes, the panel then seems to ignore that ESP32 until the panel is switched
+off and on. The `on_boot:` part of the code stops the ESP32 sharing that key. Credit goes
+to [Moormerlander's ESP32 project](https://github.com/Moormerlander/esphome-truma-inetx),
+which found this first.
+
+- **Tested so far:** on the developer's panel, Truma reconnected by itself after an
+  integration reload, a full Home Assistant restart and a hard restart of the proxy.
+  That's one panel, so please report how yours gets on in
+  [issue #28](https://github.com/darenshaw/truma-inet-x-ha/issues/28).
+- **What it doesn't do:** it should help the panel come back after a drop. It may not
+  stop the drop itself.
+- **It only affects new pairings.** If the ESP32 was already paired, install the code and
+  then pair again.
+
+### Pairing through the proxy
+
+**Only this ESP32 should be on while you pair.**
+
+1. Leave only the new ESP32 on. Unplug every other Bluetooth proxy, and disable any
+   built-in or USB Bluetooth adapter under Settings → Devices & services →
+   **Bluetooth** (⋮ → **Disable**). Turn Bluetooth off on phones and tablets nearby.
+2. If this ESP32 has been paired with the panel before, delete **every** entry for it
+   from the panel's **Connected smartphones** list, then switch the panel off and on.
+3. Put the panel in add-device mode **on the panel itself**, as your phone's Bluetooth
+   is off.
+4. In Home Assistant, add **Truma iNet X for HA**, or use ⋮ → **Reconfigure** if it's
+   already set up, and press **Submit once**. If that fails, a box called
+   **Clear the old pairing saved on my Bluetooth proxies** appears: tick it, put the
+   panel back in add-device mode and submit again.
+5. Once it's connected, check that **Connected via** on the panel's device page names
+   the new ESP32. Then turn everything else back on.
+
+**Why turn the others off?** The pairing is saved only on the adapter or proxy that made
+it, and Home Assistant chooses which one to use. With just one on, it can't pick the
+wrong one.
+
+Home Assistant chooses again each time it connects. If another proxy or adapter that can
+make connections is also close to the panel, it may try that one, which isn't paired.
+**Connected via** shows which was used last. If it keeps choosing the wrong one, move the
+other one further from the panel.
+
+### Boards, settings and placement
+
 **Tested boards:** an ESP32 NodeMCU WROOM-32 (CP2102 USB chip, USB-C), on stock
-ESPHome with the config above: a user paired a panel with a Combi D 6 E fresh
+ESPHome with `esp-idf` and `active: true`, before the `on_boot:` part was added: a user paired a panel with a Combi D 6 E fresh
 through it and everything works. Other ESP32 boards should work the same way.
 
 **Listen-only proxies don't work.** The panel needs a proxy that can make connections.
@@ -120,7 +214,7 @@ connections"). From 3.8.1b2 a failed pairing says so when every slot is taken,
 and the log lists what holds them. Restart the proxy, or turn the other
 integration off while you pair.
 
-**Where you can, give the panel an ESP32 of its own.** A proxy shared with a
+**Why an ESP32 of its own?** A proxy shared with a
 battery monitor or other Bluetooth devices splits its one radio and its few
 connections between them, and before ESPHome 2026.12.0 a fault on one device's
 connection could drop the panel's too. A separate ESP32 just for the panel
