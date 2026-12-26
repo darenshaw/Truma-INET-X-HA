@@ -1,5 +1,18 @@
 <p align="center"><img src="docs/images/banner.png" alt="Truma iNet X for HA: Truma Combi boilers, Truma AC and Alde Compact 3020 / 3020 Plus over Bluetooth" width="100%"></p>
 
+> [!IMPORTANT]
+> **Using an ESP32 Bluetooth proxy? Please install the latest beta (3.8.1b6 or later).**
+> The 3.8.1 betas fix dropped connections through an ESPHome proxy, and their
+> diagnostics download shows why a connection dropped
+> ([issue #28](https://github.com/darenshaw/truma-inet-x-ha/issues/28)). They are
+> still being tested, so please [report](https://github.com/darenshaw/truma-inet-x-ha/issues)
+> anything that goes wrong.
+>
+> To get it, turn on the **Pre-release** switch (Settings → Devices & services →
+> **Marketplace** → the **Truma iNet X for HA** device), update from
+> **Settings → Updates**, then restart Home Assistant. Your ESP32 also needs
+> **ESPHome 2026.12.0 or later** installed on it.
+
 > **This is a modified copy of [rpodgorny/hass-truma-inetx](https://github.com/rpodgorny/hass-truma-inetx)**
 > (GPL-3.0), based on its 0.9.0b25. It works with **Truma Combi boilers**
 > (Combi 4 / 6, E, D and D E, see [supported hardware](#supported-hardware)) and
