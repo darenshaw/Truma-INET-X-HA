@@ -94,6 +94,20 @@ through it and everything works. Other ESP32 boards should work the same way.
 Shelly and SMLIGHT devices, and ESPHome on BK72xx or LN882x boards, only listen for
 adverts. An ESP32-S2 has no Bluetooth at all.
 
+**Keep ESPHome's default scan settings.** The proxy has one radio, and it uses it
+for listening for adverts, keeping the panel connected, and Wi-Fi. If the YAML
+has an `esp32_ble_tracker:` section with `scan_parameters:`, don't set
+`active: false` or a `window` close to the `interval`:
+
+- A long scan window leaves less radio time for the panel's connection. The panel
+  can then miss its check-ins and drop, connections can fail to start, and
+  changes are slower to reach it. A weak Wi-Fi signal makes this worse.
+- Passive scanning (`active: false`) never receives the panel's name, which
+  Home Assistant needs to find a panel that isn't paired yet.
+
+If you've changed these settings, say so when you report a problem. The iNet X
+panel is fussy about its Bluetooth link, so small differences matter.
+
 Put the proxy **within a few metres of the panel**. Distance shows up as
 `ESP_GATT_CONN_FAIL_ESTABLISH` connect failures rather than a clean error.
 
