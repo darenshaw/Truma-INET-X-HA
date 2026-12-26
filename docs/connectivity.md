@@ -94,6 +94,20 @@ through it and everything works. Other ESP32 boards should work the same way.
 Shelly and SMLIGHT devices, and ESPHome on BK72xx or LN882x boards, only listen for
 adverts. An ESP32-S2 has no Bluetooth at all.
 
+**Keep ESPHome's default scan settings.** The proxy has one radio, and it uses it
+for listening for adverts, keeping the panel connected, and Wi-Fi. If the YAML
+has an `esp32_ble_tracker:` section with `scan_parameters:`, don't set
+`active: false` or a `window` close to the `interval`:
+
+- A long scan window leaves less radio time for the panel's connection. The panel
+  can then miss its check-ins and drop, connections can fail to start, and
+  changes are slower to reach it. A weak Wi-Fi signal makes this worse.
+- Passive scanning (`active: false`) never receives the panel's name, which
+  Home Assistant needs to find a panel that isn't paired yet.
+
+If you've changed these settings, say so when you report a problem. The iNet X
+panel is fussy about its Bluetooth link, so small differences matter.
+
 Put the proxy **within a few metres of the panel**. Distance shows up as
 `ESP_GATT_CONN_FAIL_ESTABLISH` connect failures rather than a clean error.
 
@@ -105,6 +119,13 @@ Assistant shows the count under Settings → Bluetooth (for example "2/3 active
 connections"). From 3.8.1b2 a failed pairing says so when every slot is taken,
 and the log lists what holds them. Restart the proxy, or turn the other
 integration off while you pair.
+
+**Where you can, give the panel an ESP32 of its own.** A proxy shared with a
+battery monitor or other Bluetooth devices splits its one radio and its few
+connections between them, and before ESPHome 2026.12.0 a fault on one device's
+connection could drop the panel's too. A separate ESP32 just for the panel
+(they're cheap) rules all of that out. Place it within a few metres of the
+panel, and leave the other devices on their own proxy.
 
 When connects keep failing while the panel is advertising nearby, Home
 Assistant shows a re-pair card titled **Authentication expired**. That is
