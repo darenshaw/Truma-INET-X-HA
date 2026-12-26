@@ -1,17 +1,9 @@
 <p align="center"><img src="docs/images/banner.png" alt="Truma iNet X for HA: Truma Combi boilers, Truma AC and Alde Compact 3020 / 3020 Plus over Bluetooth" width="100%"></p>
 
 > [!IMPORTANT]
-> **Using an ESP32 Bluetooth proxy? Please install the latest beta (3.8.1b6 or later).**
-> The 3.8.1 betas fix dropped connections through an ESPHome proxy, and their
-> diagnostics download shows why a connection dropped
-> ([issue #28](https://github.com/darenshaw/truma-inet-x-ha/issues/28)). They are
-> still being tested, so please [report](https://github.com/darenshaw/truma-inet-x-ha/issues)
-> anything that goes wrong.
->
-> To get it, turn on the **Pre-release** switch (Settings → Devices & services →
-> **Marketplace** → the **Truma iNet X for HA** device), update from
-> **Settings → Updates**, then restart Home Assistant. Your ESP32 also needs
-> **ESPHome 2026.12.0 or later** installed on it.
+> **Using an ESP32 Bluetooth proxy with this integration is still in beta testing.**
+> Want to take part? Go to
+> [Beta versions](https://github.com/darenshaw/truma-inet-x-ha#beta-versions).
 
 > **This is a modified copy of [rpodgorny/hass-truma-inetx](https://github.com/rpodgorny/hass-truma-inetx)**
 > (GPL-3.0), based on its 0.9.0b25. It works with **Truma Combi boilers**
@@ -84,8 +76,8 @@ commits, the proxy config and how Home Assistant picks the path.
 ### Choosing Bluetooth hardware
 
 **Best choice: an ESPHome Bluetooth proxy** (an ESP32), within a few metres
-(about 10 ft) of the panel. It works whatever system Home Assistant runs on. Use
-`esp-idf` and `active: true`: see [running a proxy](docs/connectivity.md#running-a-proxy).
+(about 10 ft) of the panel. It works whatever system Home Assistant runs on, but is
+still in [beta testing](#beta-versions). Use `esp-idf` and `active: true`: see [running a proxy](docs/connectivity.md#running-a-proxy).
 
 **USB adapter:** only on Linux kernels below 6.19 (see above). Check Home
 Assistant's lists before buying:
@@ -123,11 +115,28 @@ iNet X for HA**, restart Home Assistant. On 2026.10 or older: HACS → ⋮ →
 install and restart. Without either, copy `custom_components/truma_inetx/` into
 `config/custom_components/` and restart.
 
-**Beta versions** (marked as pre-releases on GitHub) are only offered if you ask
-for them: Settings → Devices & services → **Marketplace** → the **Truma iNet X
-for HA** device → enable the **Pre-release** entity, then turn it on. The beta
-then shows under Settings → Updates. On 2026.10 or older, in HACS: ⋮ →
-**Redownload** → **Show beta versions**.
+### Beta versions
+
+**ESP32 Bluetooth proxy testers wanted.** Connecting through an ESPHome proxy is
+still in beta testing. To take part:
+
+- Run the newest version on offer, betas included, and at least **3.8.1b6**. From
+  there on, the diagnostics download records why a connection dropped.
+- Install **ESPHome 2026.12.0 or later** on your ESP32.
+- [Report](https://github.com/darenshaw/truma-inet-x-ha/issues) how it goes, with
+  the diagnostics download if the connection drops
+  ([issue #28](https://github.com/darenshaw/truma-inet-x-ha/issues/28)).
+
+Betas are marked as pre-releases on GitHub and are only offered if you ask for them:
+
+1. **Settings → Devices & services → Marketplace** → the **Truma iNet X for HA**
+   device → enable the **Pre-release** entity, then turn it on.
+2. If a beta newer than your version is out, install it from **Settings → Updates**.
+3. Restart Home Assistant.
+
+On 2026.10 or older, in HACS: ⋮ → **Redownload** → **Show beta versions**, then
+restart. To leave the beta, turn **Pre-release** off again; the next stable
+release is then offered as usual.
 
 ### Switching from the original integration
 
