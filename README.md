@@ -66,11 +66,18 @@ measured on which boiler. Reports from other setups are welcome.
 
 ## What you need
 
-Either a **local Bluetooth adapter** on a host whose kernel resolves the
-panel's rotating address (Linux below 6.19), or an **ESPHome Bluetooth proxy**
-on stock `esp-idf` firmware, which works on any host. Neither is a fallback for
-the other — which you have decides. On kernel 6.19+ a local adapter usually
-does not work: [reaching the panel](docs/connectivity.md) has the kernel
+One of these two:
+
+- **An ESP32 Bluetooth proxy running [our full code](#recommended-a-standalone-esp32-proxy).**
+  It works on any Home Assistant system. A standard ESPHome proxy without the code can
+  pair, but may not reconnect after a drop or restart.
+- **A recognised Bluetooth adapter**, meaning one on
+  [Home Assistant's lists](#choosing-bluetooth-hardware), with Home Assistant running on
+  a Linux kernel below 6.19.
+
+Please check you have one of these before reporting a connection problem.
+
+On kernel 6.19+ a local adapter usually does not work: [reaching the panel](docs/connectivity.md) has the kernel
 commits, the proxy config and how Home Assistant picks the path.
 
 ### Choosing Bluetooth hardware
@@ -80,8 +87,8 @@ the Truma panel, within a few metres (about 10 ft) of it. It works whatever syst
 Assistant runs on, but is still in [beta testing](#beta-versions). Use the
 [full code below](#recommended-a-standalone-esp32-proxy).
 
-**USB adapter:** only on Linux kernels below 6.19 (see above). Check Home
-Assistant's lists before buying:
+**Or a recognised Bluetooth adapter:** only on Linux kernels below 6.19 (see above).
+Choose one from Home Assistant's lists of working adapters, not the unsupported one:
 
 - [High-performance adapters](https://www.home-assistant.io/connectivity/bluetooth/#known-working-high-performance-adapters)
 - [Other working adapters](https://www.home-assistant.io/connectivity/bluetooth/#known-working-adapters) (can be slow to connect)
