@@ -135,6 +135,14 @@ bluetooth_proxy:
   active: true
 ```
 
+**Which `board:` to use**
+
+| Device | `board:` | Status |
+|---|---|---|
+| **M5Stack Atom** (original ESP32) | `m5stack-atom` | ✅ the developer's own proxy, with this code |
+| **ESP32 NodeMCU WROOM-32** | `esp32dev` | ✅ paired and working for a user, before the `on_boot:` part was added |
+| **M5Stack AtomS3** (ESP32-S3) | `m5stack-atoms3` | ⚪ the code builds for it, no report yet |
+
 Change `board:` to match yours, and use your own API key and Wi-Fi details. If you're
 updating an ESP32 that's already in Home Assistant, keep its existing `name:`, API key
 and any `ota:` password. `esp-idf` and `active: true` are both required.
@@ -186,7 +194,8 @@ other one further from the panel.
 
 ### Boards, settings and placement
 
-**Tested boards:** an ESP32 NodeMCU WROOM-32 (CP2102 USB chip, USB-C), on stock
+**Tested boards:** an M5Stack Atom (`m5stack-atom`), the developer's own proxy, with the
+full code above. Also an ESP32 NodeMCU WROOM-32 (CP2102 USB chip, USB-C), on stock
 ESPHome with `esp-idf` and `active: true`, before the `on_boot:` part was added: a user paired a panel with a Combi D 6 E fresh
 through it and everything works. Other ESP32 boards should work the same way.
 

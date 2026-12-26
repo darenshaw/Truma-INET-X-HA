@@ -107,6 +107,9 @@ all been tested with a Truma panel.
 Assistant OS (Linux kernel 6.18), connected to an iNet X panel with an Alde
 Compact 3020 HE.
 
+**Also tested by the developer:** an M5Stack Atom as an ESPHome Bluetooth proxy, with the
+[full code below](#recommended-a-standalone-esp32-proxy).
+
 **Tested by a user:** an ESPHome Bluetooth proxy on an ESP32 NodeMCU
 WROOM-32 board (CP2102 USB chip, USB-C), connected to an iNet X panel with a
 Truma Combi D 6 E. The panel was paired fresh with this integration through the
@@ -171,6 +174,14 @@ esp32_ble_tracker:
 bluetooth_proxy:
   active: true
 ```
+
+**Which `board:` to use**
+
+| Device | `board:` | Status |
+|---|---|---|
+| **M5Stack Atom** (original ESP32) | `m5stack-atom` | ✅ the developer's own proxy, with this code |
+| **ESP32 NodeMCU WROOM-32** | `esp32dev` | ✅ paired and working for a user, before the `on_boot:` part was added |
+| **M5Stack AtomS3** (ESP32-S3) | `m5stack-atoms3` | ⚪ the code builds for it, no report yet |
 
 Change `board:` to match yours, and use your own API key and Wi-Fi details. If you're
 updating an ESP32 that's already in Home Assistant, keep its existing `name:`, API key
