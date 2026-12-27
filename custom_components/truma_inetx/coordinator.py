@@ -43,6 +43,7 @@ from .history import (
     DISCONNECTED,
     NO_ROUTE,
     REPAIR_ASKED,
+    SESSION_RESTARTED,
     ConnectionHistory,
     slots_for_record,
 )
@@ -1494,6 +1495,11 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
             reason.removeprefix(f"Truma {self.unique_id}: "),
             attempt,
             _IN_LINK_RESTARTS_MAX,
+        )
+        self._record(
+            SESSION_RESTARTED,
+            reason=reason.removeprefix(f"Truma {self.unique_id}: "),
+            attempt=attempt,
         )
         self._connected_event.clear()
         # No session, no current values and no way to send a command: say so

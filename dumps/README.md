@@ -29,10 +29,9 @@ that one matches key names, and a download taken before `discovery_keys` joined
 reaches. All three files below were like that.
 
 Scrubbed: the BLE address, the panel's name, the entry title and unique id, the
-discovery keys. **Kept on purpose:** serial numbers, `Identify.UniqueID`, the
-certificate thumbprint and every label the panel publishes — a timer's own name
-is evidence, and a serial is how two devices of one class are told apart after a
-re-pairing. Anything here was already posted publicly on the issue it came from.
+discovery keys, serial numbers, `Identify.UniqueID` and the certificate
+thumbprint. **Kept on purpose:** every label the panel publishes — a timer's own
+name is evidence. Anything here was already posted publicly on the issue it came from.
 
 ## combi4-inetx-pro
 

@@ -8,7 +8,7 @@ What it pins, against the real climate module:
 
 1. an Alde offers gas, each electric step it lists, and gas with each step,
 2. the preset is read back from the two parameters, whoever changed them, and
-   both off is no preset,
+   both off is "Off",
 3. the source being kept is written before the other is switched off, so a
    running heater never has neither,
 4. choosing one writes nothing but the two sources,
@@ -73,6 +73,7 @@ def test_an_alde_offers_gas_electric_and_both() -> None:
         "Gas",
         "Electric 1 kW", "Electric 2 kW", "Electric 3 kW",
         "Gas + electric 1 kW", "Gas + electric 2 kW", "Gas + electric 3 kW",
+        "Off",
     ], entity.preset_modes
 
 
@@ -84,7 +85,7 @@ def test_only_the_steps_the_heater_lists_are_offered() -> None:
 def test_the_preset_follows_the_two_sources() -> None:
     coordinator, entity = _alde()
     for gas, electric, preset in (
-        (0, 0, None),
+        (0, 0, "Off"),
         (1, 0, "Gas"),
         (0, 2, "Electric 2 kW"),
         (1, 3, "Gas + electric 3 kW"),
@@ -101,6 +102,11 @@ def test_the_kept_source_is_written_before_the_other_goes_off() -> None:
     assert _choose(coordinator, entity, "Gas + electric 1 kW") == [
         (GAS, 1), (ELECTRIC, 1),
     ]
+
+
+def test_off_switches_both_off() -> None:
+    coordinator, entity = _alde()
+    assert _choose(coordinator, entity, "Off") == [(ELECTRIC, 0), (GAS, 0)]
 
 
 def test_every_preset_reads_back_as_itself() -> None:
@@ -120,10 +126,11 @@ def test_presets_are_offered_in_every_mode() -> None:
 
 def test_an_alde_without_gas_offers_and_writes_electric_alone() -> None:
     coordinator, entity = _alde(gas=False)
-    assert entity.preset_modes == ["Electric 1 kW", "Electric 2 kW", "Electric 3 kW"]
+    assert entity.preset_modes == ["Electric 1 kW", "Electric 2 kW", "Electric 3 kW", "Off"]
     assert _choose(coordinator, entity, "Electric 1 kW") == [(ELECTRIC, 1)]
     coordinator.report("EnergySrc", ELECTRIC, 1, ALDE)
     assert entity.preset_mode == "Electric 1 kW"
+    assert _choose(coordinator, entity, "Off") == [(ELECTRIC, 0)]
 
 
 def test_a_combi_offers_none() -> None:

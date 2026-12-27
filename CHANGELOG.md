@@ -5,6 +5,22 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.9.0b2 — 2026-12-27 (beta)
+
+3.9.0b1 with the privacy change from 3.8.2 and two small additions. Tested offline only.
+
+### Added
+- **Off** in the thermostat's heat source presets on an Alde, and so in the basic card's
+  Heat source list. It switches gas and electric both off, so nothing heats until you pick
+  a source again. With both off the preset now reads *Off* instead of being empty.
+- The connection record in the diagnostics download names a session that was restarted on
+  a Bluetooth link that stayed up (`session_restarted`), with the reason. Before, it only
+  showed as one connect counted twice.
+
+### Changed
+- The diagnostics download no longer contains serial numbers, the panel's unique ID or its
+  certificate fingerprint. See 3.8.2 below.
+
 ## 3.9.0b1 — 2026-12-27 (beta)
 
 Everything in 3.8.1, plus a check of what the panel needs, a phone alert, a heat source
@@ -38,6 +54,19 @@ warning, and settings changes that no longer drop the connection. Tested offline
   still close it.
 - **Home Assistant 2025.3 is the oldest supported version.** HACS was told 2024.12, but the
   entities have needed 2025.3 for some time and fail to load before it.
+
+## 3.8.2 — 2026-12-27
+
+3.8.1 with one privacy change, and nothing else.
+
+### Changed
+- The diagnostics download no longer contains the serial numbers of your panel and
+  appliances, or the panel's unique ID and certificate fingerprint. These files are often
+  posted in public. Labels such as "LC-Rechts" on gas bottle sensors stay, and the serial
+  numbers are still on each device's page in Home Assistant.
+
+A file downloaded with an older version still contains them, so please don't post one of
+those in public without removing them first.
 
 ## 3.8.1 — 2026-12-27
 

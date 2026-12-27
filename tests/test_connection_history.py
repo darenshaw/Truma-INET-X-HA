@@ -93,6 +93,21 @@ def test_poll_connects_are_one_line() -> None:
     assert [e.get("times", 1) for e in h.events] == [5, 1, 1]
 
 
+def test_a_session_restart_is_named_and_is_not_a_drop() -> None:
+    h = _history()
+    h.record(HISTORY.CONNECTED, via=PROXY_NAME)
+    h.record(HISTORY.SESSION_RESTARTED, reason="no data for 90s", attempt=1)
+    h.record(HISTORY.CONNECTED, via=PROXY_NAME)
+    assert [e["event"] for e in h.events] == [
+        "connected", "session_restarted", "connected"
+    ]
+    assert h.events[1]["reason"] == "no data for 90s"
+    assert h.last_disconnect_at is None and h.failed_in_a_row == 0
+    h.record(HISTORY.DISCONNECTED, reason="x")
+    # The link's whole life, not only the part since the restart.
+    assert h.events[-1]["connected_for_s"] == 90, h.events[-1]
+
+
 def test_bounded_and_never_raises() -> None:
     h = _history(length=3)
     for n in range(10):

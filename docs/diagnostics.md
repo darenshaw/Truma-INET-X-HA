@@ -32,6 +32,10 @@ on (issue #28). Each entry has the time in UTC and, as it applies:
   and is not recorded.
 - **connect_failed:** the error, and each adapter's or proxy's connections in
   use at that moment (`slots`: in use, total, and the devices holding them).
+- **session_restarted** (from 3.9.0b2): the data stopped while the Bluetooth link
+  stayed up, so the session was started again on that link, with the `reason` and which
+  `attempt` it was. A `connected` after it is the same link carrying on. In older
+  versions this only shows as a `connected` with `times` above 1.
 - **repair_asked** and **no_route:** when the integration raised a repair.
 
 Beside the events are the figures the diagnostic sensors show (last disconnect
@@ -92,13 +96,20 @@ A download can be read back with the
 the same bus device by device without Home Assistant in the way. The downloads
 this project has learned from are kept in [`dumps/`](../dumps/README.md).
 
+From 3.8.2 serial numbers, `Identify.UniqueID` and `Identify.CertThumb` are
+redacted too, because each names one particular unit and these files are posted
+in public. A value under any of those names shows as `**REDACTED**`, and the same
+value is removed wherever else it appears. The gas-bottle sensors answer with a
+label where others have a serial, such as `LC-Rechts`, and those labels stay. The
+serial number itself is still on the device's page in Home Assistant.
+
 The BLE address, the panel's name, the discovery keys and the persisted app
 identity (`muid` / `uuid`) are redacted: the address is a private address that
 still pins the panel to a location, and the identity is what the panel bonds
 against.
 
-Redaction runs twice, because the two halves of a download hide an address
-differently. By **key name**, which covers the config entry, where the keys are
+For addresses, redaction runs twice, because the two halves of a download hide
+one differently. By **key name**, which covers the config entry, where the keys are
 Home Assistant's own. And by **value**, which covers everything: any string
 anywhere that is shaped like a BLE address, or like the panel's advertised
 `iNetX-xxxxxx` name, whose last three bytes are its identity address.
@@ -119,6 +130,7 @@ taken before *that* was fixed carries the panel's address in that string,
 including the three attached to
 [#22](https://github.com/rpodgorny/hass-truma-inetx/issues/22).
 
-So: scrub any download taken before these fixes before re-posting it.
+So: scrub any download taken before these fixes before re-posting it, and take
+the serial numbers out of one taken before 3.8.2.
 `tools/import_dump.py` hunts the same shapes and refuses to file a dump where
 one survives.

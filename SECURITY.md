@@ -13,5 +13,6 @@ person, so replies may take a few days.
 
 ## Before sharing files
 
-Diagnostics files have Bluetooth addresses removed but keep serial numbers. Logs
-are not cleaned at all.
+Diagnostics files have Bluetooth addresses removed, and from 3.8.2 serial numbers
+too. Files made with an older version still contain serial numbers. Logs are not
+cleaned at all.

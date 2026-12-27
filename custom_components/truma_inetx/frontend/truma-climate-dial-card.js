@@ -576,7 +576,8 @@ class TrumaClimateDialCard extends HTMLElement {
     const key = JSON.stringify(presets);
     if (this._presetKey !== key) {
       this._presetKey = key;
-      const none = new Option("None on", "");
+      // Only while the entity gives no preset, before the heater has reported.
+      const none = new Option("Not known", "");
       none.disabled = true;
       none.hidden = true;
       select.replaceChildren(none, ...presets.map((p) => new Option(p, p)));

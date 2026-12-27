@@ -415,7 +415,7 @@ class TrumaClimate(TrumaEntity, ClimateEntity):
 
     @property
     def preset_mode(self) -> str | None:
-        """The heat source in use, or None with gas and electric both off.
+        """The heat source in use, "Off" with none on, or None if not known.
 
         Read back from the same two parameters the Gas switch and the Electric
         heating select show, so a change made there, by a timer or at the

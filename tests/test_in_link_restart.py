@@ -168,6 +168,7 @@ class _Coord:
         self.talking = lambda now: False
         self.stop_at: float | None = None
         self.on_tick = lambda: None
+        self.recorded: list[tuple[str, dict]] = []
 
     def async_set_updated_data(self, _data) -> None:
         pass
@@ -191,6 +192,9 @@ class _Coord:
 
     _mark_disconnected = COORD.TrumaCoordinator._mark_disconnected
     _finish_startup = COORD.TrumaCoordinator._finish_startup
+    def _record(self, kind, **fields) -> None:
+        self.recorded.append((kind, fields))
+
     def _record_connected(self, *_a, **_kw) -> None:
         """The connection record is tested in test_connection_history.py."""
 
@@ -241,6 +245,12 @@ def test_a_stall_on_a_live_link_restarts_the_session_on_it() -> None:
     )
     assert coord.startups == COORD._IN_LINK_RESTARTS_MAX + 1
     assert client.closed == 0, "the session closed the link itself"
+    # Each restart is in the connection record under its own name.
+    reason = f"no data for {COORD._DATA_STALL_TIMEOUT}s"
+    assert coord.recorded == [
+        ("session_restarted", {"reason": reason, "attempt": n + 1})
+        for n in range(COORD._IN_LINK_RESTARTS_MAX)
+    ], coord.recorded
     # ...and then handed back, with the reason the close will be logged under.
     assert coord._end_reason == f"no data for {COORD._DATA_STALL_TIMEOUT}s"
 

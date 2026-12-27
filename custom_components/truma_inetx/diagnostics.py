@@ -83,6 +83,84 @@ def redact_addresses(value: Any) -> Any:
     return value
 
 
+# What names one particular unit rather than its kind: a serial number in
+# whichever spelling a device uses, the unit's unique id and the thumbprint of
+# its certificate. Matched on the parameter, so ``Identify.SerialNr`` on the
+# bus and the plain ``serial`` beside a device are both covered.
+_UNIT_ID = re.compile(r"(?:^|\.)(?:Serial\w*|UniqueID|CertThumb\w*)$", re.IGNORECASE)
+_SERIAL = re.compile(r"(?:^|\.)Serial\w*$", re.IGNORECASE)
+
+# The LevelControl gas-bottle sensors answer with a label where others have a
+# serial: "LC-Rechts" is which bottle it is, not which unit. A serial that
+# tells one unit from every other needs digits; a label has none, or the one of
+# "LC-2".
+_LABEL_DIGITS_MAX = 2
+
+# A masked value is also hunted everywhere else in the file, unless it is so
+# short that it would take unrelated text with it.
+_HUNTED_LENGTH_MIN = 6
+
+
+def _names_a_unit(key: str, value: Any) -> bool:
+    """Whether this value, found under a unit-id key, has to go."""
+    if value is None or isinstance(value, bool) or value in ("", 0, REDACTED):
+        return False
+    if not _SERIAL.search(key):
+        return True
+    return sum(char.isdigit() for char in str(value)) > _LABEL_DIGITS_MAX
+
+
+def redact_unit_ids(value: Any) -> Any:
+    """Mask serial numbers and whatever else identifies one unit.
+
+    By parameter name first, because a serial has no shape of its own to hunt
+    for. What was masked is then removed from every other string too, so a
+    value the panel repeats under another name does not survive there.
+    """
+    found: set[str] = set()
+
+    def mask(key: str, item: Any) -> Any:
+        if isinstance(item, dict):
+            return {k: mask(key, v) for k, v in item.items()}
+        if isinstance(item, (list, tuple)):
+            return [mask(key, v) for v in item]
+        if not _names_a_unit(key, item):
+            return item
+        found.add(str(item))
+        return REDACTED
+
+    def by_name(item: Any) -> Any:
+        if isinstance(item, dict):
+            return {
+                k: mask(k, v)
+                if isinstance(k, str) and _UNIT_ID.search(k)
+                else by_name(v)
+                for k, v in item.items()
+            }
+        if isinstance(item, (list, tuple)):
+            return [by_name(v) for v in item]
+        return item
+
+    def hunt(item: Any) -> Any:
+        if isinstance(item, dict):
+            return {k: hunt(v) for k, v in item.items()}
+        if isinstance(item, list):
+            return [hunt(v) for v in item]
+        if isinstance(item, str):
+            for unit in units:
+                item = item.replace(unit, REDACTED)
+        return item
+
+    value = by_name(value)
+    # Longest first, so one that contains another goes whole.
+    units = sorted(
+        (unit for unit in found if len(unit) >= _HUNTED_LENGTH_MIN),
+        key=len,
+        reverse=True,
+    )
+    return hunt(value)
+
+
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: TrumaConfigEntry
 ) -> dict[str, Any]:
@@ -94,11 +172,12 @@ async def async_get_config_entry_diagnostics(
     key as bare decimal -- 1539, not 0x0603 -- which then has to be converted
     by hand before it lines up with anything else in the report.
 
-    Two passes of redaction, because they find different things. Key names
+    Three passes of redaction, because they find different things. Key names
     cover the config entry, where the keys are Home Assistant's own and known.
     The address hunt covers everything, including the bus, where the keys are
     the panel's vocabulary and an address arrives as the value of one that says
-    nothing about itself (#35).
+    nothing about itself (#35). Serial numbers and unit ids go by the name of
+    the parameter that carries them, wherever in the file that is.
     """
     coordinator = entry.runtime_data
     bus = coordinator.data
@@ -148,7 +227,9 @@ async def async_get_config_entry_diagnostics(
         version = None
     history = getattr(coordinator, "history", None)
     requirements = getattr(coordinator, "requirements", None)
-    return redact_addresses({
+    # Unit ids first: a serial that happened to hold something address-shaped
+    # would otherwise reach the second pass half masked.
+    return redact_addresses(redact_unit_ids({
         # Read off the running code, so a report cannot carry a mistyped one.
         "integration_version": version,
         "entry": async_redact_data(entry.as_dict(), TO_REDACT),
@@ -187,4 +268,4 @@ async def async_get_config_entry_diagnostics(
         "session_transport": coordinator.session_transport,
         "writes_unconfirmed": coordinator.writes_unconfirmed,
         "bus": bus_dict,
-    })
+    }))

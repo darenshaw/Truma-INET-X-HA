@@ -14,7 +14,7 @@ button.
 
 On an Alde, a **Heat source** list under the mode buttons picks gas, electric
 1, 2 or 3 kW, or gas plus electric: the thermostat's
-[presets](alde-3020.md#heat-source-presets). It shows *None on* while both are
+[presets](alde-3020.md#heat-source-presets). It shows *Off* while both are
 off. A heater without presets, such as a Combi, shows no list. From 3.9.0b1 a warning
 appears when heating or hot water is on with every heat source off.
 

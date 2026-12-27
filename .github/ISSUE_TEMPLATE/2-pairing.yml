@@ -134,7 +134,7 @@ body:
     id: diagnostics
     attributes:
       label: Diagnostics file (if the panel was paired before)
-      description: "If the panel was added before and has stopped connecting: Settings → Devices & services → Truma iNet X for HA → ⋮ → Download diagnostics. It includes the last 30 connects, drops and failed attempts, and how many Bluetooth connections each adapter or proxy is using. Bluetooth addresses are removed from it automatically."
+      description: "If the panel was added before and has stopped connecting: Settings → Devices & services → Truma iNet X for HA → ⋮ → Download diagnostics. It includes the last 30 connects, drops and failed attempts, and how many Bluetooth connections each adapter or proxy is using. Bluetooth addresses are removed from it automatically, and from version 3.8.2 serial numbers are too."
     validations:
       required: false
       accept: ".json,.txt,.zip"

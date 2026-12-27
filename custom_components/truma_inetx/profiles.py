@@ -1445,8 +1445,9 @@ def energy_presets(device: Device) -> dict[str, tuple[tuple[str, int], ...]]:
 
     The values are in the order to write them: the source being kept comes
     before the one being switched off, so a heater that is running is never
-    left with neither in between. Both off is not among the choices, since
-    the heater cannot heat like that.
+    left with neither in between. "Off" switches both off, which leaves the
+    heater unable to heat; the warning in heat_source_missing says so while
+    heating or hot water is on. It is last in the list, out of the way.
     """
     if not _is_alde(device) or not device.reports("EnergySrc", "ElectricLevel"):
         return {}
@@ -1466,6 +1467,8 @@ def energy_presets(device: Device) -> dict[str, tuple[tuple[str, int], ...]]:
     if has_gas:
         for label, step in steps.items():
             presets[f"Gas + electric {label}"] = (gas_on, step)
+    electric_off = ("ElectricLevel", 0)
+    presets["Off"] = (electric_off, gas_off) if has_gas else (electric_off,)
     return presets
 
 
