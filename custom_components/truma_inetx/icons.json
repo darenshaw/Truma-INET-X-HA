@@ -27,6 +27,12 @@
       },
       "dehumidifying": {
         "default": "mdi:water-percent"
+      },
+      "no_heat_source": {
+        "default": "mdi:radiator",
+        "state": {
+          "on": "mdi:radiator-off"
+        }
       }
     },
     "button": {

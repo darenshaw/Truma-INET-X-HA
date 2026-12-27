@@ -260,7 +260,9 @@ def install_homeassistant() -> None:
         AddConfigEntryEntitiesCallback=object)
     mod("homeassistant.helpers.storage", Store=object)
     # For timers.py: imported by the package __init__, never run here.
-    mod("homeassistant.helpers.event", async_track_time_change=lambda *a, **kw: (lambda: None))
+    mod("homeassistant.helpers.event", async_track_time_change=lambda *a, **kw: (lambda: None),
+        async_call_later=lambda *a, **kw: (lambda: None),
+        async_track_time_interval=lambda *a, **kw: (lambda: None))
     mod("homeassistant.util", __path__=[])
     mod("homeassistant.util.dt", now=None, as_local=lambda d: d)
     sys.modules["homeassistant.util"].dt = sys.modules["homeassistant.util.dt"]

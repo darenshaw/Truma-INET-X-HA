@@ -14,8 +14,9 @@ the three dumps attached to issue #22 are all like that. Here every string is
 searched for an address whatever key it sits under, and the file is refused
 rather than written if one survives.
 
-Serial numbers are kept on purpose: they pin hardware rather than a location,
-and they are how two devices of one class are told apart after a re-pairing.
+Serial numbers, unique ids and certificate thumbprints are masked too, as the
+integration does from 3.8.2 (``redact_unit_ids`` in diagnostics.py, which needs
+Home Assistant to import). A label in place of a serial, "LC-Rechts", stays.
 
 Usage:
     tools/import_dump.py DOWNLOAD --vehicle SLUG --state LABEL [--issue N]
@@ -57,6 +58,28 @@ PATTERNS = (
 )
 
 
+# The same rule as the integration's: the parameter's name says it is a unit id,
+# and more than two digits say a serial is one rather than a label.
+UNIT_ID = re.compile(r"(?:^|\.)(?:Serial\w*|UniqueID|CertThumb\w*)$", re.IGNORECASE)
+SERIAL = re.compile(r"(?:^|\.)Serial\w*$", re.IGNORECASE)
+
+
+def _unit_ids(value: Any) -> Any:
+    """Mask what names one particular unit, at any depth."""
+    if isinstance(value, list):
+        return [_unit_ids(v) for v in value]
+    if not isinstance(value, dict):
+        return value
+    out = {}
+    for key, item in value.items():
+        if UNIT_ID.search(str(key)) and isinstance(item, (str, int)) and item:
+            label = SERIAL.search(str(key)) and sum(map(str.isdigit, str(item))) <= 2
+            out[key] = item if label else REDACTED
+        else:
+            out[key] = _unit_ids(item)
+    return out
+
+
 def _strings(value: Any) -> Any:
     """Hunt an address down inside any string, whatever key it sits under."""
     if isinstance(value, dict):
@@ -88,9 +111,9 @@ def scrub(download: Any) -> Any:
     "23 °C" on the van, which is evidence and is quoted in the docs -- and
     redacting every ``name`` at any depth silently deletes it. So the bus is
     left as it arrived apart from the string hunt, which is what would catch an
-    address there.
+    address there, and the unit ids, whose names are the panel's own.
     """
-    download = _strings(download)
+    download = _strings(_unit_ids(download))
     if not isinstance(download, dict):
         return download
     # A downloaded file wraps the integration's return value in ``data``; the

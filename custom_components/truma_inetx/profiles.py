@@ -54,7 +54,7 @@ from homeassistant.const import (
     UnitOfTime,
 )
 
-from .bus import ActiveState, Device
+from .bus import ActiveState, Bus, Device
 
 # Wire scale for a temperature: the protocol carries tenths of a degree.
 TENTHS = 0.1
@@ -1445,8 +1445,9 @@ def energy_presets(device: Device) -> dict[str, tuple[tuple[str, int], ...]]:
 
     The values are in the order to write them: the source being kept comes
     before the one being switched off, so a heater that is running is never
-    left with neither in between. Both off is not among the choices, since
-    the heater cannot heat like that.
+    left with neither in between. "Off" switches both off, which leaves the
+    heater unable to heat; the warning in heat_source_missing says so while
+    heating or hot water is on. It is last in the list, out of the way.
     """
     if not _is_alde(device) or not device.reports("EnergySrc", "ElectricLevel"):
         return {}
@@ -1466,7 +1467,48 @@ def energy_presets(device: Device) -> dict[str, tuple[tuple[str, int], ...]]:
     if has_gas:
         for label, step in steps.items():
             presets[f"Gas + electric {label}"] = (gas_on, step)
+    electric_off = ("ElectricLevel", 0)
+    presets["Off"] = (electric_off, gas_off) if has_gas else (electric_off,)
     return presets
+
+
+# RoomClimate.Mode values that heat the room (climate._MODE_TO_HVAC).
+_ROOM_HEATING = (3, 4)
+HEAT_SOURCES = ("GasLevel", "DieselLevel", "ElectricLevel")
+
+
+def no_heat_source(device: Device) -> bool | None:
+    """Whether every heat source this appliance has is switched off.
+
+    A source the appliance marks unavailable is one it does not have. None
+    while it has not said about any, or about one that could be on.
+    """
+    fitted = [
+        device.get("EnergySrc", param)
+        for param in HEAT_SOURCES
+        if device.reports("EnergySrc", param)
+        and device.meta("EnergySrc", param).get("avail") != 0
+    ]
+    if any(isinstance(value, int) and value for value in fitted):
+        return False
+    if not fitted or not all(isinstance(value, int) for value in fitted):
+        return None
+    return True
+
+
+def heat_source_missing(bus: Bus, device: Device) -> bool | None:
+    """Whether heat is asked for, in the room or the water, with no source on.
+
+    With nothing asked for, no source is needed and nothing is wrong.
+    """
+    missing = no_heat_source(device)
+    if not missing:
+        return missing
+    return bus.relayed("RoomClimate", "Mode") in _ROOM_HEATING or any(
+        # Type 105: 1 is heating and 2 standing by, so either is switched on.
+        device.get(topic, "Active") in (ActiveState.ACTIVE, ActiveState.IDLE)
+        for topic in ("AirHeating", "WaterHeating")
+    )
 
 
 def native(row: Row, value: object) -> object:

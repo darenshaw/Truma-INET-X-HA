@@ -148,7 +148,7 @@ body:
     id: diagnostics
     attributes:
       label: Diagnostics file
-      description: "Settings → Devices & services → Truma iNet X for HA → ⋮ → Download diagnostics. It includes the last 30 connects, drops and failed attempts and how many Bluetooth connections each adapter or proxy is using, so please download it soon after the problem, before Home Assistant restarts. This issue is public: Bluetooth addresses are removed from the file automatically, but the serial numbers of your panel and appliances are not."
+      description: "Settings → Devices & services → Truma iNet X for HA → ⋮ → Download diagnostics. It includes the last 30 connects, drops and failed attempts and how many Bluetooth connections each adapter or proxy is using, so please download it soon after the problem, before Home Assistant restarts. This issue is public: Bluetooth addresses are removed from the file automatically, and from version 3.8.2 the serial numbers of your panel and appliances are too. A file made with an older version still contains the serial numbers."
     validations:
       required: true
       accept: ".json,.txt,.zip"

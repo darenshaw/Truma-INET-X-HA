@@ -396,6 +396,11 @@ class TrumaClimateDialCard extends HTMLElement {
         cursor: pointer;
       }
       .presets select:disabled { opacity: 0.5; cursor: default; }
+      .no-source {
+        margin-top: 16px; padding: 8px 12px; border-radius: 12px;
+        text-align: center; color: var(--primary-text-color);
+        border: 1px solid var(--warning-color, #ffa600);
+      }
       .unavailable { text-align: center; color: var(--error-color, #db4437); padding: 16px 0; }
       [hidden] { display: none !important; }
     `;
@@ -419,6 +424,9 @@ class TrumaClimateDialCard extends HTMLElement {
           </div>
         </div>
         <div class="modes"></div>
+        <div class="no-source" role="alert" hidden>
+          No heat source is on, so nothing will heat. Switch one on.
+        </div>
         <label class="presets" hidden><span>Heat source</span><select></select></label>
       </div>
       <div class="unavailable" hidden>Entity unavailable</div>
@@ -434,6 +442,7 @@ class TrumaClimateDialCard extends HTMLElement {
     this._minusEl = card.querySelector(".minus");
     this._plusEl = card.querySelector(".plus");
     this._modesEl = card.querySelector(".modes");
+    this._noSourceEl = card.querySelector(".no-source");
     this._presetsEl = card.querySelector(".presets");
     this._presetSelect = card.querySelector(".presets select");
     this._nameEl = card.querySelector(".name");
@@ -546,6 +555,10 @@ class TrumaClimateDialCard extends HTMLElement {
       b.el.hidden = modes.length > 0 && !modes.includes(b.mode);
       b.el.setAttribute("aria-pressed", String(b.mode !== "off" && st.state === b.mode));
     }
+    // Not in the custom card, whose owner decides what it shows.
+    this._noSourceEl.hidden =
+      st.attributes.no_heat_source !== true ||
+      this.constructor !== TrumaClimateDialCard;
     this._renderPresets(st);
   }
 
@@ -563,7 +576,8 @@ class TrumaClimateDialCard extends HTMLElement {
     const key = JSON.stringify(presets);
     if (this._presetKey !== key) {
       this._presetKey = key;
-      const none = new Option("None on", "");
+      // Only while the entity gives no preset, before the heater has reported.
+      const none = new Option("Not known", "");
       none.disabled = true;
       none.hidden = true;
       select.replaceChildren(none, ...presets.map((p) => new Option(p, p)));

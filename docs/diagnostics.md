@@ -32,6 +32,10 @@ on (issue #28). Each entry has the time in UTC and, as it applies:
   and is not recorded.
 - **connect_failed:** the error, and each adapter's or proxy's connections in
   use at that moment (`slots`: in use, total, and the devices holding them).
+- **session_restarted** (from 3.9.0b2): the data stopped while the Bluetooth link
+  stayed up, so the session was started again on that link, with the `reason` and which
+  `attempt` it was. A `connected` after it is the same link carrying on. In older
+  versions this only shows as a `connected` with `times` above 1.
 - **repair_asked** and **no_route:** when the integration raised a repair.
 
 Beside the events are the figures the diagnostic sensors show (last disconnect
@@ -63,6 +67,24 @@ The record is kept in memory, so a restart of Home Assistant empties it:
 download the file before restarting. Addresses in it, including those of the
 devices holding a proxy's connections, are redacted like the rest; the counts
 stay.
+
+## The requirements record
+
+From 3.9.0b1 `requirements` holds the result of the
+[requirements check](connectivity.md#the-requirements-check): the minimum versions, how
+things are `now`, and a `record` that survives a restart. The record has the first check
+(the day the panel was added, or the first run of a version with this check) and the
+latest 19 changes, oldest first. A new entry is made when the integration, Home Assistant,
+the kernel, a local adapter, or a proxy's version changes. Each has:
+
+- `since`, when it was first seen (UTC), and the versions, `local_adapters` and `proxies`
+  at that point;
+- `problems`: `old_home_assistant`, `old_proxy`, `dongle_kernel` or `listen_only`;
+- `connected_via`, the adapter or proxy that last carried the panel on that setup,
+  `last_connected`, and `drops`, how many times the connection was lost.
+
+So "worked on one version, dropped after the next" can be read straight off it. Adapter
+names are kept without their Bluetooth address.
 
 `contested_topics` names the topics more than one device publishes on that
 vehicle — usually none, which is why a single flat view of the bus looked

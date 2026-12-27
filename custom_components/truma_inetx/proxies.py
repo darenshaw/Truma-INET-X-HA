@@ -138,6 +138,80 @@ def async_proxy_version(hass: HomeAssistant, source: str | None) -> str | None:
     return None
 
 
+def async_proxy_versions(hass: HomeAssistant) -> list[dict[str, Any]] | None:
+    """Each proxy's ESPHome entry, name and version, for requirements.py.
+
+    ``None`` when it could not be read, as in ``async_proxy_details``.
+    """
+    try:
+        return [
+            {
+                "entry_id": entry.entry_id,
+                "name": getattr(info, "friendly_name", "") or getattr(info, "name", ""),
+                "version": getattr(info, "esphome_version", "") or None,
+            }
+            for entry, _data, info in _esphome_proxies(hass)
+        ]
+    except Exception:  # noqa: BLE001
+        LOGGER.debug("Truma: could not read the ESPHome proxies", exc_info=True)
+        return None
+
+
+def async_proxy_update_entity(
+    hass: HomeAssistant, entry_id: str, minimum: str
+) -> str | None:
+    """The update entity that would bring this proxy to ``minimum``, if any.
+
+    ESPHome's own is off by default, and one that offers less than the minimum
+    would only waste a build.
+    """
+    from homeassistant.helpers import entity_registry as er
+
+    from .requirements import is_older, version_tuple
+
+    for reg in er.async_entries_for_config_entry(er.async_get(hass), entry_id):
+        if not reg.entity_id.startswith("update."):
+            continue
+        state = hass.states.get(reg.entity_id)
+        if state is None or state.state != "on":
+            continue
+        latest = state.attributes.get("latest_version")
+        if (
+            int(state.attributes.get("supported_features") or 0) & 1  # INSTALL
+            and not state.attributes.get("in_progress")
+            and version_tuple(latest) is not None
+            and not is_older(latest, minimum)
+        ):
+            return reg.entity_id
+    return None
+
+
+def async_proxy_users(hass: HomeAssistant, entry_id: str) -> list[str]:
+    """The integrations holding a connection through this proxy right now."""
+    try:
+        from .const import DOMAIN
+        from .slots import async_slot_uses
+
+        source = next(
+            info.bluetooth_mac_address.upper()
+            for entry, _data, info in _esphome_proxies(hass)
+            if entry.entry_id == entry_id
+        )
+        names = {e.unique_id or "" for e in hass.config_entries.async_entries(DOMAIN)}
+        labels = [async_holder_label(hass, name) for name in names]
+        users = set()
+        for use in async_slot_uses(hass):
+            if use.source.upper() != source:
+                continue
+            for address in use.allocated:
+                found = {label(address) for label in labels}
+                users.add(DOMAIN if HELD_BY_PANEL in found else found.pop())
+        return sorted(users)
+    except Exception:  # noqa: BLE001
+        LOGGER.debug("Truma: could not read who uses the proxy", exc_info=True)
+        return []
+
+
 def async_holder_label(
     hass: HomeAssistant, name: str, panel_addresses: Iterable[str] = ()
 ) -> Callable[[str], str]:

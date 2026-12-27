@@ -31,6 +31,9 @@ DISCONNECTED = "disconnected"
 CONNECT_FAILED = "connect_failed"
 REPAIR_ASKED = "repair_asked"
 NO_ROUTE = "no_route"
+# The session failed while the Bluetooth link stayed up, and was started again
+# on that link (coordinator._restart_in_link). Not a drop.
+SESSION_RESTARTED = "session_restarted"
 
 # Reasons are free text from the session; a state longer than this is refused
 # by Home Assistant, and a reason this long is a traceback, not a reason.
@@ -110,7 +113,11 @@ class ConnectionHistory:
                 self.rssi = rssi
             if kind == CONNECTED:
                 self.failed_in_a_row = 0
-                self._connected_at = at
+                restarted = last is not None and last["event"] == SESSION_RESTARTED
+                if not restarted or self._connected_at is None:
+                    # After a restart it is still the same link, so
+                    # ``connected_for_s`` counts from when that came up.
+                    self._connected_at = at
                 self.connected_via = event.get("via") or self.connected_via
             elif kind == DISCONNECTED:
                 self.last_disconnect_at = at
