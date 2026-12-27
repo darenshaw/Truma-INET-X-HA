@@ -598,13 +598,28 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
     async def async_start(self) -> None:
         """Load identity and launch the background BLE session."""
         await self._load_stored_state()
-        # Kept so async_stop can end the session itself. Home Assistant
-        # cancels an entry's background tasks on unload, but only *after*
-        # async_unload_entry has returned -- which is too late to be the thing
-        # that closes our link (see async_stop).
-        self._session_task = self.config_entry.async_create_background_task(
-            self.hass, self._run(), name=f"{DOMAIN} session {self.address}"
+        # Kept so async_stop can end the session itself. Not the entry's own
+        # background task: Home Assistant cancels those on every unload, and
+        # over a reload the session carries on (see __init__._async_park).
+        self._session_task = self.hass.async_create_background_task(
+            self._run(), name=f"{DOMAIN} session {self.address}"
         )
+        self._async_watch_adverts()
+
+    @callback
+    def async_resume(self) -> None:
+        """Take up again after a reload that left the session running.
+
+        What an unload undid, and what a new coordinator would have read
+        afresh from the options. The session itself never noticed.
+        """
+        self._detected_only = bool(
+            self.config_entry.options.get(CONF_DETECTED_ONLY, DEFAULT_DETECTED_ONLY)
+        )
+        self._async_watch_adverts()
+
+    @callback
+    def _async_watch_adverts(self) -> None:
         self.config_entry.async_on_unload(
             async_track_panel_heard(self.hass, self.unique_id, self._on_panel_heard)
         )

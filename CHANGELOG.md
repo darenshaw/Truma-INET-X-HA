@@ -7,9 +7,16 @@ Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 
 ## 3.9.0b1 — unreleased (beta)
 
-Everything in 3.8.1, plus a check of what the panel needs. Tested offline only.
+Everything in 3.8.1, plus a check of what the panel needs, a phone alert, a heat source
+warning, and settings changes that no longer drop the connection. Tested offline only.
 
 ### Added
+- **Phone alert when Truma goes offline.** Under the integration's **Configure**, tick the
+  phones to tell and how long it must be offline first (10 minutes to begin with). You get
+  one message then, and one when it is back. Off until you tick a phone.
+- **Warning when no heat source is on.** With heating or hot water on and gas, diesel and
+  electric all off, nothing heats. The basic card now says so, and a **No heat source
+  selected** sensor on the heater can be used in automations.
 - **A minimum requirements check.** It looks at the Home Assistant version, the ESPHome
   version of each Bluetooth proxy (2026.12.0 or later), whether anything here can connect
   to the panel at all, and whether a local Bluetooth adapter is on its own on Linux kernel
@@ -24,6 +31,11 @@ Everything in 3.8.1, plus a check of what the panel needs. Tested offline only.
   restart. Bluetooth addresses are left out.
 
 ### Changed
+- **Changing a setting keeps Truma connected.** Options that reload the integration,
+  switching an entity on, and **Reload** used to close the Bluetooth connection and make a
+  new one, which some panels refuse until they are power-cycled. The connection now carries
+  on through it. Pairing again, disabling the integration and restarting Home Assistant
+  still close it.
 - **Home Assistant 2025.3 is the oldest supported version.** HACS was told 2024.12, but the
   entities have needed 2025.3 for some time and fail to load before it.
 

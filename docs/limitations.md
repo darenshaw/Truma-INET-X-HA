@@ -57,6 +57,16 @@ names the reason whenever the integration closes a live link itself, and `the
 BLE link was closed from outside` marks every close it did not make, with how
 long the panel had been quiet before.
 
+## A reload keeps the connection
+
+From 3.9.0b1 a reload of a connected entry leaves the Bluetooth session running and hands
+it to the setup that follows, so changing an option or enabling an entity no longer costs a
+reconnect. If no setup follows within a minute the session is stopped. The link is still
+closed when the entry is disabled or removed, before pairing again, when Home Assistant
+stops, and by a reload while the panel is not connected.
+
+So **Reload** no longer starts a working connection afresh. Restart Home Assistant for that.
+
 ## Reloading the config entry used to leave it unloaded — fixed
 
 Anything that reloaded the entry while a session was live tore the integration

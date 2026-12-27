@@ -277,6 +277,12 @@ while the link is down, and their history shows patterns such as a drop at the
 same time every night. The diagnostics download has the
 [last 30 connection events](diagnostics.md#the-connection-record).
 
+**An alert on your phone.** From 3.9.0b1, **Configure** on the integration lists the phones
+that have the Home Assistant app. Tick the ones to tell when the panel has been offline for
+the time you set (2 minutes or more, 10 to begin with). They get one message, and another
+when it is back. Shorter drops send nothing. Home Assistant needs an internet connection
+to reach a phone, and a panel you switch off yourself counts as offline too.
+
 If the integration hears the panel advertising but cannot connect to it
 repeatedly, it raises an issue under Settings → **Repairs** saying so, rather
 than leaving the entities unavailable with no explanation. It stays quiet while

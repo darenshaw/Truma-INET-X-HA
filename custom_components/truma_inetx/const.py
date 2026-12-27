@@ -159,3 +159,7 @@ def placeholder_group(topic: str, param: str) -> str:
 # The topic the panel publishes its six timer slots under. Its entities sit on
 # their own "Timers (iNet X)" device rather than on the panel.
 TIMER_TOPIC = "TimerConfig"
+
+# Entry ids whose next unload must close the link rather than keep it over the
+# reload: the config flow adds one before it pairs (see __init__._async_park).
+CLOSE_ON_UNLOAD = "close_on_unload"

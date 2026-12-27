@@ -41,8 +41,20 @@ from .bt import (
     async_sweep_for_names_soon,
     is_panel_advert,
 )
-from .const import CONF_DETECTED_ONLY, DEFAULT_DETECTED_ONLY, DOMAIN, LOGGER
+from .const import (
+    CLOSE_ON_UNLOAD,
+    CONF_DETECTED_ONLY,
+    DEFAULT_DETECTED_ONLY,
+    DOMAIN,
+    LOGGER,
+)
 from .coordinator import CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL
+from .offline_alert import (
+    CONF_ALERT_AFTER,
+    CONF_ALERT_PHONES,
+    DEFAULT_ALERT_AFTER,
+    async_phones,
+)
 from .pairing import ensure_bonded
 from .requirements import INSTALL_STEPS, async_install_check
 from .slots import all_full, async_slot_uses
@@ -56,14 +68,17 @@ CONF_FORGET_BOND = "forget_bond"
 
 
 class TrumaOptionsFlow(OptionsFlow):
-    """How often to talk to the panel, and which entities to create."""
+    """How often to talk to the panel, which entities to create, who to alert."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Ask for the poll interval."""
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            # Merged, so that fields not shown (see below) keep their values.
+            return self.async_create_entry(
+                data={**self.config_entry.options, **user_input}
+            )
 
         current = self.config_entry.options.get(
             CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL
@@ -71,17 +86,28 @@ class TrumaOptionsFlow(OptionsFlow):
         detected_only = self.config_entry.options.get(
             CONF_DETECTED_ONLY, DEFAULT_DETECTED_ONLY
         )
-        return self.async_show_form(
-            step_id="init",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_POLL_INTERVAL, default=current): vol.All(
-                        vol.Coerce(int), vol.Range(min=0, max=86400)
-                    ),
-                    vol.Required(CONF_DETECTED_ONLY, default=detected_only): bool,
-                }
+        fields: dict[Any, Any] = {
+            vol.Required(CONF_POLL_INTERVAL, default=current): vol.All(
+                vol.Coerce(int), vol.Range(min=0, max=86400)
             ),
-        )
+            vol.Required(CONF_DETECTED_ONLY, default=detected_only): bool,
+        }
+        chosen = list(self.config_entry.options.get(CONF_ALERT_PHONES) or ())
+        phones = async_phones(self.hass)
+        # A chosen phone that is gone just now stays listed, or saving would
+        # refuse it as a value the form does not offer.
+        phones |= {phone: phone for phone in chosen if phone not in phones}
+        if phones:
+            from homeassistant.helpers import config_validation as cv
+
+            after = self.config_entry.options.get(CONF_ALERT_AFTER, DEFAULT_ALERT_AFTER)
+            fields[vol.Optional(CONF_ALERT_PHONES, default=chosen)] = cv.multi_select(
+                phones
+            )
+            fields[vol.Required(CONF_ALERT_AFTER, default=after)] = vol.All(
+                vol.Coerce(int), vol.Range(min=2, max=1440)
+            )
+        return self.async_show_form(step_id="init", data_schema=vol.Schema(fields))
 
 
 class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -405,6 +431,9 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
             unloaded = False
             try:
                 if entry is not None and entry.state is ConfigEntryState.LOADED:
+                    self.hass.data.setdefault(DOMAIN, {}).setdefault(
+                        CLOSE_ON_UNLOAD, set()
+                    ).add(entry.entry_id)
                     unloaded = await self.hass.config_entries.async_unload(
                         entry.entry_id
                     )
