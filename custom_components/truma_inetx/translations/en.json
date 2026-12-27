@@ -97,7 +97,7 @@
           },
           "update_steps": {
             "title": "How to update {proxy}",
-            "description": "1. Update the ESPHome app under Settings, Apps (Add-ons on older versions) to {min_esphome} or later.\n2. Open ESPHome, find {proxy} and select **Update**. If it isn't offered, use the ⋮ menu, **Install**, **Wirelessly**. Updating the app alone is not enough.\n3. If the panel doesn't reconnect, pair it again with **Reconfigure** on the Truma integration.\n\nIf you installed the proxy from the ESPHome website and it isn't in your ESPHome app, install it again from there over USB, then pair again.\n\nThis repair goes away within an hour of the update."
+            "description": "1. Update the ESPHome app under Settings, Apps (Add-ons on older versions) to {min_esphome} or later.\n2. If the proxy doesn't have the `on_boot:` code from this integration's README yet, add it to the proxy's configuration now. Without it the panel may refuse to reconnect. It takes effect at the next pairing.\n3. Open ESPHome, find {proxy} and select **Update**. If it isn't offered, use the ⋮ menu, **Install**, **Wirelessly**. Updating the app alone is not enough.\n4. If the panel doesn't reconnect, pair it again with **Reconfigure** on the Truma integration.\n\nIf you installed the proxy from the ESPHome website and it isn't in your ESPHome app, install it again from there over USB, then pair again.\n\nThis repair goes away within an hour of the update."
           },
           "turn_off": {
             "title": "Turn off {proxy}?",

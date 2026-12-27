@@ -97,7 +97,7 @@
           },
           "update_steps": {
             "title": "So aktualisierst du {proxy}",
-            "description": "1. Aktualisiere die ESPHome-App unter Einstellungen, Apps (in älteren Versionen Add-ons) auf {min_esphome} oder neuer.\n2. Öffne ESPHome, suche {proxy} und wähle **Update**. Wird es nicht angeboten, nimm im Menü ⋮ **Install** und **Wirelessly**. Nur die App zu aktualisieren reicht nicht.\n3. Wenn sich das Bedienteil nicht wieder verbindet, kopple es über **Neu konfigurieren** an der Truma-Integration erneut.\n\nWenn du den Proxy über die ESPHome-Website installiert hast und er nicht in deiner ESPHome-App ist, installiere ihn dort per USB neu und kopple dann erneut.\n\nDer Hinweis verschwindet innerhalb einer Stunde nach dem Update."
+            "description": "1. Aktualisiere die ESPHome-App unter Einstellungen, Apps (in älteren Versionen Add-ons) auf {min_esphome} oder neuer.\n2. Falls der Proxy den `on_boot:`-Code aus der README dieser Integration noch nicht hat, füge ihn jetzt in seine Konfiguration ein. Ohne ihn verweigert das Bedienteil eventuell die erneute Verbindung. Er wirkt ab der nächsten Kopplung.\n3. Öffne ESPHome, suche {proxy} und wähle **Update**. Wird es nicht angeboten, nimm im Menü ⋮ **Install** und **Wirelessly**. Nur die App zu aktualisieren reicht nicht.\n4. Wenn sich das Bedienteil nicht wieder verbindet, kopple es über **Neu konfigurieren** an der Truma-Integration erneut.\n\nWenn du den Proxy über die ESPHome-Website installiert hast und er nicht in deiner ESPHome-App ist, installiere ihn dort per USB neu und kopple dann erneut.\n\nDer Hinweis verschwindet innerhalb einer Stunde nach dem Update."
           },
           "turn_off": {
             "title": "{proxy} ausschalten?",
