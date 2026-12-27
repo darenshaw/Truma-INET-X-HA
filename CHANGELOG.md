@@ -21,6 +21,9 @@ hardware yet, so here it is covered by offline tests only.
 on its own: the proxy needs the
 [`on_boot:` code](README.md#recommended-a-standalone-esp32-proxy), then a fresh pairing.
 
+**Alde heaters also need an Alde 3020 or 3030 control panel**, alongside the Truma iNet X
+panel.
+
 ### Added
 - Diagnostic sensors on the panel: Last disconnect, Last disconnect reason, Failed
   connects in a row, Connected via, and Signal strength (off by default).
@@ -41,6 +44,7 @@ on its own: the proxy needs the
 ### Documentation
 - [Connectivity](docs/connectivity.md): a standalone ESP32 proxy with full code, which
   equipment to use, and ESPHome 2026.12.0 or later.
+- The README and [Alde page](docs/alde-3020.md) say which Alde control panel is needed.
 
 ## 3.8.1b6 — 2026-12-26 (beta)
 
