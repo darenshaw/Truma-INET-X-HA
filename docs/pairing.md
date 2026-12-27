@@ -14,6 +14,10 @@ actively in add-device mode. It is genuinely finicky — these rules matter:
 
 Pairing normally completes in a few seconds.
 
+**Using an ESP32 proxy?** Only that ESP32 should be on while you pair. Turn off every
+other Bluetooth proxy, adapter and phone nearby first, so the pairing is saved on the right
+one: [the steps](connectivity.md#pairing-through-the-proxy).
+
 ## If the panel never appears at all
 
 The panel's advertisement carries one Truma service UUID and nothing else. Its

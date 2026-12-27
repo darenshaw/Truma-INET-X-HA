@@ -1,17 +1,9 @@
 <p align="center"><img src="docs/images/banner.png" alt="Truma iNet X for HA: Truma Combi boilers, Truma AC and Alde Compact 3020 / 3020 Plus over Bluetooth" width="100%"></p>
 
 > [!IMPORTANT]
-> **Using an ESP32 Bluetooth proxy? Please install the latest beta (3.8.1b6 or later).**
-> The 3.8.1 betas fix dropped connections through an ESPHome proxy, and their
-> diagnostics download shows why a connection dropped
-> ([issue #28](https://github.com/darenshaw/truma-inet-x-ha/issues/28)). They are
-> still being tested, so please [report](https://github.com/darenshaw/truma-inet-x-ha/issues)
-> anything that goes wrong.
->
-> To get it, turn on the **Pre-release** switch (Settings → Devices & services →
-> **Marketplace** → the **Truma iNet X for HA** device), update from
-> **Settings → Updates**, then restart Home Assistant. Your ESP32 also needs
-> **ESPHome 2026.12.0 or later** installed on it.
+> **Using an ESP32 Bluetooth proxy with this integration is still in beta testing.**
+> Want to take part? Go to
+> [Beta versions](https://github.com/darenshaw/truma-inet-x-ha#beta-versions).
 
 > **This is a modified copy of [rpodgorny/hass-truma-inetx](https://github.com/rpodgorny/hass-truma-inetx)**
 > (GPL-3.0), based on its 0.9.0b25. It works with **Truma Combi boilers**
@@ -74,21 +66,29 @@ measured on which boiler. Reports from other setups are welcome.
 
 ## What you need
 
-Either a **local Bluetooth adapter** on a host whose kernel resolves the
-panel's rotating address (Linux below 6.19), or an **ESPHome Bluetooth proxy**
-on stock `esp-idf` firmware, which works on any host. Neither is a fallback for
-the other — which you have decides. On kernel 6.19+ a local adapter usually
-does not work: [reaching the panel](docs/connectivity.md) has the kernel
+One of these two:
+
+- **An ESP32 Bluetooth proxy running [our full code](#recommended-a-standalone-esp32-proxy).**
+  It works on any Home Assistant system. A standard ESPHome proxy without the code can
+  pair, but may not reconnect after a drop or restart.
+- **A recognised Bluetooth adapter**, meaning one on
+  [Home Assistant's lists](#choosing-bluetooth-hardware), with Home Assistant running on
+  a Linux kernel below 6.19.
+
+Please check you have one of these before reporting a connection problem.
+
+On kernel 6.19+ a local adapter usually does not work: [reaching the panel](docs/connectivity.md) has the kernel
 commits, the proxy config and how Home Assistant picks the path.
 
 ### Choosing Bluetooth hardware
 
-**Best choice: an ESPHome Bluetooth proxy** (an ESP32), within a few metres
-(about 10 ft) of the panel. It works whatever system Home Assistant runs on. Use
-`esp-idf` and `active: true`: see [running a proxy](docs/connectivity.md#running-a-proxy).
+**Best choice: a standalone ESPHome Bluetooth proxy**, meaning an ESP32 used only for
+the Truma panel, within a few metres (about 10 ft) of it. It works whatever system Home
+Assistant runs on, but is still in [beta testing](#beta-versions). Use the
+[full code below](#recommended-a-standalone-esp32-proxy).
 
-**USB adapter:** only on Linux kernels below 6.19 (see above). Check Home
-Assistant's lists before buying:
+**Or a recognised Bluetooth adapter:** only on Linux kernels below 6.19 (see above).
+Choose one from Home Assistant's lists of working adapters, not the unsupported one:
 
 - [High-performance adapters](https://www.home-assistant.io/connectivity/bluetooth/#known-working-high-performance-adapters)
 - [Other working adapters](https://www.home-assistant.io/connectivity/bluetooth/#known-working-adapters) (can be slow to connect)
@@ -107,10 +107,112 @@ all been tested with a Truma panel.
 Assistant OS (Linux kernel 6.18), connected to an iNet X panel with an Alde
 Compact 3020 HE.
 
+**Also tested by the developer:** an M5Stack Atom as an ESPHome Bluetooth proxy, with the
+`on_boot:` part of the [code below](#recommended-a-standalone-esp32-proxy).
+
 **Tested by a user:** an ESPHome Bluetooth proxy on an ESP32 NodeMCU
 WROOM-32 board (CP2102 USB chip, USB-C), connected to an iNet X panel with a
 Truma Combi D 6 E. The panel was paired fresh with this integration through the
 proxy and everything works.
+
+### Recommended: a standalone ESP32 proxy
+
+> [!IMPORTANT]
+> **The `on_boot:` code is needed.** Without it, the panel can stop accepting the ESP32
+> after any drop or restart, and Truma stays offline until you switch the panel off and
+> on. A standard ESPHome proxy doesn't include it.
+
+Give the panel an ESP32 of its own, with no battery monitors or other Bluetooth devices
+connecting through it. Use **ESPHome 2026.12.0 or later** and this full code:
+
+```yaml
+substitutions:
+  name: truma-bluetooth-proxy
+  friendly_name: Truma Bluetooth Proxy
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  # Stops this ESP32 giving the panel its identity key when it pairs.
+  # Only affects pairings made after this is installed.
+  on_boot:
+    priority: -100
+    then:
+      - wait_until:
+          condition:
+            lambda: 'return esp32_ble::global_ble->is_active();'
+      - lambda: |-
+          uint8_t init_key = ESP_BLE_ENC_KEY_MASK;
+          esp_err_t err = esp_ble_gap_set_security_param(ESP_BLE_SM_SET_INIT_KEY, &init_key, sizeof(init_key));
+          if (err == ESP_OK) {
+            ESP_LOGI("truma", "Identity key will not be shared when pairing");
+          } else {
+            ESP_LOGE("truma", "Could not stop sharing the identity key: %d", err);
+          }
+
+esp32:
+  board: esp32dev        # change this to match your board
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: "PUT_YOUR_OWN_API_KEY_HERE"
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+# Leave this empty: the default scan settings suit the panel best.
+esp32_ble_tracker:
+
+bluetooth_proxy:
+  active: true
+```
+
+**Which `board:` to use**
+
+| Device | `board:` | Status |
+|---|---|---|
+| **M5Stack Atom** (original ESP32) | `m5stack-atom` | ✅ the developer's own proxy, with the `on_boot:` part |
+| **ESP32 NodeMCU WROOM-32** | `esp32dev` | ✅ paired and working for a user, before the `on_boot:` part was added |
+| **M5Stack AtomS3** (ESP32-S3) | `m5stack-atoms3` | ⚪ the code builds for it, no report yet |
+
+Change `board:` to match yours, and use your own API key and Wi-Fi details. If you're
+updating an ESP32 that's already in Home Assistant, keep its existing `name:`, API key
+and any `ota:` password.
+
+The `on_boot:` part lets Truma reconnect by itself. It only works for pairings made after
+it's installed, so **pair again** if the ESP32 was already paired. It may not stop the drop
+itself, and it has been tested on one panel so far:
+[what it does](docs/connectivity.md#the-identity-key-setting).
+
+**Pairing: only this ESP32 should be on**
+
+1. Leave only the new ESP32 on. Unplug every other Bluetooth proxy, and disable any
+   built-in or USB Bluetooth adapter under Settings → Devices & services →
+   **Bluetooth** (⋮ → **Disable**). Turn Bluetooth off on phones and tablets nearby.
+2. If this ESP32 has been paired with the panel before, delete **every** entry for it
+   from the panel's **Connected smartphones** list, then switch the panel off and on.
+3. Put the panel in add-device mode **on the panel itself**, as your phone's Bluetooth
+   is off.
+4. In Home Assistant, add **Truma iNet X for HA**, or use ⋮ → **Reconfigure** if it's
+   already set up, and press **Submit once**. If that fails, a box called
+   **Clear the old pairing saved on my Bluetooth proxies** appears: tick it, put the
+   panel back in add-device mode and submit again.
+5. Once it's connected, check that **Connected via** on the panel's device page names
+   the new ESP32. Then turn everything else back on.
+
+**Why turn the others off?** The pairing is saved only on the adapter or proxy that made
+it, and Home Assistant chooses which one to use. With just one on, it can't pick the
+wrong one.
+
+More detail: [running a proxy](docs/connectivity.md#running-a-proxy).
 
 ## Install
 
@@ -123,11 +225,28 @@ iNet X for HA**, restart Home Assistant. On 2026.10 or older: HACS → ⋮ →
 install and restart. Without either, copy `custom_components/truma_inetx/` into
 `config/custom_components/` and restart.
 
-**Beta versions** (marked as pre-releases on GitHub) are only offered if you ask
-for them: Settings → Devices & services → **Marketplace** → the **Truma iNet X
-for HA** device → enable the **Pre-release** entity, then turn it on. The beta
-then shows under Settings → Updates. On 2026.10 or older, in HACS: ⋮ →
-**Redownload** → **Show beta versions**.
+### Beta versions
+
+**ESP32 Bluetooth proxy testers wanted.** Connecting through an ESPHome proxy is
+still in beta testing. To take part:
+
+- Run the newest version on offer, betas included, and at least **3.8.1b6**. From
+  there on, the diagnostics download records why a connection dropped.
+- Install **ESPHome 2026.12.0 or later** on your ESP32.
+- [Report](https://github.com/darenshaw/truma-inet-x-ha/issues) how it goes, with
+  the diagnostics download if the connection drops
+  ([issue #28](https://github.com/darenshaw/truma-inet-x-ha/issues/28)).
+
+Betas are marked as pre-releases on GitHub and are only offered if you ask for them:
+
+1. **Settings → Devices & services → Marketplace** → the **Truma iNet X for HA**
+   device → enable the **Pre-release** entity, then turn it on.
+2. If a beta newer than your version is out, install it from **Settings → Updates**.
+3. Restart Home Assistant.
+
+On 2026.10 or older, in HACS: ⋮ → **Redownload** → **Show beta versions**, then
+restart. To leave the beta, turn **Pre-release** off again; the next stable
+release is then offered as usual.
 
 ### Switching from the original integration
 
@@ -155,6 +274,10 @@ That comes from Home Assistant, not this integration, and entity ids are not
 affected.
 
 ## Pair
+
+> [!IMPORTANT]
+> **Using an ESP32 proxy?** Turn off every other Bluetooth proxy, adapter and phone
+> nearby before you pair: [the steps](#recommended-a-standalone-esp32-proxy).
 
 The panel uses **Just Works** pairing and bonds only while its add-device
 screen is up:
