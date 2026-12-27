@@ -8,12 +8,14 @@ from homeassistant.components import bluetooth
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import CONF_ADDRESS, EVENT_HOMEASSISTANT_STOP, Platform
-from homeassistant.core import Event, HomeAssistant
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import async_call_later
 from homeassistant.loader import async_get_integration
 
 from .const import (
+    CLOSE_ON_UNLOAD,
     CONF_DETECTED_ONLY,
     DEFAULT_DETECTED_ONLY,
     DOMAIN,
@@ -27,9 +29,17 @@ from .coordinator import (
     device_info_fields,
     registry_device,
 )
+from .offline_alert import OfflineAlert
 from .profiles import rows_for
+from .requirements import RequirementsWatch
+from .requirements import async_remove as async_remove_requirements
 from .timers import TimerManager, async_register_services, async_register_websocket
 from .truma.const import DEV_PANEL
+
+# Coordinators whose session outlives an unload, waiting to be set up again.
+_PARKED = "parked"
+# A reload follows within moments; this only has to be longer than a slow one.
+_PARK_SECONDS = 60
 
 PLATFORMS: list[Platform] = [
     Platform.CLIMATE,
@@ -124,9 +134,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: TrumaConfigEntry) -> boo
         address, None
     )
 
-    coordinator = TrumaCoordinator(hass, entry, address, initial_client=initial_client)
-    await coordinator.async_config_entry_first_refresh()
-    await coordinator.async_start()
+    coordinator = _async_unpark(hass, entry)
+    if coordinator is not None and initial_client is not None:
+        # Paired afresh in between: that link is the one to use.
+        await coordinator.async_stop()
+        coordinator = None
+    if coordinator is not None:
+        LOGGER.debug("Truma %s: reloaded, still connected", coordinator.unique_id)
+        coordinator.async_resume()
+    else:
+        coordinator = TrumaCoordinator(
+            hass, entry, address, initial_client=initial_client
+        )
+        await coordinator.async_config_entry_first_refresh()
+        await coordinator.async_start()
     entry.runtime_data = coordinator
 
     # Everything past this point runs with a live session behind it, and Home
@@ -140,6 +161,59 @@ async def async_setup_entry(hass: HomeAssistant, entry: TrumaConfigEntry) -> boo
         await coordinator.async_stop()
         raise
     return True
+
+
+@callback
+def _async_park(
+    hass: HomeAssistant, entry: TrumaConfigEntry, coordinator: TrumaCoordinator
+) -> bool:
+    """Leave the session running for the setup that follows, if one will.
+
+    Home Assistant applies a changed setting, or an entity switched on, by
+    unloading the entry and setting it up again. Closing the link for that cost
+    a reconnect each time, and a panel that refuses the reconnect (some do,
+    until they are power-cycled) turned a changed setting into an outage. So
+    the coordinator is set aside with its session untouched and the next setup
+    takes it up again.
+
+    Not when the link should close: the entry was switched off, it is about to
+    be paired again, Home Assistant is stopping, or there is no working link to
+    keep -- then a reload is somebody's way of asking for a fresh start. If no
+    setup comes, the session is stopped after ``_PARK_SECONDS``.
+    """
+    data = hass.data.setdefault(DOMAIN, {})
+    close = data.setdefault(CLOSE_ON_UNLOAD, set())
+    if entry.entry_id in close:
+        close.discard(entry.entry_id)
+        return False
+    if entry.disabled_by or hass.is_stopping or not coordinator.data.connected:
+        return False
+
+    async def _expire(_event: object) -> None:
+        if (left := _async_unpark(hass, entry)) is not None:
+            LOGGER.debug("Truma %s: not set up again, stopping", left.unique_id)
+            await left.async_stop()
+
+    unsubs = [
+        async_call_later(hass, _PARK_SECONDS, _expire),
+        hass.bus.async_listen(EVENT_HOMEASSISTANT_STOP, _expire),
+    ]
+    data.setdefault(_PARKED, {})[entry.entry_id] = (coordinator, unsubs)
+    return True
+
+
+@callback
+def _async_unpark(
+    hass: HomeAssistant, entry: TrumaConfigEntry
+) -> TrumaCoordinator | None:
+    """The coordinator set aside for this entry, which is then ours to stop."""
+    parked = hass.data.get(DOMAIN, {}).get(_PARKED, {}).pop(entry.entry_id, None)
+    if parked is None:
+        return None
+    coordinator, unsubs = parked
+    for unsub in unsubs:
+        unsub()
+    return coordinator
 
 
 async def _async_finish_setup(
@@ -188,6 +262,18 @@ async def _async_finish_setup(
     entry.async_on_unload(
         hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _async_stop)
     )
+
+    # Before the platforms, so that a Home Assistant too old to load them still
+    # gets the repair that says so.
+    coordinator.requirements = RequirementsWatch(
+        hass, entry.entry_id, lambda: coordinator.data.connected
+    )
+    entry.async_on_unload(coordinator.requirements.async_stop)
+    await coordinator.requirements.async_start()
+
+    alert = OfflineAlert(hass, entry, coordinator)
+    alert.async_start()
+    entry.async_on_unload(alert.async_stop)
 
     if coordinator.detected_only:
         _async_remove_placeholders(hass, entry, coordinator)
@@ -265,7 +351,9 @@ def _async_remove_placeholders(
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: TrumaConfigEntry) -> bool:
-    """Unload a config entry, stopping the session whatever the platforms do.
+    """Unload a config entry, and stop its session unless a reload can keep it.
+
+    See ``_async_park`` for the reload.
 
     The session is stopped even when a platform refuses to unload. A refusal
     already costs the user the reload -- Home Assistant does not set the entry
@@ -274,8 +362,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: TrumaConfigEntry) -> bo
     ~4 connection slots, so the entry that does not come back cannot be
     reloaded by hand either until Home Assistant is restarted.
     """
+    coordinator = entry.runtime_data
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-    await entry.runtime_data.async_stop()
+    if not (unload_ok and _async_park(hass, entry, coordinator)):
+        await coordinator.async_stop()
     return unload_ok
 
 
@@ -286,6 +376,10 @@ async def async_remove_entry(hass: HomeAssistant, entry: TrumaConfigEntry) -> No
     removed panel never makes.
     """
     from homeassistant.helpers import issue_registry as ir
+
+    if (parked := _async_unpark(hass, entry)) is not None:
+        await parked.async_stop()
+    await async_remove_requirements(hass, entry.entry_id)
 
     # The coordinator's own id for the panel (see TrumaCoordinator.unique_id).
     panel = entry.unique_id or entry.data.get(CONF_ADDRESS)

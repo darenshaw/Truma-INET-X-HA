@@ -36,6 +36,8 @@ def _submit(source: str, *, bonded=False, client=None, crash=False, answer=None)
 
     class _Entries:
         async def async_unload(self, entry_id):
+            # Or the reload would keep the link that pairing needs closed.
+            assert entry_id in flow.hass.data[CF.DOMAIN][CF.CLOSE_ON_UNLOAD]
             did.append("unload")
             entry.state = NOT_LOADED
             return True

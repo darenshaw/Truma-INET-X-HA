@@ -36,6 +36,32 @@ and working its way upstream. Until it lands, a proxy is what works on 6.19+.
 Older reports in this repo claim BlueZ can never do this. Wrong: the adapters
 tested happened to run kernels carrying the regression.
 
+## The requirements check
+
+From 3.9.0b1 the integration checks what it can see of all this, and warns. It never
+blocks: an older setup may work.
+
+| Checked | Warns when |
+| --- | --- |
+| Home Assistant | older than 2025.3 |
+| Each ESPHome Bluetooth proxy | its ESPHome version is older than 2026.12.0, whether or not it hears the panel |
+| Local Bluetooth adapter | the Linux kernel is 6.19 or later and there is no ESPHome proxy |
+| Connections | everything Home Assistant listens with is listen-only (when adding a panel only) |
+
+Adding a panel shows the warnings before the pairing step. After that it checks every
+hour and raises them under Settings → **Repairs**. Each goes away by itself at the next
+check once it is fixed, or select **Ignore**.
+
+The repair for an old proxy offers to start the update, if the proxy's ESPHome update
+entity is enabled and offers a new enough version, or shows the steps. It can also turn the
+proxy off so that the panel uses this computer's own adapter, where there is one that could
+work. That disables the proxy's whole ESPHome device, so everything else on it stops too,
+and the panel has to be paired with the other adapter. Enable it again under Settings →
+Devices & services → ESPHome.
+
+It cannot see a proxy's scan settings, so it won't warn about those (see below). What it
+found is kept for the [diagnostics download](diagnostics.md#the-requirements-record).
+
 ## Who picks the path
 
 **Not the integration.** Home Assistant picks, and re-picks at every connect,
@@ -250,6 +276,12 @@ disconnect**, **Last disconnect reason**, **Failed connects in a row**,
 while the link is down, and their history shows patterns such as a drop at the
 same time every night. The diagnostics download has the
 [last 30 connection events](diagnostics.md#the-connection-record).
+
+**An alert on your phone.** From 3.9.0b1, **Configure** on the integration lists the phones
+that have the Home Assistant app. Tick the ones to tell when the panel has been offline for
+the time you set (2 minutes or more, 10 to begin with). They get one message, and another
+when it is back. Shorter drops send nothing. Home Assistant needs an internet connection
+to reach a phone, and a panel you switch off yourself counts as offline too.
 
 If the integration hears the panel advertising but cannot connect to it
 repeatedly, it raises an issue under Settings → **Repairs** saying so, rather

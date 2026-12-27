@@ -280,7 +280,7 @@ def async_add_per_device(
     coordinator: TrumaCoordinator,
     async_add_entities: Callable[[list[Entity]], None],
     topic: str,
-    param: str,
+    param: str | tuple[str, ...],
     build: Callable[[int], Entity],
 ) -> None:
     """Create one entity per device that publishes a given parameter.
@@ -291,12 +291,14 @@ def async_add_per_device(
     by which one publishes its defining parameter.
     """
     made: set[int] = set()
+    # Several parameters: a device publishing any one of them is the one.
+    params = (param,) if isinstance(param, str) else param
 
     @callback
     def _check() -> None:
         new: list[Entity] = []
         for addr, device in list(coordinator.data.devices.items()):
-            if addr in made or not device.reports(topic, param):
+            if addr in made or not any(device.reports(topic, p) for p in params):
                 continue
             # Same wait as async_add_rows, and this is the path the climate
             # entity is built on -- climate.bus_device_0x0201 is what it cost

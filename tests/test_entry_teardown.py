@@ -25,7 +25,10 @@ What it pins:
 4. the session is stopped even when a platform refuses to unload, and the
    refusal is still reported,
 5. a setup that fails after the session was launched stops it on the way out,
-   since Home Assistant never calls unload for an entry whose setup raised.
+   since Home Assistant never calls unload for an entry whose setup raised,
+6. a reload of a connected entry leaves the session running for the setup that
+   follows, and stops it if none does; an entry switched off, being paired
+   again, not connected or caught by a shutdown is stopped as before.
 
 Run: ``python3 tests/test_entry_teardown.py``
 """
@@ -283,7 +286,7 @@ def test_a_setup_that_fails_late_stops_the_session_it_started() -> None:
         ENTRY._async_finish_setup = _boom
         ENTRY._async_register_card = _returning(None)
         try:
-            entry = SimpleNamespace(data={"address": "AA:BB:CC:DD:EE:FF"},
+            entry = SimpleNamespace(entry_id="e1", data={"address": "AA:BB:CC:DD:EE:FF"},
                                     runtime_data=None)
             raised = None
             try:
@@ -302,6 +305,46 @@ def test_a_setup_that_fails_late_stops_the_session_it_started() -> None:
                 ENTRY._async_finish_setup,
                 ENTRY._async_register_card,
             ) = original
+
+    asyncio.run(run())
+
+
+def test_a_reload_keeps_the_session_and_nothing_else_does() -> None:
+    async def run() -> None:
+        def world(connected=True, disabled=None, stopping=False):
+            coordinator = _Stopped()
+            coordinator.data = SimpleNamespace(connected=connected)
+            coordinator.unique_id = PANEL
+            entry = SimpleNamespace(
+                entry_id="e1", runtime_data=coordinator, disabled_by=disabled)
+            hass = _hass(unload_ok=True)
+            hass.is_stopping = stopping
+            hass.bus = SimpleNamespace(async_listen=lambda *_a: (lambda: None))
+            return hass, entry, coordinator
+
+        hass, entry, coordinator = world()
+        timers = []
+        ENTRY.async_call_later = lambda _h, _s, job: (timers.append(job), lambda: None)[1]
+        assert await ENTRY.async_unload_entry(hass, entry)
+        assert coordinator.stops == 0, "a reload closed a working link"
+        assert ENTRY._async_unpark(hass, entry) is coordinator
+        await timers[0](None)
+        assert coordinator.stops == 0, "the timer stopped a session in use again"
+
+        await ENTRY.async_unload_entry(hass, entry)
+        await timers[1](None)
+        assert coordinator.stops == 1, "no setup came and the session ran on"
+
+        for kw in ({"connected": False}, {"disabled": "user"}, {"stopping": True}):
+            hass, entry, coordinator = world(**kw)
+            await ENTRY.async_unload_entry(hass, entry)
+            assert coordinator.stops == 1, kw
+
+        hass, entry, coordinator = world()
+        hass.data[ENTRY.DOMAIN] = {ENTRY.CLOSE_ON_UNLOAD: {"e1"}}
+        await ENTRY.async_unload_entry(hass, entry)
+        assert coordinator.stops == 1, "the link was kept while pairing again"
+        assert not hass.data[ENTRY.DOMAIN][ENTRY.CLOSE_ON_UNLOAD], "said once, used once"
 
     asyncio.run(run())
 

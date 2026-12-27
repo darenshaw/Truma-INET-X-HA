@@ -11,8 +11,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import TrumaConfigEntry, TrumaCoordinator
-from .entity import TrumaEntity, TrumaParamEntity, async_add_rows
-from .profiles import Row
+from .entity import (
+    TrumaEntity,
+    TrumaParamEntity,
+    async_add_per_device,
+    async_add_rows,
+)
+from .profiles import HEAT_SOURCES, Row, heat_source_missing
 from .truma.const import DEV_PANEL
 
 # Entities are coordinator-driven and have no update() method, so Home
@@ -31,6 +36,13 @@ async def async_setup_entry(
     # whether anything on the bus can be heard at all, so it exists from setup
     # and reports the panel, which is the thing we are connected to.
     async_add_entities([TrumaConnectionSensor(coordinator)])
+    async_add_per_device(
+        coordinator,
+        async_add_entities,
+        "EnergySrc",
+        HEAT_SOURCES,
+        lambda addr: TrumaNoHeatSourceSensor(coordinator, addr),
+    )
     async_add_rows(
         coordinator,
         async_add_entities,
@@ -95,3 +107,23 @@ class TrumaConnectionSensor(TrumaEntity, BinarySensorEntity):
     def is_on(self) -> bool:
         """Whether the BLE link to the panel is up."""
         return self.bus.connected
+
+
+class TrumaNoHeatSourceSensor(TrumaEntity, BinarySensorEntity):
+    """On when heat is asked for and the appliance has no source switched on.
+
+    Gas, diesel and electric can all be off at once, and then nothing heats
+    with the heating showing as on. Not one parameter, so not a table row.
+    """
+
+    _attr_translation_key = "no_heat_source"
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+
+    def __init__(self, coordinator: TrumaCoordinator, addr: int) -> None:
+        """Initialize for one appliance."""
+        super().__init__(coordinator, addr, "no_heat_source")
+
+    @property
+    def is_on(self) -> bool | None:
+        """Whether a heat source needs switching on."""
+        return heat_source_missing(self.bus, self.device)

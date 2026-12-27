@@ -12,6 +12,7 @@ import asyncio
 import json
 import logging
 import uuid
+from typing import TYPE_CHECKING
 
 from bleak_retry_connector import BleakClientWithServiceCache
 from homeassistant.config_entries import ConfigEntry
@@ -65,6 +66,9 @@ from .const import (
 )
 from .truma.const import DEV_BLE_MGMT, DEV_PANEL
 from .truma.protocol import build_write_frame
+
+if TYPE_CHECKING:
+    from .requirements import RequirementsWatch
 
 type TrumaConfigEntry = ConfigEntry[TrumaCoordinator]
 
@@ -360,6 +364,9 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         # not debug logging is on, for the diagnostics download and the
         # diagnostic sensors (issue #28). Recording never touches the link.
         self.history = ConnectionHistory()
+        # Set by __init__.py: what this Home Assistant has against what the
+        # panel needs, which counts connects and drops towards each setup.
+        self.requirements: RequirementsWatch | None = None
         self._store: Store = Store(hass, _STORAGE_VERSION, f"{DOMAIN}_{entry.entry_id}")
         # Everything the store holds: the app identity plus our own
         # bookkeeping. Kept whole so a save never drops a key it did not know.
@@ -517,6 +524,11 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
             LOGGER.debug("Truma %s: could not record %s", self.unique_id, kind, exc_info=True)
             return
         try:
+            if self.requirements is not None and kind in (CONNECTED, DISCONNECTED):
+                self.requirements.note_connection(kind == CONNECTED, fields.get("via"))
+        except Exception:  # noqa: BLE001
+            pass
+        try:
             self.async_update_listeners()
         except Exception:  # noqa: BLE001
             pass
@@ -586,13 +598,28 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
     async def async_start(self) -> None:
         """Load identity and launch the background BLE session."""
         await self._load_stored_state()
-        # Kept so async_stop can end the session itself. Home Assistant
-        # cancels an entry's background tasks on unload, but only *after*
-        # async_unload_entry has returned -- which is too late to be the thing
-        # that closes our link (see async_stop).
-        self._session_task = self.config_entry.async_create_background_task(
-            self.hass, self._run(), name=f"{DOMAIN} session {self.address}"
+        # Kept so async_stop can end the session itself. Not the entry's own
+        # background task: Home Assistant cancels those on every unload, and
+        # over a reload the session carries on (see __init__._async_park).
+        self._session_task = self.hass.async_create_background_task(
+            self._run(), name=f"{DOMAIN} session {self.address}"
         )
+        self._async_watch_adverts()
+
+    @callback
+    def async_resume(self) -> None:
+        """Take up again after a reload that left the session running.
+
+        What an unload undid, and what a new coordinator would have read
+        afresh from the options. The session itself never noticed.
+        """
+        self._detected_only = bool(
+            self.config_entry.options.get(CONF_DETECTED_ONLY, DEFAULT_DETECTED_ONLY)
+        )
+        self._async_watch_adverts()
+
+    @callback
+    def _async_watch_adverts(self) -> None:
         self.config_entry.async_on_unload(
             async_track_panel_heard(self.hass, self.unique_id, self._on_panel_heard)
         )

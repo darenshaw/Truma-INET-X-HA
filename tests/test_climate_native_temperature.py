@@ -5,7 +5,7 @@ Why (Home Assistant 2026.11, in the log of every install): the climate
 entity's ``current_temperature``, ``target_temperature`` and
 ``_attr_temperature_unit`` are deprecated in favour of ``native_`` names, and
 stop working in 2027.11 -- which would leave the room climate with no reading
-and no setpoint. hacs.json still declares 2024.12, where only the old names
+and no setpoint. hacs.json still declares 2025.3, where only the old names
 exist, so both kinds of Home Assistant have to be served.
 
 What it pins, by loading the real climate module against each:

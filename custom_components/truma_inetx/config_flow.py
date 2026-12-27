@@ -41,9 +41,22 @@ from .bt import (
     async_sweep_for_names_soon,
     is_panel_advert,
 )
-from .const import CONF_DETECTED_ONLY, DEFAULT_DETECTED_ONLY, DOMAIN, LOGGER
+from .const import (
+    CLOSE_ON_UNLOAD,
+    CONF_DETECTED_ONLY,
+    DEFAULT_DETECTED_ONLY,
+    DOMAIN,
+    LOGGER,
+)
 from .coordinator import CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL
+from .offline_alert import (
+    CONF_ALERT_AFTER,
+    CONF_ALERT_PHONES,
+    DEFAULT_ALERT_AFTER,
+    async_phones,
+)
 from .pairing import ensure_bonded
+from .requirements import INSTALL_STEPS, async_install_check
 from .slots import all_full, async_slot_uses
 
 # How long the pairing step busy-loops Pair() while the panel is in add-device
@@ -55,14 +68,17 @@ CONF_FORGET_BOND = "forget_bond"
 
 
 class TrumaOptionsFlow(OptionsFlow):
-    """How often to talk to the panel, and which entities to create."""
+    """How often to talk to the panel, which entities to create, who to alert."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Ask for the poll interval."""
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            # Merged, so that fields not shown (see below) keep their values.
+            return self.async_create_entry(
+                data={**self.config_entry.options, **user_input}
+            )
 
         current = self.config_entry.options.get(
             CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL
@@ -70,17 +86,28 @@ class TrumaOptionsFlow(OptionsFlow):
         detected_only = self.config_entry.options.get(
             CONF_DETECTED_ONLY, DEFAULT_DETECTED_ONLY
         )
-        return self.async_show_form(
-            step_id="init",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_POLL_INTERVAL, default=current): vol.All(
-                        vol.Coerce(int), vol.Range(min=0, max=86400)
-                    ),
-                    vol.Required(CONF_DETECTED_ONLY, default=detected_only): bool,
-                }
+        fields: dict[Any, Any] = {
+            vol.Required(CONF_POLL_INTERVAL, default=current): vol.All(
+                vol.Coerce(int), vol.Range(min=0, max=86400)
             ),
-        )
+            vol.Required(CONF_DETECTED_ONLY, default=detected_only): bool,
+        }
+        chosen = list(self.config_entry.options.get(CONF_ALERT_PHONES) or ())
+        phones = async_phones(self.hass)
+        # A chosen phone that is gone just now stays listed, or saving would
+        # refuse it as a value the form does not offer.
+        phones |= {phone: phone for phone in chosen if phone not in phones}
+        if phones:
+            from homeassistant.helpers import config_validation as cv
+
+            after = self.config_entry.options.get(CONF_ALERT_AFTER, DEFAULT_ALERT_AFTER)
+            fields[vol.Optional(CONF_ALERT_PHONES, default=chosen)] = cv.multi_select(
+                phones
+            )
+            fields[vol.Required(CONF_ALERT_AFTER, default=after)] = vol.All(
+                vol.Coerce(int), vol.Range(min=2, max=1440)
+            )
+        return self.async_show_form(step_id="init", data_schema=vol.Schema(fields))
 
 
 class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -102,6 +129,9 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
         self._name: str | None = None
         self._address: str | None = None
         self._pairing_failed = False
+        # Warnings still to show before the pairing step; None until checked.
+        self._warnings: list[str] | None = None
+        self._warning_names: dict[str, str] = {}
 
     async def async_step_bluetooth(
         self, discovery_info: BluetoothServiceInfoBleak
@@ -191,7 +221,7 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
                 or context.get("dismiss_protected")
                 # Older Home Assistant does not set that flag. Being on the
                 # pairing step says the same: the user has submitted the card.
-                or flow.get("step_id") == "pair"
+                or flow.get("step_id") in ("pair", *INSTALL_STEPS)
             ):
                 return "card_in_progress"
             LOGGER.debug(
@@ -213,12 +243,55 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
             self._address = self._discovery_info.address
             # The card can outlive the address it was created with.
             self._refresh_address()
-            return await self.async_step_pair()
+            return await self._async_warn_then_pair()
         self._set_confirm_only()
         return self.async_show_form(
             step_id="confirm",
             description_placeholders={"name": self._name},
         )
+
+    async def _async_warn_then_pair(self) -> ConfigFlowResult:
+        """Show each requirement that is not met, then pair whatever it was.
+
+        Only when a panel is being added. A re-pair skips it: that panel has
+        the same warnings as repairs already.
+        """
+        if self._warnings is None:
+            self._warnings, self._warning_names = async_install_check(self.hass)
+        elif not self._warnings:
+            # Reading them took time, and the address rotates.
+            self._refresh_address()
+        if not self._warnings:
+            return await self.async_step_pair()
+        return self.async_show_form(
+            step_id=self._warnings.pop(0),
+            data_schema=vol.Schema({}),
+            description_placeholders=self._warning_names,
+        )
+
+    async def async_step_old_home_assistant(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Home Assistant is older than the integration needs."""
+        return await self._async_warn_then_pair()
+
+    async def async_step_old_proxy(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """A Bluetooth proxy runs an ESPHome version with known faults."""
+        return await self._async_warn_then_pair()
+
+    async def async_step_dongle_kernel(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """A dongle, no proxy, and a kernel that can't reconnect through one."""
+        return await self._async_warn_then_pair()
+
+    async def async_step_listen_only(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Nothing Home Assistant listens with can make a connection."""
+        return await self._async_warn_then_pair()
 
     def _refresh_address(self) -> None:
         """Dial the address the panel is advertising now, not the card's.
@@ -270,7 +343,7 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
             self._abort_if_unique_id_configured(updates={CONF_ADDRESS: info.address})
             self._name = name
             self._address = info.address
-            return await self.async_step_pair()
+            return await self._async_warn_then_pair()
 
         configured_names = self._async_current_ids()
         await self._collect_discovered(configured_names)
@@ -358,6 +431,9 @@ class TrumaConfigFlow(ConfigFlow, domain=DOMAIN):
             unloaded = False
             try:
                 if entry is not None and entry.state is ConfigEntryState.LOADED:
+                    self.hass.data.setdefault(DOMAIN, {}).setdefault(
+                        CLOSE_ON_UNLOAD, set()
+                    ).add(entry.entry_id)
                     unloaded = await self.hass.config_entries.async_unload(
                         entry.entry_id
                     )

@@ -55,6 +55,7 @@ Every entity sits on the bus device that reported it, below the panel — see
 | Timer *name* | `switch` | On the **Timers (HA)** device, one per Home Assistant timer: arms or disarms it. Set up on the timers card or with the **Set timer** / **Delete timer** actions |
 | Panel clock | `sensor` | Diagnostic — the clock the timers fire off, as the panel keeps it. The integration sets it at every connect, so a timer an hour out has something to look at |
 | Demo mode | `binary_sensor` | Diagnostic — whether the panel is staging its readings instead of measuring them. Read here, never written |
+| No heat source selected | `binary_sensor` | On when heating or hot water is on and every heat source the heater has (gas, diesel, electric) is off, so nothing can heat. From 3.9.0b1; the basic card shows it as a warning |
 | Requesting energy | `binary_sensor` | Diagnostic — whether the appliance is asking for gas, diesel or electricity right now, on the appliance asking |
 | Logic supply | `sensor` | Diagnostic, disabled by default — V, the panel's 5 V rail beside its 12 V supply |
 | Time since last touched | `sensor` | Diagnostic, disabled by default — seconds since anybody used the panel. Off because it counts up on every update |

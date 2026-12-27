@@ -18,7 +18,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .bus import ActiveState, Bus
 from .coordinator import TrumaConfigEntry, TrumaCoordinator
 from .entity import TrumaEntity, async_add_per_device
-from .profiles import energy_presets
+from .profiles import energy_presets, heat_source_missing
 
 # Home Assistant 2026.11 moved the climate entity's temperatures to ``native_``
 # names, as sensors did long ago: the entity reports in its own unit and Home
@@ -28,7 +28,7 @@ from .profiles import energy_presets
 # reading and no setpoint.
 #
 # Asked of the type rather than of the version number, the way the coordinator
-# asks DeviceInfo about ``via_device_id``: hacs.json still declares 2024.12, and
+# asks DeviceInfo about ``via_device_id``: hacs.json still declares 2025.3, and
 # a Home Assistant that predates the native names reads only the old ones. So
 # the native names are always what this entity defines, and the old ones are
 # kept as aliases of them only where nothing else would read the value.
@@ -428,6 +428,12 @@ class TrumaClimate(TrumaEntity, ClimateEntity):
             ):
                 return name
         return None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, bool] | None:
+        """Whether a heat source needs switching on, for the card to say so."""
+        missing = heat_source_missing(self.bus, self.device)
+        return None if missing is None else {"no_heat_source": missing}
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         """Choose the heat source. Does not switch the heating on or off.

@@ -5,6 +5,40 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.9.0b1 — 2026-12-27 (beta)
+
+Everything in 3.8.1, plus a check of what the panel needs, a phone alert, a heat source
+warning, and settings changes that no longer drop the connection. Tested offline only.
+
+### Added
+- **Phone alert when Truma goes offline.** Under the integration's **Configure**, tick the
+  phones to tell and how long it must be offline first (10 minutes to begin with). You get
+  one message then, and one when it is back. Off until you tick a phone.
+- **Warning when no heat source is on.** With heating or hot water on and gas, diesel and
+  electric all off, nothing heats. The basic card now says so, and a **No heat source
+  selected** sensor on the heater can be used in automations.
+- **A minimum requirements check.** It looks at the Home Assistant version, the ESPHome
+  version of each Bluetooth proxy (2026.12.0 or later), whether anything here can connect
+  to the panel at all, and whether a local Bluetooth adapter is on its own on Linux kernel
+  6.19 or later. Adding a panel shows a warning before pairing, and you can always carry on.
+  After that it checks every hour and raises a repair, which clears itself once fixed.
+- **Choices for an old proxy**, on its repair: start the update where Home Assistant offers
+  it, see the steps, turn the proxy off and use this computer's Bluetooth where that could
+  work, or carry on. Nothing is updated or turned off without a second confirmation.
+- **The result is kept for the diagnostics download**: the first check and each change
+  since, with the versions, which adapter carried the panel, when it was last connected
+  and how many times it dropped on each setup. Unlike the connection record it survives a
+  restart. Bluetooth addresses are left out.
+
+### Changed
+- **Changing a setting keeps Truma connected.** Options that reload the integration,
+  switching an entity on, and **Reload** used to close the Bluetooth connection and make a
+  new one, which some panels refuse until they are power-cycled. The connection now carries
+  on through it. Pairing again, disabling the integration and restarting Home Assistant
+  still close it.
+- **Home Assistant 2025.3 is the oldest supported version.** HACS was told 2024.12, but the
+  entities have needed 2025.3 for some time and fail to load before it.
+
 ## 3.8.1 — 2026-12-27
 
 Everything from the 3.8.1 betas below. It makes connection problems easier to recover
@@ -45,7 +79,6 @@ panel.
 - [Connectivity](docs/connectivity.md): a standalone ESP32 proxy with full code, which
   equipment to use, and ESPHome 2026.12.0 or later.
 - The README and [Alde page](docs/alde-3020.md) say which Alde control panel is needed.
-
 ## 3.8.1b6 — 2026-12-26 (beta)
 
 Everything in 3.8.1b5, plus one fix. Tested offline only.
