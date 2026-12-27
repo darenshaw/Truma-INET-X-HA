@@ -230,8 +230,8 @@ install and restart. Without either, copy `custom_components/truma_inetx/` into
 **ESP32 Bluetooth proxy testers wanted.** Connecting through an ESPHome proxy is
 still in beta testing. To take part:
 
-- Run the newest version on offer, betas included, and at least **3.8.1b6**. From
-  there on, the diagnostics download records why a connection dropped.
+- Run **3.8.1 or later**. From there on, the diagnostics download records why
+  a connection dropped.
 - Install **ESPHome 2026.12.0 or later** on your ESP32.
 - [Report](https://github.com/darenshaw/truma-inet-x-ha/issues) how it goes, with
   the diagnostics download if the connection drops

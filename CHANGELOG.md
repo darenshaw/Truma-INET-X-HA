@@ -5,6 +5,43 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.8.1 — 2026-12-27
+
+Everything from the 3.8.1 betas below. It makes connection problems easier to recover
+from and to diagnose.
+
+Tested on an Alde Compact 3020 HE, through a USB Bluetooth adapter and through an ESP32
+proxy with the `on_boot:` code. On the proxy the connection still dropped briefly a few
+times overnight, and came back by itself in about 45 seconds each time. A Combi 4 user
+reports about 31 hours connected through an ESP32 proxy on 3.8.1b6. The session restart
+below has not been needed on our own hardware yet, so here it is covered by offline tests
+only.
+
+**Using an ESP32 proxy is still in beta testing.** Updating the integration is not enough
+on its own: the proxy needs the
+[`on_boot:` code](README.md#recommended-a-standalone-esp32-proxy), then a fresh pairing.
+
+### Added
+- Diagnostic sensors on the panel: Last disconnect, Last disconnect reason, Failed
+  connects in a row, Connected via, and Signal strength (off by default).
+- A connection record in the diagnostics download: the last 30 connects, drops and failed
+  attempts with reasons, plus details of each ESPHome proxy and what is using its
+  connections.
+- A plain-words repair card when connects keep failing with the panel in range.
+
+### Changed
+- A session that stalls is restarted without closing the Bluetooth link, because closing
+  it can make the panel refuse new connections.
+- A failed pairing says when the Bluetooth proxy has no free connection.
+- The log says who closed the link: this integration, or something outside it.
+
+### Fixed
+- No empty Outside temperature sensor on a panel with no outdoor sensor wired to it.
+
+### Documentation
+- [Connectivity](docs/connectivity.md): a standalone ESP32 proxy with full code, which
+  equipment to use, and ESPHome 2026.12.0 or later.
+
 ## 3.8.1b6 — 2026-12-26 (beta)
 
 Everything in 3.8.1b5, plus one fix. Tested offline only.
