@@ -13,9 +13,9 @@ from and to diagnose.
 Tested on an Alde Compact 3020 HE, through a USB Bluetooth adapter and through an ESP32
 proxy with the `on_boot:` code. On the proxy the connection still dropped briefly a few
 times overnight, and came back by itself in about 45 seconds each time. A Combi 4 user
-reports about 31 hours connected through an ESP32 proxy on 3.8.1b6. The session restart
-below has not been needed on our own hardware yet, so here it is covered by offline tests
-only.
+also reports about 31 hours without noticing a lost connection, through an ESP32 that
+doesn't have that code yet. The session restart below has not been needed on our own
+hardware yet, so here it is covered by offline tests only.
 
 **Using an ESP32 proxy is still in beta testing.** Updating the integration is not enough
 on its own: the proxy needs the
