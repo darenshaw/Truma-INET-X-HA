@@ -13,6 +13,9 @@
 > source priority, outside temperature and an air-heating flag. A user
 > reports 3.8 working on a **Truma Combi 6 E**.
 >
+> **Alde heaters also need an Alde 3020 or 3030 control panel**, alongside the Truma
+> iNet X panel.
+>
 > **Every entity on an Alde setup, what it does, and how to set the temperature:
 > [Alde Compact 3020](docs/alde-3020.md).**
 >
@@ -51,7 +54,8 @@ behind an iNet X panel. Developed against an iNet X with an **Alde 3030 Plus
 control panel and an Alde Compact 3020 HE boiler**, checked on a Truma
 Combi 4, and reported working by a user on a Combi 6 E; see
 [supported hardware](#supported-hardware) for what has been
-measured on which boiler. Reports from other setups are welcome.
+measured on which boiler. An Alde also needs its own Alde 3020 or 3030 control
+panel. Reports from other setups are welcome.
 
 > ### ⚠️ Updating from 0.8.x: **every entity id changes**
 >
@@ -66,7 +70,11 @@ measured on which boiler. Reports from other setups are welcome.
 
 ## What you need
 
-One of these two:
+- **A Truma iNet X panel.**
+- **For an Alde heater, an Alde 3020 or 3030 control panel as well.** A Truma Combi
+  doesn't need one.
+
+And one of these two to connect to the iNet X panel:
 
 - **An ESP32 Bluetooth proxy running [our full code](#recommended-a-standalone-esp32-proxy).**
   It works on any Home Assistant system. A standard ESPHome proxy without the code can
@@ -75,7 +83,7 @@ One of these two:
   [Home Assistant's lists](#choosing-bluetooth-hardware), with Home Assistant running on
   a Linux kernel below 6.19.
 
-Please check you have one of these before reporting a connection problem.
+Please check you have all of this before reporting a connection problem.
 
 On kernel 6.19+ a local adapter usually does not work: [reaching the panel](docs/connectivity.md) has the kernel
 commits, the proxy config and how Home Assistant picks the path.
@@ -230,8 +238,8 @@ install and restart. Without either, copy `custom_components/truma_inetx/` into
 **ESP32 Bluetooth proxy testers wanted.** Connecting through an ESPHome proxy is
 still in beta testing. To take part:
 
-- Run the newest version on offer, betas included, and at least **3.8.1b6**. From
-  there on, the diagnostics download records why a connection dropped.
+- Run **3.8.1 or later**. From there on, the diagnostics download records why
+  a connection dropped.
 - Install **ESPHome 2026.12.0 or later** on your ESP32.
 - [Report](https://github.com/darenshaw/truma-inet-x-ha/issues) how it goes, with
   the diagnostics download if the connection drops
@@ -307,7 +315,7 @@ report yet
 
 | Hardware | Fuel | Status |
 |---|---|---|
-| **Alde Compact 3020 HE / 3020 Plus** | Gas + electric (1 / 2 / 3 kW) | ✅ the developer's own van |
+| **Alde Compact 3020 HE / 3020 Plus**, with an Alde 3020 or 3030 control panel | Gas + electric (1 / 2 / 3 kW) | ✅ the developer's own van (3030 Plus control panel) |
 | **Truma Combi 4 / 6** | Gas | ✅ Combi 4  · ⚪ Combi 6 |
 | **Truma Combi 4 E / 6 E** | Gas + electric (900 / 1800 W) | ✅ Combi 6 E (3.8, reported by a user)  · 🔵 Combi 4 E |
 | **Truma Combi D 4 / D 6** | Diesel | 🔵 (Combi D 4 GEN2 measured) |
