@@ -395,8 +395,8 @@ happening and before Home Assistant restarts. It includes the last 30 connects,
 drops and failed attempts, so for a dropped connection it is usually all that
 is needed.
 
-Issues are public. Bluetooth addresses are removed from the file, but serial
-numbers are not. For a security problem, please follow the
+Issues are public. Bluetooth addresses are removed from the file, and from 3.8.2
+serial numbers are too. For a security problem, please follow the
 [security policy](SECURITY.md) instead.
 
 The file holds everything the panel reports, and what it says each value means:

@@ -5,6 +5,19 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.8.2 — 2026-12-27
+
+3.8.1 with one privacy change, and nothing else.
+
+### Changed
+- The diagnostics download no longer contains the serial numbers of your panel and
+  appliances, or the panel's unique ID and certificate fingerprint. These files are often
+  posted in public. Labels such as "LC-Rechts" on gas bottle sensors stay, and the serial
+  numbers are still on each device's page in Home Assistant.
+
+A file downloaded with an older version still contains them, so please don't post one of
+those in public without removing them first.
+
 ## 3.8.1 — 2026-12-27
 
 Everything from the 3.8.1 betas below. It makes connection problems easier to recover

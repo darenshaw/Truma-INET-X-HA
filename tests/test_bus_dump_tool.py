@@ -24,7 +24,7 @@ the way a person would.
 What it pins:
 
 1. what diagnostics.py writes is what from_diagnostics reads: devices with
-   their names, serials and parameter descriptions, not a flat list,
+   their names and parameter descriptions, not a flat list,
 2. the launcher loads and exits cleanly on it,
 3. and a structured value survives the round trip, printed as it arrived,
    because a dump is for seeing what the panel really sent.
@@ -121,7 +121,8 @@ def test_a_download_reads_back_into_a_dump() -> None:
 
     # Devices, named by the bus, each with its own parameters under it.
     assert "0x0101" in out and "iNet X Panel" in out, out
-    assert "23456789" in out, out
+    # The serial number does not travel in a download; that there was one does.
+    assert "23456789" not in out and "serial **REDACTED**" in out, out
     assert "0x0201" in out and "Combi D 4 GEN2" in out, out
     # A device that names itself nothing is still a device here: the dump is
     # the bus as it arrived, not as Home Assistant presents it.

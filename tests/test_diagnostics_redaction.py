@@ -27,9 +27,11 @@ What it pins:
 1. an address a *device* published is gone, wherever in the bus it sits,
 2. every spelling is caught, including the panel's advertised name, and
    including values no key name could have found,
-3. what a reader actually needs -- serials, labels, readings, the address
-   *type* -- survives the pass,
-4. and the redacted download still reads back into a bus.
+3. so is whatever names one particular unit: serial numbers in either
+   spelling, the unique id and the certificate thumbprint,
+4. what a reader actually needs -- labels, readings, the address *type* --
+   survives the pass,
+5. and the redacted download still reads back into a bus.
 
 Run: ``python3 tests/test_diagnostics_redaction.py``
 """
@@ -81,9 +83,9 @@ def _bus() -> object:
         bus.update(topic, param, value, addr)
 
     report(PANEL, "Identify", "Name", "iNet X Panel")
-    report(PANEL, "Identify", "SerialNr", "IPBMTEU-A-34317973")
+    report(PANEL, "Identify", "SerialNr", "IPBXXEU-A-12345678")
     report(HEATER, "Identify", "Name", "Combi 6 E")
-    report(HEATER, "Identify", "SerialNr", "CBG04EU-E-35008040")
+    report(HEATER, "Identify", "SerialNr", "CBGXXEU-E-87654321")
 
     for addr, label, ble in (
         (BOTTLE_RIGHT, "Rechts", RIGHT_ADDR),
@@ -136,10 +138,9 @@ def test_an_address_a_device_published_is_gone() -> None:
 def test_nothing_a_reader_needs_goes_with_it() -> None:
     """The pass is a value hunt, so it must not cost the evidence.
 
-    A dump is only worth having for what it says about the vehicle. Serial
-    numbers pin hardware rather than a location and are how two devices of one
-    class are told apart after a re-pairing, the owner's own label is how
-    anybody knows which bottle is which, and the address *type* is what said
+    A dump is only worth having for what it says about the vehicle. The
+    owner's own label is how anybody knows which bottle is which, also where a
+    bottle sensor gives it in place of a serial, and the address *type* is what said
     these were public addresses rather than rotating ones -- which is the
     finding in #35, not a detail of it.
     """
@@ -147,12 +148,55 @@ def test_nothing_a_reader_needs_goes_with_it() -> None:
     right = devices["0x0603"]["params"]
 
     assert right["Identify.SerialNr"] == "LC-Rechts"
+    assert devices["0x0603"]["serial"] == "LC-Rechts"
     assert right["GasBtl.Name"] == "Rechts"
     assert right["GasBtl.FillLevelP"] == 100
     assert right["BluetoothDevice.BleAddressType"] == 0
-    assert devices["0x0201"]["params"]["Identify.SerialNr"] == "CBG04EU-E-35008040"
     # The panel's product name is not its advertised name and stays too.
     assert devices["0x0101"]["params"]["Identify.Name"] == "iNet X Panel"
+
+
+def test_what_names_one_unit_is_gone() -> None:
+    """Serial numbers and unit ids, in every place a download can hold them."""
+    bus = _bus()
+    secrets = {
+        "SerialNumber": "FRSH-0042-998877",
+        "UniqueID": "11111111-2222-4333-8444-555555555555.device.id.ip.inetx",
+        "CertThumb": "abcDEF_ghiJKL-mnoPQRstuVWXyz",
+    }
+    for param, value in secrets.items():
+        bus.update("Identify", param, value, 0x0405)
+    # Digits only, and as a number rather than a string.
+    bus.update("Identify", "SerialNr", 44556677, 0x0202)
+    bus.unattributed["Identify.SerialNr"] = "ABCD-E-31415926"
+    # The panel's own serial again, under a name that says nothing.
+    bus.update("System", "Note", ["unit IPBXXEU-A-12345678 ok"], PANEL)
+
+    download = _download(bus)
+    blob = json.dumps(download)
+    for secret in (
+        *secrets.values(),
+        "IPBXXEU-A-12345678",
+        "CBGXXEU-E-87654321",
+        "44556677",
+        "ABCD-E-31415926",
+    ):
+        assert secret not in blob, f"{secret} is in the download"
+
+    devices = download["bus"]["devices"]
+    # Masked rather than missing: "has a serial" is still evidence.
+    assert devices["0x0101"]["params"]["Identify.SerialNr"] == DIAG.REDACTED
+    assert devices["0x0101"]["serial"] == DIAG.REDACTED
+    assert devices["0x0201"]["serial"] == DIAG.REDACTED
+    assert devices["0x0101"]["params"]["System.Note"] == [f"unit {DIAG.REDACTED} ok"]
+    # The live bus is what the device pages read; the download must not have
+    # touched it.
+    assert bus.device(PANEL).serial == "IPBXXEU-A-12345678"
+
+
+def test_a_label_is_not_a_serial() -> None:
+    for label in ("LC-Rechts", "LC-Links", "LC-2", "", None, 0):
+        assert DIAG.redact_unit_ids({"serial": label}) == {"serial": label}
 
 
 def test_every_spelling_is_caught_wherever_it_sits() -> None:

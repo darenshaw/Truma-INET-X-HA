@@ -40,9 +40,8 @@ Bus addresses are reassigned when a device is re-paired, so a re-pairing means
 new Home Assistant devices and new entities. The label survives it — it is
 stored in the device and comes back with it — the address does not, so two
 identical bottles that swap addresses keep their own names. If your devices
-publish no label, take a [diagnostics download](diagnostics.md) *before*
-re-pairing: it lists each address with the serial number that answered on it,
-and the serial is on each device page afterwards.
+publish no label, note the serial number on each device's page *before*
+re-pairing, and match it against the device pages afterwards.
 
 Entity ids changed with this shape in the 0.9.0 betas — see
 [upgrading](upgrading.md).
