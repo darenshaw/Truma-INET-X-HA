@@ -5,6 +5,20 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.9.0b3 — 2026-12-30 (beta)
+
+Lights, solar charging and battery type for vans whose electrics are connected to the
+iNet X panel.
+
+### Added
+- **Internal lights** and **External lights** switches, on vans whose electrical block
+  reports them. Truma says on-board electronics need an iNet X Pro Panel. Tested offline
+  only: not yet tried on a van.
+- **Grey water heating**, a read-only on/off sensor for what looks like the grey water
+  tank's frost protection.
+- **Solar charging current** and **Leisure battery type**, where the electrical block
+  reports them. The solar figure has not been checked against a real charge yet.
+
 ## 3.9.0b2 — 2026-12-27 (beta)
 
 3.9.0b1 with the privacy change from 3.8.2 and two small additions. Tested offline only.

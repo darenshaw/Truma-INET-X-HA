@@ -128,6 +128,8 @@ PARAM_VALIDATION = {
     "EnergySrc.GasLevel": [0, 1],
     "EnergySrc.ElectricLevel": [0, 1, 2],
     "Switches.FreshWaterPump": [0, 1],
+    "Switches.InternalLights": [0, 1],
+    "Switches.ExternalLights": [0, 1],
     "FreshWater.Autofill": [0, 1],
 }
 

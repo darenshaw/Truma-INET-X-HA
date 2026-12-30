@@ -22,6 +22,9 @@
       "switch_outputs": {
         "default": "mdi:electric-switch"
       },
+      "grey_water_heating": {
+        "default": "mdi:snowflake-thermometer"
+      },
       "air_circulation_active": {
         "default": "mdi:fan"
       },
@@ -138,6 +141,12 @@
       "leisure_battery_capacity": {
         "default": "mdi:battery-high"
       },
+      "leisure_battery_type": {
+        "default": "mdi:car-battery"
+      },
+      "solar_charging_current": {
+        "default": "mdi:solar-power"
+      },
       "raw_parameter": {
         "default": "mdi:code-braces"
       },
@@ -181,6 +190,12 @@
       },
       "water_pump": {
         "default": "mdi:water-pump"
+      },
+      "internal_lights": {
+        "default": "mdi:lightbulb-group"
+      },
+      "external_lights": {
+        "default": "mdi:outdoor-lamp"
       },
       "ambient_light": {
         "default": "mdi:lightbulb"

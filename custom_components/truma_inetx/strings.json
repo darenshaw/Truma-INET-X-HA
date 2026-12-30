@@ -151,6 +151,9 @@
       "switch_outputs": {
         "name": "Switch outputs active"
       },
+      "grey_water_heating": {
+        "name": "Grey water heating"
+      },
       "air_circulation_active": {
         "name": "Air circulation"
       },
@@ -316,6 +319,18 @@
       "leisure_battery_capacity": {
         "name": "Leisure battery capacity"
       },
+      "leisure_battery_type": {
+        "name": "Leisure battery type",
+        "state": {
+          "agm": "AGM",
+          "gel": "Gel",
+          "lead_acid": "Lead-acid",
+          "lifepo4": "LiFePO4"
+        }
+      },
+      "solar_charging_current": {
+        "name": "Solar charging current"
+      },
       "raw_parameter": {
         "name": "{parameter} (raw)"
       },
@@ -362,6 +377,12 @@
       },
       "water_pump": {
         "name": "Fresh water pump"
+      },
+      "internal_lights": {
+        "name": "Internal lights"
+      },
+      "external_lights": {
+        "name": "External lights"
       },
       "ambient_light": {
         "name": "Ambient light"

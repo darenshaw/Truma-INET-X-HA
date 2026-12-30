@@ -337,6 +337,13 @@ report yet
 | **Nordelettronica NE315** Gen2 | 🟡 leisure battery, D+, 12 V supply, |
 | **Truma LevelControl** gas bottle sensors | ✅ two bottles, named per bottle |
 | Fresh and grey water tank sensors | ⚪ mapped, no report yet |
+| Van lights, inside and outside | ⚪ mapped from a Nordelettronica NE315 Gen2, switching not tried yet |
+
+**Lights and the water pump depend on your panel.** Truma says: "On-board electronics
+are only integrated in the iNet X Pro Panel"
+([Truma](https://camp.truma.com/en/inetx/)). The standard panel's menu can list these
+switches too, but that doesn't mean they will work. This integration shows them on any
+panel that reports them.
 
 Have something not listed, or marked ⚪? Please [open an issue](https://github.com/darenshaw/truma-inet-x-ha/issues)
 with what the device page shows, so it can be moved up the list.
