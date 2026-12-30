@@ -22,6 +22,7 @@ from .const import (
     LOGGER,
     PLACEHOLDER_GROUPS,
     cannot_connect_issue_id,
+    proxy_offline_issue_id,
 )
 from .coordinator import (
     TrumaConfigEntry,
@@ -30,6 +31,8 @@ from .coordinator import (
     registry_device,
 )
 from .offline_alert import OfflineAlert
+from .panel_timeline import PanelTimeline
+from .panel_timeline import async_remove as async_remove_timeline
 from .profiles import rows_for
 from .requirements import RequirementsWatch
 from .requirements import async_remove as async_remove_requirements
@@ -271,6 +274,10 @@ async def _async_finish_setup(
     entry.async_on_unload(coordinator.requirements.async_stop)
     await coordinator.requirements.async_start()
 
+    coordinator.timeline = PanelTimeline(hass, entry.entry_id, coordinator)
+    entry.async_on_unload(coordinator.timeline.async_stop)
+    await coordinator.timeline.async_start()
+
     alert = OfflineAlert(hass, entry, coordinator)
     alert.async_start()
     entry.async_on_unload(alert.async_stop)
@@ -380,8 +387,10 @@ async def async_remove_entry(hass: HomeAssistant, entry: TrumaConfigEntry) -> No
     if (parked := _async_unpark(hass, entry)) is not None:
         await parked.async_stop()
     await async_remove_requirements(hass, entry.entry_id)
+    await async_remove_timeline(hass, entry.entry_id)
 
     # The coordinator's own id for the panel (see TrumaCoordinator.unique_id).
     panel = entry.unique_id or entry.data.get(CONF_ADDRESS)
     if panel:
         ir.async_delete_issue(hass, DOMAIN, cannot_connect_issue_id(panel))
+        ir.async_delete_issue(hass, DOMAIN, proxy_offline_issue_id(panel))

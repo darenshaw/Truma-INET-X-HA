@@ -227,6 +227,7 @@ async def async_get_config_entry_diagnostics(
         version = None
     history = getattr(coordinator, "history", None)
     requirements = getattr(coordinator, "requirements", None)
+    timeline = getattr(coordinator, "timeline", None)
     # Unit ids first: a serial that happened to hold something address-shaped
     # would otherwise reach the second pass half masked.
     return redact_addresses(redact_unit_ids({
@@ -256,6 +257,9 @@ async def async_get_config_entry_diagnostics(
         # What this Home Assistant has against what the panel needs, now and at
         # each change since the first day (see requirements.py).
         "requirements": requirements.as_dict() if requirements is not None else None,
+        # And the panel's own side: software updates, values that are new, and
+        # faults, each with when (see panel_timeline.py).
+        "panel_timeline": timeline.as_dict() if timeline is not None else None,
         "last_update_success": coordinator.last_update_success,
         # Which kind of address this host connects on ("identity" or "rpa"),
         # learned from the first session that worked. Not identifying -- it

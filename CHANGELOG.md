@@ -5,6 +5,22 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.9.0b4 — 2026-12-30 (beta)
+
+Panel software tested up to: **3.6.18.1** (with 3.9.0b3).
+
+### Added
+- **A panel timeline in the diagnostics download** (`panel_timeline`): when the panel's
+  software and error catalogue changed, which values are new since, faults coming and
+  going, and the panel's local time against UTC. It survives a restart, so a problem can
+  be matched to a panel update. No serial numbers or names are kept.
+
+### Fixed
+- **No more request to pair again when the Bluetooth proxy is offline.** With the ESP32
+  off the Wi-Fi, Home Assistant still counted the panel as in range and asked for a new
+  pairing. A repair now says the proxy is offline and what to check, and goes away when
+  the panel reconnects.
+
 ## 3.9.0b3 — 2026-12-30 (beta)
 
 Lights, solar charging and battery type for vans whose electrics are connected to the

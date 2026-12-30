@@ -270,6 +270,11 @@ which adapter or proxy hears the panel, how strongly, and how many connections
 each is using, with whether any is full. It clears itself on the next good
 connect.
 
+From 3.9.0b4 there is no re-pair card while the only way to the panel is a Bluetooth
+proxy that is offline. A repair says **The Bluetooth proxy for … is offline** instead,
+after three failed attempts. Check the proxy's power and Wi-Fi; there is no need to pair
+again. It clears itself on the next good connect.
+
 The panel's device page also has diagnostic sensors for the link: **Last
 disconnect**, **Last disconnect reason**, **Failed connects in a row**,
 **Connected via** and **Signal strength** (off by default). They stay readable

@@ -54,6 +54,8 @@ class _Coord:
         """The connection record is tested in test_connection_history.py."""
 
     _note_failure_in_range = COORD.TrumaCoordinator._note_failure_in_range
+    # Every proxy is online here; test_cannot_connect_issue.py has the other case.
+    _async_note_proxy_offline = staticmethod(lambda: False)
     _on_panel_heard = COORD.TrumaCoordinator._on_panel_heard
 
 

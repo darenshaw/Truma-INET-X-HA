@@ -68,6 +68,8 @@ ISSUE_NO_ROUTE = "no_route"
 # Raised beside the re-pair card when connects keep failing with the panel in
 # range, saying what is known (issue #28). One per panel.
 ISSUE_CANNOT_CONNECT = "cannot_connect_in_range"
+# The only way to the panel is a Bluetooth proxy Home Assistant has lost.
+ISSUE_PROXY_OFFLINE = "proxy_offline"
 
 
 def cannot_connect_issue_id(panel: str) -> str:
@@ -75,6 +77,15 @@ def cannot_connect_issue_id(panel: str) -> str:
     return ISSUE_CANNOT_CONNECT + "_" + "".join(
         c if c.isalnum() else "_" for c in panel.lower()
     )
+
+
+def proxy_offline_issue_id(panel: str) -> str:
+    """One per panel, named the way ``cannot_connect_issue_id`` names its own."""
+    return cannot_connect_issue_id(panel).replace(
+        ISSUE_CANNOT_CONNECT, ISSUE_PROXY_OFFLINE, 1
+    )
+
+
 # The id this issue had before it stopped being about proxies. Deleted once at
 # startup so an issue raised by an older version does not linger with no
 # translation behind it.
