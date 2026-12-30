@@ -31,6 +31,8 @@ DISCONNECTED = "disconnected"
 CONNECT_FAILED = "connect_failed"
 REPAIR_ASKED = "repair_asked"
 NO_ROUTE = "no_route"
+# The proxy went offline, and it was the only way to the panel.
+PROXY_OFFLINE = "proxy_offline"
 # The session failed while the Bluetooth link stayed up, and was started again
 # on that link (coordinator._restart_in_link). Not a drop.
 SESSION_RESTARTED = "session_restarted"

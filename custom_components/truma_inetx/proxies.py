@@ -83,6 +83,30 @@ def async_proxies_online(hass: HomeAssistant) -> dict[str, bool] | None:
         return None
 
 
+def async_offline_only(hass: HomeAssistant) -> list[str]:
+    """The proxies' names, if every way to a panel is a proxy that is offline.
+
+    Empty when any proxy is online, when a local adapter could carry the link,
+    and when either can't be read: what is not known is not a fault. What Home
+    Assistant last heard through a proxy stays on record for minutes after the
+    proxy is gone, so "the panel is in range" means nothing by itself.
+    """
+    try:
+        online = async_proxies_online(hass)
+        if not online or any(online.values()):
+            return []
+        from habluetooth import get_manager
+
+        from .bt import is_remote_scanner
+
+        if any(not is_remote_scanner(s) for s in get_manager().async_current_scanners()):
+            return []
+        return sorted(online)
+    except Exception:  # noqa: BLE001
+        LOGGER.debug("Truma: could not tell whether a proxy is offline", exc_info=True)
+        return []
+
+
 def async_panel_heard_by(hass: HomeAssistant, name: str) -> list[dict[str, Any]] | None:
     """Every adapter or proxy that hears the panel now, strongest first."""
     try:

@@ -311,6 +311,11 @@ seen with this integration · 🔵 tested on the original integration this
 build is based on · ⚪ same family and protocol, expected to work, no
 report yet
 
+**Panel software:** tested up to **3.6.18.1**, on an iNet X Panel with an Alde Compact
+3020 HE and an iNet X Pro Panel with a Combi 4 (both panel hardware 3.4). A newer version
+may work, but hasn't been tried. The Truma iNet X app and the diagnostics download show
+which version your panel has.
+
 ### Heaters and boilers
 
 | Hardware | Fuel | Status |

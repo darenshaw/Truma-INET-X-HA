@@ -42,12 +42,18 @@ from .history import (
     CONNECTED,
     DISCONNECTED,
     NO_ROUTE,
+    PROXY_OFFLINE,
     REPAIR_ASKED,
     SESSION_RESTARTED,
     ConnectionHistory,
     slots_for_record,
 )
-from .proxies import async_holder_label, async_proxies_online, async_proxy_version
+from .proxies import (
+    async_holder_label,
+    async_offline_only,
+    async_proxies_online,
+    async_proxy_version,
+)
 from .slots import async_scanner_name, async_slot_uses
 from .const import (
     CONF_DETECTED_ONLY,
@@ -59,16 +65,19 @@ from .const import (
     ISSUE_CANNOT_CONNECT,
     ISSUE_NO_PROXY_ROUTE_LEGACY,
     ISSUE_NO_ROUTE,
+    ISSUE_PROXY_OFFLINE,
     LOGGER,
     MANUFACTURER,
     MODEL,
     NO_ROUTE_MISSES_BEFORE_WARNING,
     cannot_connect_issue_id,
+    proxy_offline_issue_id,
 )
 from .truma.const import DEV_BLE_MGMT, DEV_PANEL
 from .truma.protocol import build_write_frame
 
 if TYPE_CHECKING:
+    from .panel_timeline import PanelTimeline
     from .requirements import RequirementsWatch
 
 type TrumaConfigEntry = ConfigEntry[TrumaCoordinator]
@@ -239,6 +248,9 @@ _PANEL_GONE_AFTER = 60  # seconds
 # bonds and drops the oldest when a phone is added, which looks exactly like
 # this; transient slot and route trouble clears long before this many.
 _FAILURES_BEFORE_REPAIR = 8
+# Failed attempts in a row with the proxy offline before saying so: a proxy
+# that restarts is back sooner than this.
+_FAILURES_BEFORE_PROXY_OFFLINE = 3
 
 # The type-105 "is this running" parameters (see bus.ActiveState). Switching
 # one on is answered with ACTIVE or with IDLE -- a Combi switching hot water on
@@ -368,6 +380,8 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         # Set by __init__.py: what this Home Assistant has against what the
         # panel needs, which counts connects and drops towards each setup.
         self.requirements: RequirementsWatch | None = None
+        # Set by __init__.py too: what changed on the panel, and when.
+        self.timeline: PanelTimeline | None = None
         self._store: Store = Store(hass, _STORAGE_VERSION, f"{DOMAIN}_{entry.entry_id}")
         # Everything the store holds: the app identity plus our own
         # bookkeeping. Kept whole so a save never drops a key it did not know.
@@ -376,6 +390,7 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         # Connect failures in a row while the panel was advertising (see
         # _FAILURES_BEFORE_REPAIR), and when it was last heard at all.
         self._failures_in_range = 0
+        self._failures_proxy_offline = 0
         self._last_heard: float | None = None
         # Set on stop to interrupt the reconnect wait immediately (so unload is
         # not blocked for up to the full backoff delay).
@@ -425,6 +440,10 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
             # We cannot hear the panel at all -- off, asleep or out of range.
             # That is a different fault with different advice, so stay quiet
             # and do not let it count towards the warning either.
+            return
+        if async_offline_only(self.hass):
+            # Heard is only what the proxy said before it went away. Nothing is
+            # wrong with the Bluetooth; see _async_note_proxy_offline.
             return
         self._no_route_misses += 1
         if self._no_route_misses != NO_ROUTE_MISSES_BEFORE_WARNING:
@@ -494,6 +513,55 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         except Exception:  # noqa: BLE001 - an explanation, never a fault
             LOGGER.debug("Truma %s: could not raise the issue", self.unique_id, exc_info=True)
 
+    def _async_note_proxy_offline(self) -> bool:
+        """Whether the only way to the panel is a proxy that is offline.
+
+        Says so in a repair, and keeps the re-pair card away: on a tester's van
+        the proxy dropped off Home Assistant, and minutes later he was asked to
+        pair again a panel that had nothing wrong with it.
+        """
+        proxies = async_offline_only(self.hass)
+        if not proxies:
+            self._async_clear_proxy_offline()
+            return False
+        self._failures_proxy_offline += 1
+        if self._failures_proxy_offline == _FAILURES_BEFORE_PROXY_OFFLINE:
+            LOGGER.warning(
+                "Truma %s can't be reached: the Bluetooth proxy %s is offline",
+                self.unique_id,
+                ", ".join(proxies),
+            )
+            self._record(PROXY_OFFLINE, proxies=proxies)
+            try:
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    proxy_offline_issue_id(self.unique_id),
+                    is_fixable=False,
+                    severity=ir.IssueSeverity.WARNING,
+                    translation_key=ISSUE_PROXY_OFFLINE,
+                    translation_placeholders={
+                        "name": self.unique_id,
+                        "proxies": ", ".join(proxies),
+                    },
+                    learn_more_url=(
+                        "https://github.com/darenshaw/truma-inet-x-ha"
+                        "/blob/main/docs/connectivity.md"
+                    ),
+                )
+            except Exception:  # noqa: BLE001 - an explanation, never a fault
+                LOGGER.debug("Truma: could not raise the issue", exc_info=True)
+        return True
+
+    def _async_clear_proxy_offline(self) -> None:
+        self._failures_proxy_offline = 0
+        try:
+            ir.async_delete_issue(
+                self.hass, DOMAIN, proxy_offline_issue_id(self.unique_id)
+            )
+        except Exception:  # noqa: BLE001
+            pass
+
     def _async_clear_cannot_connect(self) -> None:
         try:
             ir.async_delete_issue(self.hass, DOMAIN, self._cannot_connect_issue_id)
@@ -562,6 +630,7 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         except Exception:  # noqa: BLE001
             pass
         self._async_clear_cannot_connect()
+        self._async_clear_proxy_offline()
 
     def _record_round_end(self, connected: bool, failure: str | None) -> None:
         """How one round of the session loop ended, for the history.
@@ -991,7 +1060,9 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         shows it as a "Reconfigure" card, which runs the same pairing step as
         setup (WomoNET/ha-truma-inetx).
         """
-        if self._session_ok or not async_panel_advertising(self.hass, self.unique_id):
+        if self._session_ok or self._async_note_proxy_offline():
+            return
+        if not async_panel_advertising(self.hass, self.unique_id):
             return
         self._failures_in_range += 1
         if self._failures_in_range == _FAILURES_BEFORE_REPAIR:

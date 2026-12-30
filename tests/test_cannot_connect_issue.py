@@ -14,7 +14,10 @@ What it pins:
 4. a round that ended after a session came up is a disconnect with its
    reason; one that never came up is a failed connect with the slots; a stop
    or a finished poll is not recorded,
-5. a sensor refresh that throws costs nothing.
+5. a sensor refresh that throws costs nothing,
+6. with the only proxy offline there is no re-pair card, only a repair that
+   says so, which goes when the proxy is back; another way to the panel, or
+   not knowing, leaves everything as it was.
 
 Run: ``python3 tests/test_cannot_connect_issue.py``
 """
@@ -75,6 +78,8 @@ class _Coord:
         self.history = COORD.ConnectionHistory()
         self.config_entry = _Entry()
         self._failures_in_range = 0
+        self._failures_proxy_offline = 0
+        self._no_route_misses = 0
         self._session_ok = False
         self._stop = False
         self._end_reason = None
@@ -92,6 +97,75 @@ class _Coord:
     _record_connected = COORD.TrumaCoordinator._record_connected
     _record_round_end = COORD.TrumaCoordinator._record_round_end
     _note_failure_in_range = COORD.TrumaCoordinator._note_failure_in_range
+    _async_note_proxy_offline = COORD.TrumaCoordinator._async_note_proxy_offline
+    _async_clear_proxy_offline = COORD.TrumaCoordinator._async_clear_proxy_offline
+    _async_note_no_route = COORD.TrumaCoordinator._async_note_no_route
+
+
+OFFLINE = f"{CONST.DOMAIN}.{CONST.proxy_offline_issue_id(PANEL)}"
+
+
+def _proxies(online: dict | None, scanners=()) -> None:
+    sys.modules["truma_pkg.proxies"].async_proxies_online = lambda _hass: online
+    hab = sys.modules["habluetooth"]
+    hab.get_manager = lambda: types.SimpleNamespace(
+        async_current_scanners=lambda: list(scanners)
+    )
+
+
+def test_an_offline_proxy_is_not_a_lost_pairing() -> None:
+    """The panel is still on record as heard, by a proxy that has gone."""
+    IR.__init__()
+    _set_adverts(_Info(name=PANEL))
+    _world(free=None)
+    _proxies({"atom-lite": False})
+    c = _Coord()
+    for n in range(1, 2 * COORD._FAILURES_BEFORE_REPAIR):
+        c._async_note_no_route()
+        c._note_failure_in_range()
+        assert (OFFLINE in IR.active) == (n >= COORD._FAILURES_BEFORE_PROXY_OFFLINE), n
+    assert c.config_entry.reauths == 0, "asked to pair again for nothing"
+    assert set(IR.active) == {OFFLINE}, IR.active
+    assert IR.active[OFFLINE]["translation_placeholders"]["proxies"] == "atom-lite"
+    assert [e["event"] for e in c.history.events] == ["proxy_offline"]
+    # Also once the panel is no longer on record as heard.
+    _set_adverts()
+    c._note_failure_in_range()
+    assert c.config_entry.reauths == 0 and OFFLINE in IR.active
+    # Back, and the panel still refuses: now it is the panel, from a clean count.
+    _set_adverts(_Info(name=PANEL))
+    _proxies({"atom-lite": True})
+    for _ in range(COORD._FAILURES_BEFORE_REPAIR):
+        c._note_failure_in_range()
+    assert OFFLINE not in IR.active and c.config_entry.reauths == 1
+
+
+def test_a_good_connect_clears_the_proxy_repair() -> None:
+    IR.__init__()
+    _world(free=1)
+    _proxies({"atom-lite": False})
+    c = _Coord()
+    for _ in range(COORD._FAILURES_BEFORE_PROXY_OFFLINE):
+        c._note_failure_in_range()
+    assert OFFLINE in IR.active
+    c._record_connected(_link("proxy", "A8:42:E3:B9:B0:5A"))
+    assert OFFLINE not in IR.active
+
+
+def test_only_a_known_dead_end_counts() -> None:
+    only = COORD.async_offline_only
+    _proxies({"a": False, "b": False})
+    assert only(None) == ["a", "b"]
+    for online, scanners in (
+        ({"a": False, "b": True}, ()),  # the other proxy can
+        ({"a": False}, (object(),)),  # a local adapter can
+        (None, ()),  # no proxies, or not known
+    ):
+        _proxies(online, scanners)
+        assert only(None) == [], (online, scanners)
+    _proxies({"a": False})
+    sys.modules["habluetooth"].get_manager = None
+    assert only(None) == [], "not readable is not offline"
 
 
 def test_threshold_raises_the_card_and_the_explanation() -> None:

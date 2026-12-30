@@ -37,6 +37,8 @@ on (issue #28). Each entry has the time in UTC and, as it applies:
   `attempt` it was. A `connected` after it is the same link carrying on. In older
   versions this only shows as a `connected` with `times` above 1.
 - **repair_asked** and **no_route:** when the integration raised a repair.
+- **proxy_offline** (from 3.9.0b4): the only way to the panel is a proxy that is offline,
+  with its name.
 
 Beside the events are the figures the diagnostic sensors show (last disconnect
 and its reason, failed connects in a row, connected via, signal strength), and
@@ -85,6 +87,27 @@ the kernel, a local adapter, or a proxy's version changes. Each has:
 
 So "worked on one version, dropped after the next" can be read straight off it. Adapter
 names are kept without their Bluetooth address.
+
+## The panel timeline
+
+From 3.9.0b4 `panel_timeline` lists what changed on the Truma side and when (UTC),
+oldest first. It survives a restart of Home Assistant, and keeps the first look and the
+latest 49 changes:
+
+- **`first_seen`:** each device's software, the error catalogue, how many values the bus
+  publishes, and `panel_updated_from`, the version the panel says it had before;
+- **`software_changed`** and **`error_catalogue_changed`:** `from` one version `to`
+  another;
+- **`values_added`:** values the panel did not send before, as after an update, and
+  **`device_added`** for a new device;
+- **`fault_raised`** and **`fault_cleared`**, with the device and the code;
+- **`clock_offset_changed`:** minutes the panel's local time is ahead of UTC. Only panels
+  with software 3.6 or later send their local time.
+
+Everything but a fault is noted once two looks a minute apart agree. A value the panel
+has *stopped* sending can't be seen here, because its last reading stays on the bus.
+Together with the connection record and the requirements record, this shows whether a
+problem began with the panel, Home Assistant or this integration.
 
 `contested_topics` names the topics more than one device publishes on that
 vehicle — usually none, which is why a single flat view of the bus looked
