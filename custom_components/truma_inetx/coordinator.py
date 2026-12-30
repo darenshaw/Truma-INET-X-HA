@@ -121,6 +121,19 @@ def _with_hub(coordinator: TrumaCoordinator, **fields) -> DeviceInfo:
     return DeviceInfo(**fields)
 
 
+def _versions(device: Device | None) -> dict[str, str]:
+    """The versions a device has published, as DeviceInfo fields.
+
+    One it has not published is left out rather than passed as None: a device
+    is registered again at every start, before the panel has spoken, and a
+    None there would blank the version Home Assistant already shows.
+    """
+    if device is None:
+        return {}
+    versions = {"sw_version": device.firmware, "hw_version": device.hardware}
+    return {key: value for key, value in versions.items() if value is not None}
+
+
 def device_info_fields(info: DeviceInfo) -> dict:
     """The fields a DeviceInfo has set, as a plain dict, on any HA version.
 
@@ -1310,6 +1323,7 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
                 manufacturer=MANUFACTURER,
                 model=(panel.name if panel else None) or MODEL,
                 serial_number=panel.serial if panel else None,
+                **_versions(panel),
             )
         device = self._bus.device(addr)
         base = device.name or _KNOWN_NAMES.get(addr)
@@ -1340,6 +1354,7 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
             name=name,
             model=device.name,
             serial_number=device.serial,
+            **_versions(device),
         )
 
     def ha_timers_device_info(self) -> DeviceInfo:
@@ -1442,7 +1457,7 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
 
     @callback
     def async_sync_device_names(self) -> None:
-        """Rename registered devices whose identity arrived after they were.
+        """Update registered devices whose identity arrived after they were.
 
         The gate above closes the window for a device that names itself during
         startup, and this closes it for one that names itself later: a
@@ -1460,26 +1475,32 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
 
         ``name_by_user`` is untouched, so a device the owner has renamed keeps
         the owner's name: Home Assistant shows that in preference to ours.
+
+        The versions are kept up to date the same way, the panel's included,
+        so a panel update shows without the device being set up again. They
+        wait for discovery to finish, because the parts of a version arrive
+        one by one and half of one is not a version.
         """
         registry = dr.async_get(self.hass)
         for addr in list(self._bus.devices):
             if not self.device_is_named(addr):
                 continue
+            # The panel is the hub, registered under the bare unique id.
+            identifier = (
+                self.unique_id if addr == DEV_PANEL else f"{self.unique_id}_{addr:04X}"
+            )
             entry = registry_device(
-                registry,
-                (DOMAIN, f"{self.unique_id}_{addr:04X}"),
-                self.config_entry.entry_id,
+                registry, (DOMAIN, identifier), self.config_entry.entry_id
             )
             if entry is None:
                 continue
             info = device_info_fields(self.device_info(addr))
-            if entry.name == info.get("name") and entry.model == info.get("model"):
+            wanted = {"name": info.get("name"), "model": info.get("model")}
+            if self._bus.discovered:
+                wanted |= _versions(self._bus.devices[addr])
+            if all(getattr(entry, key) == value for key, value in wanted.items()):
                 continue
-            registry.async_update_device(
-                entry.id,
-                name=info.get("name"),
-                model=info.get("model"),
-            )
+            registry.async_update_device(entry.id, **wanted)
 
     @property
     def detected_only(self) -> bool:

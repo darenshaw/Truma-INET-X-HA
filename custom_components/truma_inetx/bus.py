@@ -243,6 +243,12 @@ class Device:
         return ".".join(str(part) for part in parts if part is not None)
 
     @property
+    def hardware(self) -> str | None:
+        """This device's hardware version, ``3.4``, if it publishes one."""
+        parts = [self.get(IDENTIFY_TOPIC, param) for param in ("HwMaj", "HwMin")]
+        return None if None in parts else ".".join(str(part) for part in parts)
+
+    @property
     def serial(self) -> str | None:
         """This device's serial number, if it publishes one."""
         for key, value in self.params.items():

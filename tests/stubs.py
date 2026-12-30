@@ -119,13 +119,15 @@ class _Coordinator:
 
 
 class _DeviceEntry:
-    """A registry device, with the two fields the coordinator reconciles."""
+    """A registry device, with the fields the coordinator reconciles."""
 
     def __init__(self, entry_id: str, identifiers: set, name, model) -> None:
         self.id = entry_id
         self.identifiers = identifiers
         self.name = name
         self.model = model
+        self.sw_version = None
+        self.hw_version = None
         # Home Assistant shows the owner's name in preference to ours, and
         # nothing here may overwrite it -- that is what a rename is for.
         self.name_by_user = None
@@ -160,13 +162,23 @@ class _DeviceRegistry:
                 info.get("model"),
             )
             self.devices.append(entry)
+            self._take_versions(entry, info)
             return entry
         # The real registry takes the newest device info, which is exactly how
         # a name goes backwards when an entity is built before its device has
         # named itself.
         entry.name = info.get("name")
         entry.model = info.get("model")
+        self._take_versions(entry, info)
         return entry
+
+    @staticmethod
+    def _take_versions(entry, info) -> None:
+        # The real registry keeps a field that is left out, and overwrites it
+        # when it is passed, None included.
+        for key in ("sw_version", "hw_version"):
+            if key in info:
+                setattr(entry, key, info[key])
 
     def async_get_device(self, identifiers=frozenset(), connections=None):
         for entry in self.devices:
