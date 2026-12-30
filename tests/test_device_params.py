@@ -916,6 +916,67 @@ def test_the_registry_is_asked_by_identifier_where_it_can_be() -> None:
     assert registry_device(_OldRegistry(), identifier, "entry-id") is found
 
 
+def _report_versions(coord: _Coord, src: int, software, hardware=()) -> None:
+    for param, value in zip(("SwMaj", "SwMin", "SwBgFx", "SwBdNr"), software):
+        _report(coord, src, "Identify", param, value)
+    for param, value in zip(("HwMaj", "HwMin"), hardware):
+        _report(coord, src, "Identify", param, value)
+
+
+def test_a_panel_update_reaches_the_device_page() -> None:
+    """The device page kept showing 3.5.38 on a panel running 3.6.18.1.
+
+    The panel is registered under the bare unique id, before it has said
+    anything, so its versions only get there by being reconciled.
+    """
+    stubs.DEVICE_REGISTRY.clear()
+    coord = _Coord()
+    registry = stubs.DEVICE_REGISTRY
+    entry = registry.async_get_or_create(**coord.device_info(COORD.DEV_PANEL))
+    entry.sw_version, entry.hw_version = "3.5.38", "3.4"
+
+    # A restart registers it again with nothing heard yet: nothing is blanked.
+    assert "sw_version" not in coord.device_info(COORD.DEV_PANEL)
+    registry.async_get_or_create(**coord.device_info(COORD.DEV_PANEL))
+    assert (entry.sw_version, entry.hw_version) == ("3.5.38", "3.4")
+
+    # Half a version is not shown while discovery is still running.
+    _report_versions(coord, COORD.DEV_PANEL, (3, 6))
+    assert entry.sw_version == "3.5.38"
+
+    _report_versions(coord, COORD.DEV_PANEL, (3, 6, 18, 1), (3, 5))
+    coord._bus.discovered = True
+    coord.async_sync_device_names()
+    assert (entry.sw_version, entry.hw_version) == ("3.6.18.1", "3.5")
+    assert entry.name == coord.unique_id
+
+    # Nothing is written again while nothing has changed.
+    written = len(registry.updates)
+    coord.async_sync_device_names()
+    assert len(registry.updates) == written
+
+    # An update that arrives while Home Assistant is running shows as well.
+    _report_versions(coord, COORD.DEV_PANEL, (3, 7, 2, 1))
+    assert entry.sw_version == "3.7.2.1"
+
+
+def test_a_device_below_the_panel_shows_its_own_version() -> None:
+    """And one that publishes none is left without, not given the panel's."""
+    stubs.DEVICE_REGISTRY.clear()
+    coord = _Coord()
+    coord._bus.discovered = True
+    _report(coord, COMBI, "Identify", "Name", "Combi 6 E")
+    _report(coord, BOTTLE_LEFT, "Identify", "Name", "Truma LevelControl")
+    registry = stubs.DEVICE_REGISTRY
+    combi = registry.async_get_or_create(**coord.device_info(COMBI))
+    bottle = registry.async_get_or_create(**coord.device_info(BOTTLE_LEFT))
+
+    _report_versions(coord, COMBI, (1, 10, 5))
+    assert combi.sw_version == "1.10.5"
+    assert combi.hw_version is None
+    assert bottle.sw_version is None
+
+
 def _main() -> None:
     stubs.run_tests(globals(), "per-device parameters")
 
