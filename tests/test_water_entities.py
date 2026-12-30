@@ -185,6 +185,38 @@ def test_the_pump_only_takes_zero_and_one() -> None:
     assert not ok and "2" in msg
 
 
+def test_the_van_lights_are_switches_on_the_block_that_reports_them() -> None:
+    lights = {"internal_lights": "InternalLights", "external_lights": "ExternalLights"}
+    coordinator = _coordinator()
+    made = stubs.setup_platform(SWITCH, coordinator)
+    # A panel with no electrical block behind it gets no lights.
+    coordinator.report("Panel", "Screensaver", 1, PANEL)
+    assert not set(lights) & set(_keys(made))
+
+    coordinator.report("Switches", "InternalLights", 1, BOARD)
+    coordinator.report("Switches", "ExternalLights", 0, BOARD)
+    inside, outside = (_by_key(made, key) for key in lights)
+    assert inside.is_on and not outside.is_on
+    asyncio.run(inside.async_turn_off())
+    asyncio.run(outside.async_turn_on())
+    assert coordinator.writes == [
+        (BOARD, "Switches", "InternalLights", 0),
+        (BOARD, "Switches", "ExternalLights", 1),
+    ]
+    for param in lights.values():
+        assert coordinator.data.validate_write(BOARD, "Switches", param, 1)[0]
+        assert not coordinator.data.validate_write(BOARD, "Switches", param, 2)[0]
+
+
+def test_grey_water_heating_is_read_only() -> None:
+    coordinator = _coordinator()
+    switches = stubs.setup_platform(SWITCH, coordinator)
+    sensors = stubs.setup_platform(BINARY, coordinator)
+    coordinator.report("Switches", "GWHeatingMode", 1, BOARD)
+    assert _by_key(sensors, "grey_water_heating").is_on
+    assert "grey_water_heating" not in _keys(switches)
+
+
 def _table_translation_keys() -> dict[str, set[str]]:
     """Every (platform, translation_key) the presentation table declares.
 

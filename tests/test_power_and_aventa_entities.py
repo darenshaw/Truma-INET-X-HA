@@ -47,6 +47,8 @@ NEW_KEYS = {
     ("sensor", "leisure_battery_soc"): ("L1Bat", "SoC"),
     ("sensor", "leisure_battery_current"): ("L1Bat", "Current"),
     ("sensor", "leisure_battery_capacity"): ("L1Bat", "NomCapacity"),
+    ("sensor", "leisure_battery_type"): ("L1Bat", "Type"),
+    ("sensor", "solar_charging_current"): ("BatteryMngmt", "SolarCharging"),
     ("binary_sensor", "engine_running"): ("PowerSupply", "DPlus"),
     ("binary_sensor", "supply_12v"): ("PowerSupply", "12VPower"),
     ("binary_sensor", "main_switch_12v"): ("PowerSupply", "MainSwitch"),
@@ -78,6 +80,8 @@ def test_the_power_unit_reports_the_leisure_battery() -> None:
     coordinator.report("L1Bat", "SoC", 87, POWER_UNIT)
     coordinator.report("L1Bat", "Current", -1234, POWER_UNIT)
     coordinator.report("L1Bat", "NomCapacity", 100, POWER_UNIT)
+    coordinator.report("L1Bat", "Type", 3, POWER_UNIT)
+    coordinator.report("BatteryMngmt", "SolarCharging", 850, POWER_UNIT)
     coordinator.report("PowerSupply", "DPlus", 1, POWER_UNIT)
     coordinator.report("PowerSupply", "12VPower", 1, POWER_UNIT)
     coordinator.report("PowerSupply", "MainSwitch", 0, POWER_UNIT)
@@ -86,6 +90,10 @@ def test_the_power_unit_reports_the_leisure_battery() -> None:
     # Hundredths of an amp, negative while discharging.
     assert _by_param(sensors, "Current").native_value == -12.34
     assert _by_param(sensors, "NomCapacity").native_value == 100
+    kind = _by_param(sensors, "Type")
+    assert kind.native_value == "lifepo4"
+    assert kind.native_value in kind._attr_options
+    assert _by_param(sensors, "SolarCharging").native_value == 8.5
     assert _by_param(binaries, "DPlus").is_on is True
     assert _by_param(binaries, "12VPower").is_on is True
     assert _by_param(binaries, "MainSwitch").is_on is False

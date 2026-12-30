@@ -31,6 +31,9 @@ Every entity sits on the bus device that reported it, below the panel — see
 | Fresh water | `sensor` | % — only where the vehicle has a tank sensor |
 | Grey water | `sensor` | % — only where the vehicle has a tank sensor |
 | Fresh water pump | `switch` | Only where the vehicle has one |
+| Internal lights | `switch` | `Switches.InternalLights`: all the inside lights together. Only where the vehicle's electrical block reports it, which Truma says needs an iNet X Pro Panel. Switching not yet tried on a vehicle |
+| External lights | `switch` | `Switches.ExternalLights`: the outside light, as above |
+| Grey water heating | `binary_sensor` | `Switches.GWHeatingMode`, taken to be the heater that keeps the grey water tank from freezing. Read-only for now. On means switched on, not necessarily heating, and it can be reported where no heater is fitted |
 | Water boost | `switch` | `WaterHeating.BoostMode`. Only where the heater reports it |
 | Energy source priority | `select` | `EnergySrc.EnergySourcePrio`: Electric / Gas — which source the heater uses first when both are enabled. Only where the heater reports it (an Alde Compact does) |
 | Air heating active | `binary_sensor` | `AirHeating.Active`: on while the heater is heating the air right now, off when it is off or idle at temperature. Only where the heater reports it |
@@ -70,6 +73,8 @@ Every entity sits on the bus device that reported it, below the panel — see
 | Temperature offset | `number` | Config, disabled by default — °C in 0.1 steps, ±5. `Temperature.Offset`, tenths on the wire. A panel may publish it as unavailable (an Alde 3020 does), in which case a change may have no effect |
 | Starter battery | `sensor` | V — only where something reports `VBat.Voltage` |
 | Leisure battery | `sensor` | V — only where something reports `L1Bat.Voltage` |
+| Leisure battery type | `sensor` | Diagnostic: AGM, gel, lead-acid or LiFePO4, as set on the van's electrical block (`L1Bat.Type`) |
+| Solar charging current | `sensor` | A — `BatteryMngmt.SolarCharging`, only where the van's electrical block reports it. Taken to be hundredths of an amp like the battery current; not yet checked against a real charge |
 | Heating status | `sensor` | Diagnostic — off / running / idle. Measured three times: a Combi 6 E against a shore-power meter (#15), a Combi 4 gas at the panel (#24), and a FreshJet roof unit on the same `AirCooling.Active` triple (#23): *idle* is the appliance on with the room already above its target, which the flag beside it cannot say. The wire value stays in the `raw` attribute, and a value nobody has named yet reads unknown rather than being folded into a state it does not belong in |
 | Free slots | `sensor` | Diagnostic — how many bonds the panel has left, summed over the breakdown by device kind it publishes. On its own Bluetooth management device |
 | Connection state | `sensor` | Diagnostic — the panel's own view of the link, `BleDeviceManagement.BleConnState` |
@@ -121,9 +126,9 @@ With the switch **off**:
   | Placeholder device | Stands in for |
   |---|---|
   | **Truma Combi** | Combi / Aventa heating, hot water, energy source, flame, air circulation |
-  | **Power unit** | Nordelettronica NE315, Schaudt EBL and other 12 V power units: leisure battery, D+, 12 V supply, mains |
+  | **Power unit** | Nordelettronica NE315, Schaudt EBL and other 12 V power units: leisure battery, solar charging, D+, 12 V supply, mains, lights |
   | **Air conditioner** | Truma Aventa and other air conditioners: cooling, dehumidifying, ambient light |
-  | **Water tanks** | Fresh and grey water levels, water pump |
+  | **Water tanks** | Fresh and grey water levels, water pump, grey water heating |
   | **Gas bottles** | Truma LevelControl gas bottle sensors |
   | **Other** | Panel extras this panel does not publish, such as empty timer slots |
 

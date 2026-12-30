@@ -151,6 +151,9 @@
       "switch_outputs": {
         "name": "Schaltausgänge aktiv"
       },
+      "grey_water_heating": {
+        "name": "Grauwasserheizung"
+      },
       "air_circulation_active": {
         "name": "Luftumwälzung"
       },
@@ -316,6 +319,18 @@
       "leisure_battery_capacity": {
         "name": "Kapazität Aufbaubatterie"
       },
+      "leisure_battery_type": {
+        "name": "Typ Aufbaubatterie",
+        "state": {
+          "agm": "AGM",
+          "gel": "Gel",
+          "lead_acid": "Blei-Säure",
+          "lifepo4": "LiFePO4"
+        }
+      },
+      "solar_charging_current": {
+        "name": "Solarladestrom"
+      },
       "raw_parameter": {
         "name": "{parameter} (Rohwert)"
       },
@@ -362,6 +377,12 @@
       },
       "water_pump": {
         "name": "Frischwasserpumpe"
+      },
+      "internal_lights": {
+        "name": "Innenbeleuchtung"
+      },
+      "external_lights": {
+        "name": "Außenbeleuchtung"
       },
       "ambient_light": {
         "name": "Ambientebeleuchtung"

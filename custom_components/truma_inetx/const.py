@@ -132,6 +132,7 @@ _PLACEHOLDER_TOPICS: dict[str, str] = {
     "RoomClimate": "combi",
     "L1Bat": "power",
     "VBat": "power",
+    "BatteryMngmt": "power",
     "PowerSupply": "power",
     "LinePower": "power",
     "AirCooling": "aircon",
@@ -147,6 +148,9 @@ _PLACEHOLDER_PARAMS: dict[tuple[str, str], str] = {
     ("System", "FlameStatus"): "combi",
     ("Switches", "Active"): "power",
     ("Switches", "FreshWaterPump"): "water",
+    ("Switches", "InternalLights"): "power",
+    ("Switches", "ExternalLights"): "power",
+    ("Switches", "GWHeatingMode"): "water",
 }
 
 

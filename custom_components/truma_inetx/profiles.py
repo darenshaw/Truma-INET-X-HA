@@ -406,6 +406,10 @@ _ALDE_ELECTRIC_LABELS = {0: "off", 1: "1 kW", 2: "2 kW", 3: "3 kW"}
 # EnergySrc.EnergySourcePrio, enumerated by the same panel as 0 = Electric,
 # 1 = Gas: which source the Alde reaches for first when both are enabled.
 _ENERGY_PRIO_LABELS = {0: "Electric", 1: "Gas"}
+
+# L1Bat.Type, in the order a Nordelettronica NE315 Gen2 names them (its "Pb" is
+# lead-acid). State keys, named in strings.json.
+_BATTERY_TYPE_LABELS = {0: "agm", 1: "gel", 2: "lead_acid", 3: "lifepo4"}
 _AIR_MODE_LABELS = {0: "Fast", 1: "Comfort"}
 # A roof air conditioner's own stages, measured on a Dometic FreshJet 2200 by
 # switching all six at the panel one at a time (2026-09-02), and since read
@@ -559,6 +563,29 @@ ROWS: dict[tuple[str, str], tuple[Row, ...]] = {
             entity_category=EntityCategory.DIAGNOSTIC,
         ),
     ),
+    ("L1Bat", "Type"): (
+        Row(
+            platform=Platform.SENSOR,
+            translation_key="leisure_battery_type",
+            device_class=SensorDeviceClass.ENUM,
+            labels=_BATTERY_TYPE_LABELS,
+            entity_category=EntityCategory.DIAGNOSTIC,
+        ),
+    ),
+    # The scale is taken from L1Bat.Current, which the same unit describes with
+    # the same wire type (12). The only reading so far is 0, after dark, so the
+    # size of a real charge has not been checked.
+    ("BatteryMngmt", "SolarCharging"): (
+        Row(
+            platform=Platform.SENSOR,
+            translation_key="solar_charging_current",
+            device_class=SensorDeviceClass.CURRENT,
+            state_class=SensorStateClass.MEASUREMENT,
+            unit=UnitOfElectricCurrent.AMPERE,
+            scale=0.01,
+            precision=2,
+        ),
+    ),
     ("PowerSupply", "DPlus"): (
         Row(
             platform=Platform.BINARY_SENSOR,
@@ -639,6 +666,34 @@ ROWS: dict[tuple[str, str], tuple[Row, ...]] = {
             platform=Platform.SWITCH,
             translation_key="water_pump",
             device_class=SwitchDeviceClass.SWITCH,
+        ),
+    ),
+    # The vehicle's own lights, on its electrical block. Read off a
+    # Nordelettronica NE315 Gen2 behind an iNet X Pro, which describes both
+    # exactly as it does the pump above: type 104, no "perm": 0. One switch for
+    # all the inside lights and one for the outside. The write has not been
+    # tried on a vehicle yet.
+    ("Switches", "InternalLights"): (
+        Row(
+            platform=Platform.SWITCH,
+            translation_key="internal_lights",
+            device_class=SwitchDeviceClass.SWITCH,
+        ),
+    ),
+    ("Switches", "ExternalLights"): (
+        Row(
+            platform=Platform.SWITCH,
+            translation_key="external_lights",
+            device_class=SwitchDeviceClass.SWITCH,
+        ),
+    ),
+    # "GW" is taken to be grey water: a heater that keeps the waste tank from
+    # freezing. Read-only until somebody with one says what switching it does.
+    # A block may publish it with no heater fitted.
+    ("Switches", "GWHeatingMode"): (
+        Row(
+            platform=Platform.BINARY_SENSOR,
+            translation_key="grey_water_heating",
         ),
     ),
     # The panel's "refill" button. While it is on, the tank sensor measures
