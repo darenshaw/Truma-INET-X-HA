@@ -74,7 +74,7 @@ Every entity sits on the bus device that reported it, below the panel — see
 | Starter battery | `sensor` | V — only where something reports `VBat.Voltage` |
 | Leisure battery | `sensor` | V — only where something reports `L1Bat.Voltage` |
 | Leisure battery type | `sensor` | Diagnostic: AGM, gel, lead-acid or LiFePO4, as set on the van's electrical block (`L1Bat.Type`) |
-| Solar charging current | `sensor` | A — `BatteryMngmt.SolarCharging`, only where the van's electrical block reports it. Taken to be hundredths of an amp like the battery current; not yet checked against a real charge |
+| Solar charging current | `sensor` | A — `BatteryMngmt.SolarCharging`, only where the van's electrical block reports it. Thousandths of an amp on the wire, like the battery current |
 | Heating status | `sensor` | Diagnostic — off / running / idle. Measured three times: a Combi 6 E against a shore-power meter (#15), a Combi 4 gas at the panel (#24), and a FreshJet roof unit on the same `AirCooling.Active` triple (#23): *idle* is the appliance on with the room already above its target, which the flag beside it cannot say. The wire value stays in the `raw` attribute, and a value nobody has named yet reads unknown rather than being folded into a state it does not belong in |
 | Free slots | `sensor` | Diagnostic — how many bonds the panel has left, summed over the breakdown by device kind it publishes. On its own Bluetooth management device |
 | Connection state | `sensor` | Diagnostic — the panel's own view of the link, `BleDeviceManagement.BleConnState` |

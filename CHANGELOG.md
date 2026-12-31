@@ -5,6 +5,15 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.9.0b6 — 2026-12-31 (beta)
+
+Panel software tested up to: **3.6.18.1** (with 3.9.0b4).
+
+### Fixed
+- **Leisure battery current and Solar charging current read ten times too high.** Both
+  now show the right number of amps. If you correct them yourself with a helper or template,
+  remove it after updating.
+
 ## 3.9.0b5 — 2026-12-31 (beta)
 
 Panel software tested up to: **3.6.18.1** (with 3.9.0b4).

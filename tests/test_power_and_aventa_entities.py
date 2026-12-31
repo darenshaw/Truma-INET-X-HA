@@ -78,16 +78,16 @@ def test_the_power_unit_reports_the_leisure_battery() -> None:
     sensors = stubs.setup_platform(SENSOR, coordinator)
     binaries = stubs.setup_platform(BINARY, coordinator)
     coordinator.report("L1Bat", "SoC", 87, POWER_UNIT)
-    coordinator.report("L1Bat", "Current", -1234, POWER_UNIT)
+    coordinator.report("L1Bat", "Current", -12340, POWER_UNIT)
     coordinator.report("L1Bat", "NomCapacity", 100, POWER_UNIT)
     coordinator.report("L1Bat", "Type", 3, POWER_UNIT)
-    coordinator.report("BatteryMngmt", "SolarCharging", 850, POWER_UNIT)
+    coordinator.report("BatteryMngmt", "SolarCharging", 8500, POWER_UNIT)
     coordinator.report("PowerSupply", "DPlus", 1, POWER_UNIT)
     coordinator.report("PowerSupply", "12VPower", 1, POWER_UNIT)
     coordinator.report("PowerSupply", "MainSwitch", 0, POWER_UNIT)
 
     assert _by_param(sensors, "SoC").native_value == 87
-    # Hundredths of an amp, negative while discharging.
+    # Thousandths of an amp, negative while discharging.
     assert _by_param(sensors, "Current").native_value == -12.34
     assert _by_param(sensors, "NomCapacity").native_value == 100
     kind = _by_param(sensors, "Type")
