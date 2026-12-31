@@ -5,7 +5,9 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
-## Unreleased
+## 3.9.0b5 — 2026-12-31 (beta)
+
+Panel software tested up to: **3.6.18.1** (with 3.9.0b4).
 
 ### Fixed
 - **The panel's software and hardware versions on its device page are now its own.** The
