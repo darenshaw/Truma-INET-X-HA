@@ -548,8 +548,8 @@ ROWS: dict[tuple[str, str], tuple[Row, ...]] = {
             device_class=SensorDeviceClass.CURRENT,
             state_class=SensorStateClass.MEASUREMENT,
             unit=UnitOfElectricCurrent.AMPERE,
-            # Hundredths of an amp, positive while charging.
-            scale=0.01,
+            # Thousandths of an amp, positive while charging.
+            scale=0.001,
             precision=2,
         ),
     ),
@@ -573,8 +573,7 @@ ROWS: dict[tuple[str, str], tuple[Row, ...]] = {
         ),
     ),
     # The scale is taken from L1Bat.Current, which the same unit describes with
-    # the same wire type (12). The only reading so far is 0, after dark, so the
-    # size of a real charge has not been checked.
+    # the same wire type (12): thousandths of an amp.
     ("BatteryMngmt", "SolarCharging"): (
         Row(
             platform=Platform.SENSOR,
@@ -582,7 +581,7 @@ ROWS: dict[tuple[str, str], tuple[Row, ...]] = {
             device_class=SensorDeviceClass.CURRENT,
             state_class=SensorStateClass.MEASUREMENT,
             unit=UnitOfElectricCurrent.AMPERE,
-            scale=0.01,
+            scale=0.001,
             precision=2,
         ),
     ),
