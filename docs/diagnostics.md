@@ -18,8 +18,8 @@ are logged, once each, at debug level.
 
 ## The connection record
 
-From 3.8.1b3 the download also carries `connection_history`: the last 30
-connects, drops and failed attempts, recorded whether or not debug logging was
+From 3.8.1b3 the download also carries `connection_history`: the last 50
+(30 before 3.10.0b1) connects, drops and failed attempts, recorded whether or not debug logging was
 on (issue #28). Each entry has the time in UTC and, as it applies:
 
 - **connected:** which adapter or proxy carried the link (`via`), the
@@ -36,6 +36,8 @@ on (issue #28). Each entry has the time in UTC and, as it applies:
   stayed up, so the session was started again on that link, with the `reason` and which
   `attempt` it was. A `connected` after it is the same link carrying on. In older
   versions this only shows as a `connected` with `times` above 1.
+- **record_resumed** (from 3.10.0b1): Home Assistant or the integration started again, and
+  the record carried on. `times` counts restarts with nothing between them.
 - **repair_asked** and **no_route:** when the integration raised a repair.
 - **proxy_offline** (from 3.9.0b4): the only way to the panel is a proxy that is offline,
   with its name.
@@ -65,8 +67,10 @@ From 3.8.1b5 the file also answers what used to be asked by hand:
 
 It cannot say whether the Truma phone app was open or how the panel was fitted.
 
-The record is kept in memory, so a restart of Home Assistant empties it:
-download the file before restarting. Addresses in it, including those of the
+From 3.10.0b1 the record is kept over a restart of Home Assistant, and so are the **Last
+disconnect** sensors. Events are saved after 15 seconds, so a sudden power cut can lose the
+latest. Before that version a restart empties the record: download the file before
+restarting. Addresses in it, including those of the
 devices holding a proxy's connections, are redacted like the rest; the counts
 stay.
 

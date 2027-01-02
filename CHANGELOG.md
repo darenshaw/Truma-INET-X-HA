@@ -5,6 +5,27 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.10.0b1 — 2027-01-04 (beta)
+
+Tested offline only, not yet on a van.
+
+### Added
+- **Tank level alert.** A message on your phone when fresh water runs low or grey water is
+  getting full, at a level you choose for each. Off until you pick a phone under
+  **Configure**, where it shows once your panel has reported a tank level.
+- **French and Dutch**, for entity names, setup screens, repairs and phone alerts. They
+  follow your Home Assistant language. Existing entity ids don't change. The dashboard
+  cards stay in English.
+
+### Changed
+- **The connection history is kept after a restart**, and so are the Last disconnect
+  sensors. The diagnostics download now has the last 50 events instead of 30, and marks
+  each restart.
+
+### Fixed
+- **A tank sensor that stops answering is asked again every 10 minutes.** Before, its level
+  could stay on the old reading until Home Assistant restarted.
+
 ## 3.9.0 — 2027-01-02
 
 Everything from the 3.9.0 betas below.

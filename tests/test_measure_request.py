@@ -480,7 +480,7 @@ def test_a_measure_request_is_sent_as_a_probe() -> None:
 
 
 def test_a_publisher_that_never_answers_is_left_alone() -> None:
-    """Three tries a minute apart, then stop -- not forever, every minute."""
+    """Three tries a minute apart, then no more for a while."""
     clock = _Clock()
     coord = _Coord(clock)
     client = _Client(coord, clock, acks_measure=False)
@@ -496,6 +496,36 @@ def test_a_publisher_that_never_answers_is_left_alone() -> None:
 
     misses = coord._bus.measure_misses
     assert misses[(BOARD, "FreshWater")].count == 3, misses
+
+
+def test_a_silent_publisher_is_tried_again_later() -> None:
+    """A tank speaks only when asked, so giving up for good froze its level."""
+    clock = _Clock()
+    coord = _Coord(clock)
+    client = _Client(coord, clock, acks_measure=False)
+    _seen_tanks(coord)
+    now = [1000.0]
+    original = SESSION.time
+    SESSION.time = types.SimpleNamespace(monotonic=lambda: now[0])
+    try:
+        for _ in range(5):
+            _run(coord._request_measurements(client), clock)
+            now[0] += 60
+        assert len(_requests(client)) == 6, "three tries per tank"
+        now[0] += SESSION._MEASURE_RETRY_AFTER
+        _run(coord._request_measurements(client), clock)
+        assert len(_requests(client)) == 8, "not tried again"
+        now[0] += 60
+        _run(coord._request_measurements(client), clock)
+        assert len(_requests(client)) == 8, "once every ten minutes, not every minute"
+        client._acks_measure = True
+        now[0] += SESSION._MEASURE_RETRY_AFTER
+        _run(coord._request_measurements(client), clock)
+        assert not coord._bus.measure_misses, "an answer puts it back to every minute"
+        _run(coord._request_measurements(client), clock)
+        assert len(_requests(client)) == 12
+    finally:
+        SESSION.time = original
 
 
 def test_a_publisher_that_speaks_again_is_asked_again() -> None:

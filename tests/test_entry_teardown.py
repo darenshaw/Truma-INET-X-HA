@@ -103,6 +103,7 @@ class _Coord:
         self._initial_client = initial
         self._session_task: asyncio.Task | None = None
         self.log: list[str] = []
+        self._history_keeper = SimpleNamespace(async_flush=_returning(None))
 
     async_stop = COORD.TrumaCoordinator.async_stop
     _stop_session_task = COORD.TrumaCoordinator._stop_session_task

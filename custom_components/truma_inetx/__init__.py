@@ -30,12 +30,15 @@ from .coordinator import (
     device_info_fields,
     registry_device,
 )
+from .history import async_remove as async_remove_history
 from .offline_alert import OfflineAlert
 from .panel_timeline import PanelTimeline
 from .panel_timeline import async_remove as async_remove_timeline
 from .profiles import rows_for
 from .requirements import RequirementsWatch
 from .requirements import async_remove as async_remove_requirements
+from .tank_alert import TankAlert
+from .tank_alert import async_remove as async_remove_tank_alert
 from .timers import TimerManager, async_register_services, async_register_websocket
 from .truma.const import DEV_PANEL
 
@@ -282,6 +285,10 @@ async def _async_finish_setup(
     alert.async_start()
     entry.async_on_unload(alert.async_stop)
 
+    tanks = TankAlert(hass, entry, coordinator)
+    await tanks.async_start()
+    entry.async_on_unload(tanks.async_stop)
+
     if coordinator.detected_only:
         _async_remove_placeholders(hass, entry, coordinator)
     # The "detected hardware only" option decides which entities exist, so a
@@ -388,6 +395,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: TrumaConfigEntry) -> No
         await parked.async_stop()
     await async_remove_requirements(hass, entry.entry_id)
     await async_remove_timeline(hass, entry.entry_id)
+    await async_remove_history(hass, entry.entry_id)
+    await async_remove_tank_alert(hass, entry.entry_id)
 
     # The coordinator's own id for the panel (see TrumaCoordinator.unique_id).
     panel = entry.unique_id or entry.data.get(CONF_ADDRESS)

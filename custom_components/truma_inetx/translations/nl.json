@@ -1,0 +1,515 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Truma iNet X toevoegen",
+        "description": "Selecteer het Truma-paneel dat je wilt toevoegen.",
+        "data": {
+          "address": "Apparaat"
+        },
+        "data_description": {
+          "address": "Het Truma-paneel om mee te koppelen. Alleen panelen die nu uitzenden binnen het Bluetooth-bereik van Home Assistant, via een ESP32-proxy of een lokale adapter, staan in de lijst."
+        }
+      },
+      "confirm": {
+        "description": "Wil je het Truma-paneel {name} toevoegen?"
+      },
+      "pair": {
+        "title": "Koppelen met het Truma-paneel",
+        "description": "Zet het paneel {name} in de modus om een apparaat toe te voegen (in de Truma iNet X-app of op het paneel zelf) en kies daarna één keer **Verzenden**. Het koppelen kan tot een minuut duren.\n\n**Lukt het koppelen niet, doe dan het volgende in deze volgorde:**\n\n1. **Maak de lijst met opgeslagen Bluetooth-apparaten op het paneel leeg.** Er passen maar ongeveer vier apparaten in, en daarna weigert het paneel nieuwe koppelingen zonder dat te melden. Zet het paneel weer in de modus om een apparaat toe te voegen en probeer het opnieuw.\n2. **Hielp dat niet, zet het paneel dan uit en weer aan en begin opnieuw**: uitzetten, aanzetten, weer in de modus om een apparaat toe te voegen zetten en deze stap herhalen. Zo verdwijnen oude verbindingen die een plek bezet houden en zendt het paneel een nieuw Bluetooth-adres uit, dat zich zonder problemen laat koppelen. Dit lost de meeste hardnekkige gevallen op.\n\nZet het paneel vóór elke poging opnieuw in de modus om een apparaat toe te voegen: het accepteert alleen een koppeling terwijl het koppelscherm open is.",
+        "data": {
+          "forget_bond": "De oude koppeling op mijn Bluetooth-proxy's wissen"
+        },
+        "data_description": {
+          "forget_bond": "Alleen voor Bluetooth-proxy's met ESPHome. Vink dit aan als het koppelen blijft mislukken nadat de apparatenlijst van het paneel is leeggemaakt. Mislukt deze poging ook, dan wordt elke ESPHome-proxy die het paneel kan horen gevraagd het te vergeten en wordt er opnieuw gekoppeld. Andere Bluetooth-apparaten merken hier niets van."
+        }
+      },
+      "old_home_assistant": {
+        "title": "Home Assistant moet worden bijgewerkt",
+        "description": "Je gebruikt Home Assistant {home_assistant}. Deze integratie heeft {min_home_assistant} of nieuwer nodig, en het grootste deel ervan wordt bij jou niet geladen.\n\nWerk eerst Home Assistant bij. Wil je toch doorgaan, kies dan **Verzenden**."
+      },
+      "old_proxy": {
+        "title": "Werk eerst je Bluetooth-proxy bij",
+        "description": "Deze ESP32-Bluetooth-proxy's gebruiken een ESPHome-versie ouder dan {min_esphome}: **{proxies}**.\n\nOudere versies kunnen de verbinding met het paneel verbreken, of de koppeling kwijtraken zodat er geen verbinding meer mogelijk is.\n\n**Aanbevolen:** sluit dit venster, werk de proxy bij in de ESPHome-app (**Update**, of **Install** als je de app al hebt bijgewerkt) en voeg het paneel daarna opnieuw toe.\n\nWil je toch doorgaan, kies dan **Verzenden**. Je kunt later bijwerken, maar moet dan misschien opnieuw koppelen."
+      },
+      "dongle_kernel": {
+        "title": "Deze computer kan misschien niet opnieuw verbinden met het paneel",
+        "description": "Home Assistant draait hier op Linux-kernel {kernel} met een eigen Bluetooth-adapter en zonder Bluetooth-proxy met ESPHome. Vanaf kernel 6.19 lukt het koppelen met zo'n adapter vaak wel, maar daarna opnieuw verbinden niet.\n\n**Aanbevolen:** gebruik een ESP32 als Bluetooth-proxy, met ESPHome {min_esphome} of nieuwer.\n\nWil je toch doorgaan, kies dan **Verzenden**."
+      },
+      "listen_only": {
+        "title": "Niets hier kan verbinding maken met het paneel",
+        "description": "Home Assistant kan Bluetooth-apparaten horen, maar geen van de adapters of proxy's kan verbinding maken. Shelly-apparaten en sommige andere proxy's luisteren alleen, net als een ESPHome-proxy met `active: false`.\n\nHet paneel heeft een Bluetooth-adapter in deze computer nodig, of een ESP32-proxy met ESPHome {min_esphome} of nieuwer.\n\nWil je het toch proberen, kies dan **Verzenden**."
+      }
+    },
+    "error": {
+      "pairing_failed": "Koppelen met het paneel is niet gelukt. Zet het weer in de modus om een apparaat toe te voegen en probeer het opnieuw. Lukt het dan nog niet, maak dan de lijst met opgeslagen Bluetooth-apparaten leeg (er passen er maar ongeveer vier in). Helpt dat ook niet, zet het paneel dan uit en weer aan, zet het opnieuw in de modus om een apparaat toe te voegen en begin opnieuw.",
+      "no_free_slots": "Koppelen is niet gelukt: de Bluetooth-adapter of proxy die het paneel bereikt, heeft geen vrije verbinding ({slots}). Misschien houdt een andere integratie, zoals een accumonitor, verbindingen open. Herstart de proxy (haal de stekker er 10 seconden uit) of zet die integratie uit tijdens het koppelen. Zet het paneel daarna in de modus om een apparaat toe te voegen en probeer het opnieuw."
+    },
+    "abort": {
+      "no_devices_found": "Geen Truma iNet X-panelen gevonden. Controleer of het paneel aanstaat en binnen Bluetooth-bereik is.",
+      "already_configured": "Dit Truma-paneel is al ingesteld.",
+      "awaiting_name": "Wachten tot het Truma-paneel zijn naam uitzendt voordat er wordt gekoppeld.",
+      "reconfigure_successful": "Het Truma-paneel is opnieuw gekoppeld.",
+      "reauth_successful": "Het Truma-paneel is opnieuw gekoppeld.",
+      "card_in_progress": "Er is al een installatievenster open voor dit paneel. Gebruik dat, of sluit het en laat het paneel opnieuw ontdekken."
+    }
+  },
+  "exceptions": {
+    "control_not_ready": {
+      "message": "De Bluetooth-bediening van Truma is nog niet beschikbaar."
+    }
+  },
+  "issues": {
+    "no_route": {
+      "title": "Niets kan verbinding maken met het Truma-paneel",
+      "description": "Home Assistant hoort het Truma-paneel, maar geen van de Bluetooth-adapters of proxy's kan er verbinding mee maken.\n\nHet paneel gebruikt een wisselend privéadres en antwoordt alleen op een verbinding die zijn *huidige* adres gebruikt. Of dat gebeurt, hangt af van je apparatuur:\n\n- Een Linux-kernel ouder dan 6.19 doet dit in software, dus een gewone lokale adapter werkt.\n- Vanaf 6.19 stuurt de kernel in plaats daarvan het identiteitsadres van het paneel, en daar antwoordt het paneel niet op. Een lokale adapter werkt dan alleen als de controller LL Privacy ondersteunt en BlueZ de sleutel van het paneel in de lijst met herleidbare adressen heeft gezet, wat nu voor dit soort koppelingen niet gebeurt. Er is een oplossing voor de kernel ingediend, maar die is nog niet opgenomen.\n- De controller van een ESPHome-Bluetooth-proxy doet dit zelf, op elke computer.\n\nControleer of het paneel binnen bereik is van een van deze apparaten en of niets anders er verbinding mee heeft. Een koppeling hoort bij de adapter waarmee ze is gemaakt: is die adapter of proxy er niet meer, dan moet het paneel opnieuw worden gekoppeld.\n\nHome Assistant kiest zelf via welke adapter of proxy het verbinding maakt; deze integratie legt dat niet vast."
+    },
+    "proxy_offline": {
+      "title": "De Bluetooth-proxy voor {name} is offline",
+      "description": "Home Assistant kan het Truma-paneel niet bereiken omdat de Bluetooth-proxy die het gebruikt offline is.\n\n- **Offline:** {proxies}\n\n**Wat je kunt doen:**\n\n1. Controleer of de proxy (de ESP32) stroom heeft, haal de stekker er 10 seconden uit en steek hem er weer in.\n2. Controleer de wifi. De metalen carrosserie van een voertuig houdt veel signaal tegen, dus probeer een plek bij een raam of zet een repeater in de buurt.\n3. Wacht een paar minuten. Het paneel maakt vanzelf weer verbinding zodra de proxy terug is.\n\nJe hoeft het paneel niet opnieuw te koppelen."
+    },
+    "cannot_connect_in_range": {
+      "title": "Kan geen verbinding maken met {name}, hoewel het binnen bereik is",
+      "description": "Home Assistant hoort het paneel, maar verbinding maken is vele keren achter elkaar mislukt.\n\n- **Gehoord door:** {heard_by}\n- **Signaal:** {rssi}\n- **Bluetooth-verbindingen in gebruik:** {slots}\n- **Adapter of proxy vol:** {full}\n\n**Wat je kunt doen:**\n\n1. Is een adapter of proxy vol, maak dan een verbinding vrij: herstart de proxy (haal de stekker er 10 seconden uit), of zet tijdens het koppelen een andere Bluetooth-integratie uit die verbindingen openhoudt (bijvoorbeeld een accumonitor).\n2. Zet het paneel in de modus om een apparaat toe te voegen en open de kaart om {name} opnieuw te koppelen. Home Assistant noemt die **Authenticatie verlopen**. Je kunt ook **Herconfigureren** gebruiken bij de integratie.\n3. Lukt het nog steeds niet, download dan de diagnostische gegevens van de integratie en voeg ze toe aan een probleemmelding.\n\nDit verdwijnt vanzelf zodra het paneel weer verbinding maakt."
+    },
+    "old_home_assistant": {
+      "title": "Home Assistant is te oud voor de Truma-integratie",
+      "description": "Je gebruikt Home Assistant {home_assistant}. De Truma-integratie heeft {min_home_assistant} of nieuwer nodig, en het grootste deel ervan wordt bij jou niet geladen.\n\nWerk Home Assistant bij via Instellingen, Systeem, Updates. Daarna verdwijnt deze melding vanzelf."
+    },
+    "dongle_kernel": {
+      "title": "Het Truma-paneel maakt via deze Bluetooth-adapter misschien niet opnieuw verbinding",
+      "description": "Home Assistant draait hier op Linux-kernel {kernel} met een eigen Bluetooth-adapter en zonder Bluetooth-proxy met ESPHome. Vanaf kernel 6.19 lukt het koppelen met zo'n adapter vaak wel, maar daarna opnieuw verbinden niet.\n\nValt het paneel weg en komt het niet terug, gebruik dan een ESP32 als Bluetooth-proxy, met ESPHome {min_esphome} of nieuwer, en koppel het paneel opnieuw. Maakt het zonder problemen opnieuw verbinding, kies dan **Negeren**."
+    },
+    "old_proxy": {
+      "title": "Werk de Bluetooth-proxy {proxy} bij voor het Truma-paneel",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{proxy} gebruikt een oude ESPHome-versie",
+            "description": "{proxy} gebruikt ESPHome {version}. Het Truma-paneel heeft op een Bluetooth-proxy {min_esphome} of nieuwer nodig: oudere versies kunnen de verbinding verbreken, of de koppeling kwijtraken zodat er geen verbinding meer mogelijk is.\n\nBijwerken wordt aanbevolen.",
+            "menu_options": {
+              "update_now": "Nu bijwerken",
+              "update_steps": "Laat zien hoe ik hem bijwerk",
+              "turn_off": "Uitzetten en de Bluetooth van deze computer gebruiken",
+              "ignore": "Zo doorgaan"
+            }
+          },
+          "update_now": {
+            "title": "{proxy} nu bijwerken?",
+            "description": "De nieuwe versie wordt gemaakt en via wifi geïnstalleerd. Dat duurt enkele minuten. Alles op {proxy} stopt tijdens het herstarten, ook het paneel als dat via deze proxy is verbonden.\n\nKies **Verzenden** om te beginnen."
+          },
+          "update_steps": {
+            "title": "Zo werk je {proxy} bij",
+            "description": "1. Werk de ESPHome-app bij via Instellingen, Apps (Add-ons op oudere versies) naar {min_esphome} of nieuwer.\n2. Heeft de proxy de `on_boot:`-code uit de README van deze integratie nog niet, voeg die dan nu toe aan de configuratie van de proxy. Zonder die code kan het paneel weigeren opnieuw te verbinden. De code werkt vanaf de volgende koppeling.\n3. Open ESPHome, zoek {proxy} en kies **Update**. Staat dat er niet, gebruik dan het menu ⋮, **Install**, **Wirelessly**. Alleen de app bijwerken is niet genoeg.\n4. Maakt het paneel geen verbinding meer, koppel het dan opnieuw met **Herconfigureren** bij de Truma-integratie.\n\nHeb je de proxy via de ESPHome-website geïnstalleerd en staat hij niet in je ESPHome-app, installeer hem dan opnieuw vanaf die website via USB en koppel daarna opnieuw.\n\nDeze reparatie verdwijnt binnen een uur na het bijwerken."
+          },
+          "turn_off": {
+            "title": "{proxy} uitzetten?",
+            "description": "**Dit zet alles op {proxy} uit, niet alleen de Bluetooth voor het paneel.** De sensoren en schakelaars erop stoppen, net als elk Bluetooth-apparaat dat alleen deze proxy kan horen, zoals gassensoren of een accumonitor. Nu via deze proxy verbonden: {users}.\n\nDaarna:\n\n1. Het paneel moet binnen bereik zijn van de Bluetooth-adapter van deze computer.\n2. Koppel het paneel opnieuw met **Herconfigureren** bij de Truma-integratie, tenzij het al met die adapter was gekoppeld.\n\nWil je dit ongedaan maken, ga dan naar Instellingen, Apparaten & diensten, ESPHome en schakel {proxy} weer in.\n\nKies **Verzenden** om hem uit te zetten, of sluit dit venster om hem aan te laten."
+          }
+        },
+        "abort": {
+          "update_gone": "Home Assistant biedt deze update niet meer aan. Werk de proxy bij in de ESPHome-app.",
+          "update_started": "Het bijwerken is begonnen. Je kunt het volgen bij de update-entiteit van de proxy. Deze reparatie verdwijnt binnen een uur nadat het klaar is.",
+          "clears_itself": "Deze reparatie verdwijnt binnen een uur na het bijwerken.",
+          "ignored": "Er is niets veranderd. Je kunt deze melding terughalen op de pagina Reparaties door genegeerde reparaties te tonen."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "air_heating_active": {
+        "name": "Luchtverwarming actief"
+      },
+      "connection": {
+        "name": "Bluetooth-verbinding"
+      },
+      "cooling_active": {
+        "name": "Koeling"
+      },
+      "demo_mode": {
+        "name": "Demomodus"
+      },
+      "error": {
+        "name": "Storing"
+      },
+      "heating_active": {
+        "name": "Verwarming"
+      },
+      "line_power": {
+        "name": "Walstroom"
+      },
+      "needs_energy": {
+        "name": "Vraagt om energie"
+      },
+      "engine_running": {
+        "name": "Motor draait (D+)"
+      },
+      "supply_12v": {
+        "name": "12V-voeding"
+      },
+      "main_switch_12v": {
+        "name": "12V-hoofdschakelaar"
+      },
+      "switch_outputs": {
+        "name": "Schakeluitgangen actief"
+      },
+      "grey_water_heating": {
+        "name": "Vuilwaterverwarming"
+      },
+      "air_circulation_active": {
+        "name": "Luchtcirculatie"
+      },
+      "dehumidifying": {
+        "name": "Ontvochtigen"
+      },
+      "no_heat_source": {
+        "name": "Geen warmtebron gekozen"
+      }
+    },
+    "button": {
+      "error_reset": {
+        "name": "Storing resetten"
+      }
+    },
+    "number": {
+      "fan_level": {
+        "name": "Ventilatorstand"
+      },
+      "panel_brightness": {
+        "name": "Schermhelderheid"
+      },
+      "panel_display_timeout": {
+        "name": "Time-out van het scherm"
+      },
+      "panel_night_brightness": {
+        "name": "Nachthelderheid"
+      },
+      "temperature_offset": {
+        "name": "Temperatuurcorrectie"
+      },
+      "ambient_light_brightness": {
+        "name": "Helderheid sfeerverlichting"
+      }
+    },
+    "select": {
+      "air_mode": {
+        "name": "Verwarmingsmodus"
+      },
+      "cooling_mode": {
+        "name": "Koelstand"
+      },
+      "electric_level": {
+        "name": "Elektrische verwarming"
+      },
+      "energy_priority": {
+        "name": "Voorkeur energiebron"
+      },
+      "water_mode": {
+        "name": "Waterverwarming"
+      }
+    },
+    "sensor": {
+      "battery_level": {
+        "name": "Batterij van de sensor"
+      },
+      "ble_conn_state": {
+        "name": "Verbindingsstatus"
+      },
+      "ble_free_slots": {
+        "name": "Vrije plekken"
+      },
+      "ble_mgmt_state": {
+        "name": "Status"
+      },
+      "climate_state": {
+        "name": "Klimaatstatus (ruw)"
+      },
+      "cooling_status": {
+        "name": "Koelstatus",
+        "state": {
+          "off": "Uit",
+          "running": "Koelt",
+          "idle": "Inactief"
+        }
+      },
+      "cooling_temp": {
+        "name": "Koeltemperatuur"
+      },
+      "current_temp": {
+        "name": "Kamertemperatuur"
+      },
+      "error_code": {
+        "name": "Storingscode"
+      },
+      "faster_water_heating_time": {
+        "name": "Duur snelle waterverwarming"
+      },
+      "fault_reset_window": {
+        "name": "Resetvenster voor storing"
+      },
+      "fresh_water_level": {
+        "name": "Schoon water"
+      },
+      "gas_bottle_contents": {
+        "name": "Inhoud gasfles"
+      },
+      "gas_bottle_level": {
+        "name": "Niveau gasfles"
+      },
+      "gas_bottle_rem_time": {
+        "name": "Resterende tijd gasfles (ruw)"
+      },
+      "gas_bottle_temp": {
+        "name": "Temperatuur gasfles"
+      },
+      "grey_water_level": {
+        "name": "Vuil water"
+      },
+      "heating_status": {
+        "name": "Verwarmingsstatus",
+        "state": {
+          "off": "Uit",
+          "running": "Actief",
+          "idle": "Inactief"
+        }
+      },
+      "internal_temp": {
+        "name": "Interne temperatuur"
+      },
+      "leisure_battery_voltage": {
+        "name": "Huishoudaccu"
+      },
+      "logic_supply": {
+        "name": "Voeding elektronica"
+      },
+      "outside_temp": {
+        "name": "Buitentemperatuur"
+      },
+      "panel_clock": {
+        "name": "Klok van het paneel"
+      },
+      "panel_idle": {
+        "name": "Tijd sinds laatste aanraking"
+      },
+      "power_mode": {
+        "name": "Voedingsmodus (ruw)"
+      },
+      "starter_battery_voltage": {
+        "name": "Startaccu"
+      },
+      "temperature_source": {
+        "name": "Temperatuurbron (ruw)"
+      },
+      "voltage": {
+        "name": "Voedingsspanning"
+      },
+      "water_temp": {
+        "name": "Watertemperatuur"
+      },
+      "timer_schedule": {
+        "name": "Schema timer {slot}"
+      },
+      "active_timers": {
+        "name": "Actieve timers"
+      },
+      "leisure_battery_soc": {
+        "name": "Lading huishoudaccu"
+      },
+      "leisure_battery_current": {
+        "name": "Stroom huishoudaccu"
+      },
+      "leisure_battery_capacity": {
+        "name": "Capaciteit huishoudaccu"
+      },
+      "leisure_battery_type": {
+        "name": "Type huishoudaccu",
+        "state": {
+          "agm": "AGM",
+          "gel": "Gel",
+          "lead_acid": "Loodzuur",
+          "lifepo4": "LiFePO4"
+        }
+      },
+      "solar_charging_current": {
+        "name": "Laadstroom zonnepanelen"
+      },
+      "raw_parameter": {
+        "name": "{parameter} (ruw)"
+      },
+      "last_disconnect": {
+        "name": "Laatste verbreking"
+      },
+      "last_disconnect_reason": {
+        "name": "Reden laatste verbreking"
+      },
+      "failed_connects": {
+        "name": "Mislukte verbindingen op rij"
+      },
+      "connected_via": {
+        "name": "Verbonden via"
+      },
+      "signal_strength": {
+        "name": "Signaalsterkte"
+      }
+    },
+    "switch": {
+      "diesel": {
+        "name": "Dieselbrander"
+      },
+      "faster_water_heating": {
+        "name": "Snelle waterverwarming"
+      },
+      "gas": {
+        "name": "Gas"
+      },
+      "panel_screensaver": {
+        "name": "Schermbeveiliging"
+      },
+      "timer": {
+        "name": "Timer {slot}"
+      },
+      "water_autofill": {
+        "name": "Vulmodus"
+      },
+      "water_boost": {
+        "name": "Waterboost"
+      },
+      "water_heating": {
+        "name": "Warm water"
+      },
+      "water_pump": {
+        "name": "Schoonwaterpomp"
+      },
+      "internal_lights": {
+        "name": "Binnenverlichting"
+      },
+      "external_lights": {
+        "name": "Buitenverlichting"
+      },
+      "ambient_light": {
+        "name": "Sfeerverlichting"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opties voor Truma iNet X",
+        "data": {
+          "poll_interval_seconds": "Uitleesinterval (seconden, 0 = verbonden blijven)",
+          "detected_only": "Alleen entiteiten maken voor gevonden hardware",
+          "alert_phones": "Telefoons die een melding krijgen als Truma offline is",
+          "alert_after_minutes": "Minuten offline tot de melding",
+          "tank_alert_phones": "Telefoons die een melding krijgen over de watertanks",
+          "fresh_water_alert_level": "Melding schoon water bij dit niveau of lager (%)",
+          "grey_water_alert_level": "Melding vuil water bij dit niveau of hoger (%)"
+        },
+        "data_description": {
+          "poll_interval_seconds": "0 houdt de verbinding open, zodat je wijzigingen meteen ziet. Bij een andere waarde maakt de integratie verbinding, leest de waarden en verbreekt de verbinding weer. Dat is trager, maar maakt de verbinding van de adapter tussendoor vrij, wat handig is als andere Bluetooth-apparaten dezelfde adapter gebruiken.",
+          "detected_only": "Aan: er komen alleen entiteiten voor hardware die het paneel meldt (standaard). Uit: alle entiteiten die deze integratie kent worden gemaakt. Die voor hardware die je niet hebt, komen onder tijdelijke apparaten met de naam van de hardware, zoals ‘Truma Combi’, en blijven niet beschikbaar. Je kunt verbergen of uitschakelen wat je niet wilt zien. Als je dit wijzigt, wordt de integratie opnieuw geladen.",
+          "alert_phones": "Vink de telefoons met de Home Assistant-app aan. Ze krijgen één bericht als het paneel zo lang onbereikbaar is als hieronder staat, en één als het terug is. Is er niets aangevinkt, dan krijg je geen meldingen.",
+          "alert_after_minutes": "Korte onderbrekingen herstellen vanzelf, meestal binnen een minuut. 10 minuten is een goed begin.",
+          "tank_alert_phones": "Ze krijgen één bericht als een tank 5 minuten op het niveau hieronder staat. Het volgende bericht komt pas nadat de tank is gevuld of geleegd. Is er niets aangevinkt, dan krijg je geen meldingen.",
+          "fresh_water_alert_level": "Veel tanksensoren meten alleen in kwarten: 0, 25, 50, 75 en 100%.",
+          "grey_water_alert_level": "Veel tanksensoren meten alleen in kwarten: 0, 25, 50, 75 en 100%."
+        }
+      }
+    }
+  },
+  "services": {
+    "set_timer": {
+      "name": "Timer instellen",
+      "description": "Voegt een Home Assistant-timer toe of wijzigt er een. Alleen de velden die je invult veranderen; een nieuwe timer begint met de standaardwaarden van de timerkaart.",
+      "fields": {
+        "timer": {
+          "name": "Te wijzigen timer",
+          "description": "Naam (of id) van de timer die je wilt wijzigen. Laat leeg om een nieuwe toe te voegen."
+        },
+        "name": {
+          "name": "Naam",
+          "description": "De naam van de timer. Verplicht voor een nieuwe timer; geeft een bestaande timer een nieuwe naam."
+        },
+        "mode": {
+          "name": "Modus",
+          "description": "Wat de timer aanzet: verwarming, warm water of allebei."
+        },
+        "start": {
+          "name": "Begin",
+          "description": "Wanneer de timer begint."
+        },
+        "end": {
+          "name": "Einde",
+          "description": "Wanneer hij stopt. Een tijd vóór het begin loopt door na middernacht."
+        },
+        "days": {
+          "name": "Dagen",
+          "description": "De dagen waarop hij loopt. Standaard: elke dag."
+        },
+        "temperature": {
+          "name": "Temperatuur",
+          "description": "Gewenste temperatuur, 5-30 °C."
+        },
+        "priority": {
+          "name": "Voorkeur energiebron",
+          "description": "Elektrisch of gas, zoals de verwarming het aanbiedt."
+        },
+        "electric": {
+          "name": "Elektrisch vermogen",
+          "description": "Vermogen van het elektrische element, zoals de verwarming het aanbiedt (bijvoorbeeld off, 1 kW, 2 kW, 3 kW)."
+        },
+        "gas": {
+          "name": "Gas",
+          "description": "Of het gas aanstaat terwijl de timer loopt."
+        },
+        "enabled": {
+          "name": "Ingeschakeld",
+          "description": "Of de timer is ingeschakeld."
+        },
+        "allow_overlap": {
+          "name": "Overlap toestaan",
+          "description": "Opslaan, ook als hij met een andere timer overlapt; de timer die het laatst begint neemt het over."
+        },
+        "entry_id": {
+          "name": "Integratie-item",
+          "description": "Alleen nodig als je meer dan één Truma iNet X hebt."
+        }
+      }
+    },
+    "delete_timer": {
+      "name": "Timer verwijderen",
+      "description": "Verwijdert een Home Assistant-timer en zijn schakelaar. Een timer die loopt, wordt eerst beëindigd.",
+      "fields": {
+        "timer": {
+          "name": "Timer",
+          "description": "Naam (of id) van de timer die je wilt verwijderen."
+        },
+        "entry_id": {
+          "name": "Integratie-item",
+          "description": "Alleen nodig als je meer dan één Truma iNet X hebt."
+        }
+      }
+    }
+  },
+  "selector": {
+    "timer_mode": {
+      "options": {
+        "heating": "Verwarming",
+        "water": "Warm water",
+        "both": "Verwarming en warm water"
+      }
+    },
+    "timer_day": {
+      "options": {
+        "mon": "Maandag",
+        "tue": "Dinsdag",
+        "wed": "Woensdag",
+        "thu": "Donderdag",
+        "fri": "Vrijdag",
+        "sat": "Zaterdag",
+        "sun": "Zondag"
+      }
+    }
+  }
+}

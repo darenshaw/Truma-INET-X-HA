@@ -1,0 +1,515 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Ajouter Truma iNet X",
+        "description": "Sélectionnez le panneau Truma à ajouter.",
+        "data": {
+          "address": "Appareil"
+        },
+        "data_description": {
+          "address": "Le panneau Truma à appairer. Seuls les panneaux qui émettent actuellement à portée du Bluetooth de Home Assistant, via un proxy ESP32 ou un adaptateur local, sont affichés."
+        }
+      },
+      "confirm": {
+        "description": "Voulez-vous ajouter le panneau Truma {name} ?"
+      },
+      "pair": {
+        "title": "Appairer le panneau Truma",
+        "description": "Mettez le panneau {name} en mode d'ajout d'appareil (dans l'application Truma iNet X ou sur le panneau lui-même), puis sélectionnez **Valider** une seule fois. L'appairage peut prendre jusqu'à une minute.\n\n**Si l'appairage échoue, suivez ces étapes dans l'ordre :**\n\n1. **Videz la liste des appareils Bluetooth enregistrés dans le panneau.** Il n'en mémorise qu'environ quatre et refuse ensuite tout nouvel appairage sans le signaler. Remettez le panneau en mode d'ajout d'appareil et réessayez.\n2. **Si cela n'a pas suffi, éteignez puis rallumez le panneau et recommencez** : éteignez-le, rallumez-le, remettez-le en mode d'ajout d'appareil et répétez cette étape. Cela coupe les anciennes connexions qui occupent une place et le panneau émet alors une nouvelle adresse Bluetooth, qui s'appaire sans problème. La plupart des cas difficiles se règlent ainsi.\n\nRemettez toujours le panneau en mode d'ajout d'appareil avant chaque essai : il n'accepte un appairage que lorsque son écran d'appairage est affiché.",
+        "data": {
+          "forget_bond": "Effacer l'ancien appairage enregistré sur mes proxys Bluetooth"
+        },
+        "data_description": {
+          "forget_bond": "Uniquement pour les proxys Bluetooth ESPHome. Cochez cette case si l'appairage échoue toujours après avoir vidé la liste des appareils du panneau. Si cet essai échoue aussi, tous les proxys ESPHome qui captent le panneau devront l'oublier, puis l'appairage sera retenté. Les autres appareils Bluetooth ne sont pas concernés."
+        }
+      },
+      "old_home_assistant": {
+        "title": "Home Assistant doit être mis à jour",
+        "description": "Vous utilisez Home Assistant {home_assistant}. Cette intégration nécessite la version {min_home_assistant} ou ultérieure, et la plupart de ses fonctions ne se chargeront pas chez vous.\n\nMettez d'abord Home Assistant à jour. Pour continuer malgré tout, sélectionnez **Valider**."
+      },
+      "old_proxy": {
+        "title": "Mettez d'abord à jour votre proxy Bluetooth",
+        "description": "Ces proxys Bluetooth ESP32 utilisent une version d'ESPHome antérieure à {min_esphome} : **{proxies}**.\n\nLes anciennes versions peuvent couper la connexion au panneau, ou perdre son appairage et ne plus pouvoir s'y reconnecter.\n\n**Recommandé :** fermez cette fenêtre, mettez le proxy à jour dans l'application ESPHome (**Update**, ou **Install** si vous avez déjà mis l'application à jour), puis ajoutez de nouveau le panneau.\n\nPour continuer malgré tout, sélectionnez **Valider**. Vous pourrez faire la mise à jour plus tard, mais il faudra peut-être refaire l'appairage."
+      },
+      "dongle_kernel": {
+        "title": "Cet ordinateur ne pourra peut-être pas se reconnecter au panneau",
+        "description": "Ici, Home Assistant fonctionne avec le noyau Linux {kernel}, son propre adaptateur Bluetooth et aucun proxy Bluetooth ESPHome. À partir du noyau 6.19, ce type d'adaptateur s'appaire souvent avec le panneau, mais ne parvient plus à s'y reconnecter ensuite.\n\n**Recommandé :** utilisez un ESP32 comme proxy Bluetooth, avec ESPHome {min_esphome} ou une version ultérieure.\n\nPour continuer malgré tout, sélectionnez **Valider**."
+      },
+      "listen_only": {
+        "title": "Aucun appareil ici ne peut se connecter au panneau",
+        "description": "Home Assistant capte les appareils Bluetooth, mais aucun de ses adaptateurs ou proxys ne peut établir de connexion. Les appareils Shelly et certains autres proxys ne font qu'écouter, tout comme un proxy ESPHome avec `active: false`.\n\nLe panneau nécessite un adaptateur Bluetooth sur cet ordinateur, ou un proxy ESP32 avec ESPHome {min_esphome} ou une version ultérieure.\n\nPour essayer malgré tout, sélectionnez **Valider**."
+      }
+    },
+    "error": {
+      "pairing_failed": "Impossible d'appairer le panneau. Remettez-le en mode d'ajout d'appareil et réessayez. En cas de nouvel échec, videz sa liste d'appareils Bluetooth enregistrés (environ quatre au maximum). Si cela ne suffit pas, éteignez puis rallumez le panneau, remettez-le en mode d'ajout d'appareil et recommencez.",
+      "no_free_slots": "Appairage impossible : l'adaptateur ou le proxy Bluetooth qui atteint le panneau n'a plus de connexion libre ({slots}). Une autre intégration, par exemple un moniteur de batterie, garde peut-être ses connexions ouvertes. Redémarrez le proxy (débranchez-le 10 secondes) ou désactivez cette intégration pendant l'appairage, puis mettez le panneau en mode d'ajout d'appareil et réessayez."
+    },
+    "abort": {
+      "no_devices_found": "Aucun panneau Truma iNet X trouvé. Vérifiez que le panneau est allumé et à portée Bluetooth.",
+      "already_configured": "Ce panneau Truma est déjà configuré.",
+      "awaiting_name": "En attente du nom du panneau Truma avant l'appairage.",
+      "reconfigure_successful": "Le panneau Truma a été appairé de nouveau.",
+      "reauth_successful": "Le panneau Truma a été appairé de nouveau.",
+      "card_in_progress": "Une fenêtre de configuration est déjà ouverte pour ce panneau. Utilisez-la, ou fermez-la et laissez le panneau être détecté de nouveau."
+    }
+  },
+  "exceptions": {
+    "control_not_ready": {
+      "message": "La commande Bluetooth de Truma n'est pas encore disponible."
+    }
+  },
+  "issues": {
+    "no_route": {
+      "title": "Rien ne peut se connecter au panneau Truma",
+      "description": "Home Assistant capte le panneau Truma, mais aucun de ses adaptateurs ou proxys Bluetooth ne peut s'y connecter.\n\nLe panneau utilise une adresse Bluetooth privée qui change régulièrement, et il ne répond qu'aux connexions qui utilisent son adresse *actuelle*. Cela dépend de votre matériel :\n\n- Un noyau Linux antérieur à 6.19 le fait par logiciel : un simple adaptateur local fonctionne donc.\n- À partir de 6.19, le noyau envoie à la place l'adresse d'identité du panneau, à laquelle celui-ci ne répond pas. Un adaptateur local ne fonctionne alors que si son contrôleur prend en charge LL Privacy et que BlueZ a inscrit la clé du panneau dans la liste de résolution, ce qu'il ne fait pas actuellement pour ce type d'appairage. Un correctif du noyau a été proposé, mais n'est pas encore intégré.\n- Le contrôleur d'un proxy Bluetooth ESPHome le fait lui-même, quel que soit l'ordinateur.\n\nVérifiez que le panneau est à portée de l'un de ces équipements et que rien d'autre n'y est connecté. L'appairage reste lié à l'adaptateur avec lequel il a été fait : si cet adaptateur ou ce proxy n'est plus là, il faut appairer le panneau de nouveau.\n\nHome Assistant choisit lui-même l'adaptateur ou le proxy à utiliser ; cette intégration n'en impose aucun."
+    },
+    "proxy_offline": {
+      "title": "Le proxy Bluetooth de {name} est hors ligne",
+      "description": "Home Assistant ne peut pas joindre le panneau Truma, car le proxy Bluetooth qu'il utilise est hors ligne.\n\n- **Hors ligne :** {proxies}\n\n**Que faire :**\n\n1. Vérifiez que le proxy (l'ESP32) est alimenté, puis débranchez-le 10 secondes et rebranchez-le.\n2. Vérifiez son Wi-Fi. La carrosserie métallique d'un véhicule bloque une grande partie du signal : essayez de le placer près d'une fenêtre ou ajoutez un répéteur à proximité.\n3. Attendez quelques minutes. Le panneau se reconnecte tout seul dès que le proxy est de retour.\n\nIl n'est pas nécessaire d'appairer le panneau de nouveau."
+    },
+    "cannot_connect_in_range": {
+      "title": "Impossible de se connecter à {name}, pourtant à portée",
+      "description": "Home Assistant capte le panneau, mais la connexion a échoué de nombreuses fois de suite.\n\n- **Capté par :** {heard_by}\n- **Signal :** {rssi}\n- **Connexions Bluetooth utilisées :** {slots}\n- **Adaptateur ou proxy saturé :** {full}\n\n**Que faire :**\n\n1. Si un adaptateur ou un proxy est saturé, libérez une connexion : redémarrez le proxy (débranchez-le 10 secondes), ou désactivez pendant l'appairage une autre intégration Bluetooth qui garde ses connexions ouvertes (un moniteur de batterie, par exemple).\n2. Mettez le panneau en mode d'ajout d'appareil et ouvrez la carte de nouvel appairage de {name}. Home Assistant l'appelle **Authentification expirée**. Vous pouvez aussi utiliser **Reconfigurer** sur l'intégration.\n3. Si cela échoue encore, téléchargez les diagnostics de l'intégration et joignez-les à un signalement de problème.\n\nCe message disparaît tout seul à la prochaine connexion du panneau."
+    },
+    "old_home_assistant": {
+      "title": "Home Assistant est trop ancien pour l'intégration Truma",
+      "description": "Vous utilisez Home Assistant {home_assistant}. L'intégration Truma nécessite la version {min_home_assistant} ou ultérieure, et la plupart de ses fonctions ne se chargeront pas chez vous.\n\nMettez Home Assistant à jour dans Paramètres, Système, Mises à jour. Ce message disparaîtra ensuite tout seul."
+    },
+    "dongle_kernel": {
+      "title": "Le panneau Truma risque de ne pas se reconnecter avec cet adaptateur Bluetooth",
+      "description": "Ici, Home Assistant fonctionne avec le noyau Linux {kernel}, son propre adaptateur Bluetooth et aucun proxy Bluetooth ESPHome. À partir du noyau 6.19, ce type d'adaptateur s'appaire souvent avec le panneau, mais ne parvient plus à s'y reconnecter ensuite.\n\nSi le panneau se déconnecte et ne revient pas, utilisez un ESP32 comme proxy Bluetooth, avec ESPHome {min_esphome} ou une version ultérieure, et appairez le panneau de nouveau. S'il se reconnecte sans problème, sélectionnez **Ignorer**."
+    },
+    "old_proxy": {
+      "title": "Mettez à jour le proxy Bluetooth {proxy} pour le panneau Truma",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{proxy} utilise une ancienne version d'ESPHome",
+            "description": "{proxy} utilise ESPHome {version}. Le panneau Truma nécessite la version {min_esphome} ou ultérieure sur un proxy Bluetooth : les anciennes versions peuvent couper la connexion, ou perdre l'appairage et ne plus pouvoir se reconnecter.\n\nLa mise à jour est recommandée.",
+            "menu_options": {
+              "update_now": "Mettre à jour maintenant",
+              "update_steps": "Me montrer comment le mettre à jour",
+              "turn_off": "Le désactiver et utiliser le Bluetooth de cet ordinateur",
+              "ignore": "Continuer ainsi"
+            }
+          },
+          "update_now": {
+            "title": "Mettre à jour {proxy} maintenant ?",
+            "description": "La nouvelle version est préparée puis installée par Wi-Fi, ce qui prend plusieurs minutes. Tout ce qui fonctionne sur {proxy} s'arrête pendant son redémarrage, y compris le panneau s'il est connecté par ce proxy.\n\nSélectionnez **Valider** pour commencer."
+          },
+          "update_steps": {
+            "title": "Comment mettre à jour {proxy}",
+            "description": "1. Mettez à jour l'application ESPHome dans Paramètres, Applications (Modules complémentaires sur les anciennes versions) vers {min_esphome} ou une version ultérieure.\n2. Si le proxy n'a pas encore le code `on_boot:` du README de cette intégration, ajoutez-le maintenant à sa configuration. Sans lui, le panneau peut refuser de se reconnecter. Il prend effet au prochain appairage.\n3. Ouvrez ESPHome, trouvez {proxy} et sélectionnez **Update**. Si ce n'est pas proposé, utilisez le menu ⋮, **Install**, **Wirelessly**. Mettre à jour l'application seule ne suffit pas.\n4. Si le panneau ne se reconnecte pas, appairez-le de nouveau avec **Reconfigurer** sur l'intégration Truma.\n\nSi vous avez installé le proxy depuis le site web d'ESPHome et qu'il n'est pas dans votre application ESPHome, réinstallez-le depuis ce site par USB, puis refaites l'appairage.\n\nCette réparation disparaît dans l'heure qui suit la mise à jour."
+          },
+          "turn_off": {
+            "title": "Désactiver {proxy} ?",
+            "description": "**Cela désactive tout ce qui se trouve sur {proxy}, et pas seulement le Bluetooth du panneau.** Ses capteurs et interrupteurs s'arrêtent, ainsi que tous les appareils Bluetooth que lui seul capte, comme des capteurs de gaz ou un moniteur de batterie. Connectés par ce proxy en ce moment : {users}.\n\nEnsuite :\n\n1. Le panneau doit être à portée de l'adaptateur Bluetooth de cet ordinateur.\n2. Appairez le panneau de nouveau avec **Reconfigurer** sur l'intégration Truma, sauf s'il était déjà appairé avec cet adaptateur.\n\nPour revenir en arrière, allez dans Paramètres, Appareils et services, ESPHome et réactivez {proxy}.\n\nSélectionnez **Valider** pour le désactiver, ou fermez cette fenêtre pour le laisser activé."
+          }
+        },
+        "abort": {
+          "update_gone": "Home Assistant ne propose plus cette mise à jour. Mettez plutôt le proxy à jour dans l'application ESPHome.",
+          "update_started": "La mise à jour a commencé. Vous pouvez la suivre sur l'entité de mise à jour du proxy. Cette réparation disparaît dans l'heure qui suit la fin de la mise à jour.",
+          "clears_itself": "Cette réparation disparaît dans l'heure qui suit la mise à jour.",
+          "ignored": "Rien n'a été changé. Vous pouvez retrouver ce message sur la page Réparations en affichant les réparations ignorées."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "air_heating_active": {
+        "name": "Chauffage de l'air actif"
+      },
+      "connection": {
+        "name": "Connexion Bluetooth"
+      },
+      "cooling_active": {
+        "name": "Climatisation"
+      },
+      "demo_mode": {
+        "name": "Mode démo"
+      },
+      "error": {
+        "name": "Défaut"
+      },
+      "heating_active": {
+        "name": "Chauffage"
+      },
+      "line_power": {
+        "name": "Alimentation secteur"
+      },
+      "needs_energy": {
+        "name": "Demande d'énergie"
+      },
+      "engine_running": {
+        "name": "Moteur en marche (D+)"
+      },
+      "supply_12v": {
+        "name": "Alimentation 12 V"
+      },
+      "main_switch_12v": {
+        "name": "Interrupteur principal 12 V"
+      },
+      "switch_outputs": {
+        "name": "Sorties commutées actives"
+      },
+      "grey_water_heating": {
+        "name": "Chauffage des eaux grises"
+      },
+      "air_circulation_active": {
+        "name": "Circulation d'air"
+      },
+      "dehumidifying": {
+        "name": "Déshumidification"
+      },
+      "no_heat_source": {
+        "name": "Aucune source de chaleur sélectionnée"
+      }
+    },
+    "button": {
+      "error_reset": {
+        "name": "Réinitialiser le défaut"
+      }
+    },
+    "number": {
+      "fan_level": {
+        "name": "Niveau du ventilateur"
+      },
+      "panel_brightness": {
+        "name": "Luminosité de l'écran"
+      },
+      "panel_display_timeout": {
+        "name": "Délai de mise en veille de l'écran"
+      },
+      "panel_night_brightness": {
+        "name": "Luminosité de nuit"
+      },
+      "temperature_offset": {
+        "name": "Correction de température"
+      },
+      "ambient_light_brightness": {
+        "name": "Luminosité de l'éclairage d'ambiance"
+      }
+    },
+    "select": {
+      "air_mode": {
+        "name": "Mode de chauffage"
+      },
+      "cooling_mode": {
+        "name": "Niveau de climatisation"
+      },
+      "electric_level": {
+        "name": "Chauffage électrique"
+      },
+      "energy_priority": {
+        "name": "Source d'énergie prioritaire"
+      },
+      "water_mode": {
+        "name": "Chauffage de l'eau"
+      }
+    },
+    "sensor": {
+      "battery_level": {
+        "name": "Pile du capteur"
+      },
+      "ble_conn_state": {
+        "name": "État de la connexion"
+      },
+      "ble_free_slots": {
+        "name": "Places libres"
+      },
+      "ble_mgmt_state": {
+        "name": "État"
+      },
+      "climate_state": {
+        "name": "État du climat (brut)"
+      },
+      "cooling_status": {
+        "name": "État de la climatisation",
+        "state": {
+          "off": "Arrêt",
+          "running": "Refroidissement",
+          "idle": "Inactif"
+        }
+      },
+      "cooling_temp": {
+        "name": "Température de climatisation"
+      },
+      "current_temp": {
+        "name": "Température ambiante"
+      },
+      "error_code": {
+        "name": "Code de défaut"
+      },
+      "faster_water_heating_time": {
+        "name": "Durée du chauffage rapide de l'eau"
+      },
+      "fault_reset_window": {
+        "name": "Délai de réinitialisation du défaut"
+      },
+      "fresh_water_level": {
+        "name": "Eau propre"
+      },
+      "gas_bottle_contents": {
+        "name": "Contenu de la bouteille de gaz"
+      },
+      "gas_bottle_level": {
+        "name": "Niveau de la bouteille de gaz"
+      },
+      "gas_bottle_rem_time": {
+        "name": "Autonomie de la bouteille de gaz (brut)"
+      },
+      "gas_bottle_temp": {
+        "name": "Température de la bouteille de gaz"
+      },
+      "grey_water_level": {
+        "name": "Eaux grises"
+      },
+      "heating_status": {
+        "name": "État du chauffage",
+        "state": {
+          "off": "Arrêt",
+          "running": "En marche",
+          "idle": "Inactif"
+        }
+      },
+      "internal_temp": {
+        "name": "Température interne"
+      },
+      "leisure_battery_voltage": {
+        "name": "Batterie cellule"
+      },
+      "logic_supply": {
+        "name": "Alimentation logique"
+      },
+      "outside_temp": {
+        "name": "Température extérieure"
+      },
+      "panel_clock": {
+        "name": "Horloge du panneau"
+      },
+      "panel_idle": {
+        "name": "Temps depuis la dernière utilisation"
+      },
+      "power_mode": {
+        "name": "Mode d'alimentation (brut)"
+      },
+      "starter_battery_voltage": {
+        "name": "Batterie moteur"
+      },
+      "temperature_source": {
+        "name": "Source de température (brut)"
+      },
+      "voltage": {
+        "name": "Tension d'alimentation"
+      },
+      "water_temp": {
+        "name": "Température de l'eau"
+      },
+      "timer_schedule": {
+        "name": "Programme de la minuterie {slot}"
+      },
+      "active_timers": {
+        "name": "Minuteries actives"
+      },
+      "leisure_battery_soc": {
+        "name": "Charge de la batterie cellule"
+      },
+      "leisure_battery_current": {
+        "name": "Courant de la batterie cellule"
+      },
+      "leisure_battery_capacity": {
+        "name": "Capacité de la batterie cellule"
+      },
+      "leisure_battery_type": {
+        "name": "Type de batterie cellule",
+        "state": {
+          "agm": "AGM",
+          "gel": "Gel",
+          "lead_acid": "Plomb-acide",
+          "lifepo4": "LiFePO4"
+        }
+      },
+      "solar_charging_current": {
+        "name": "Courant de charge solaire"
+      },
+      "raw_parameter": {
+        "name": "{parameter} (brut)"
+      },
+      "last_disconnect": {
+        "name": "Dernière déconnexion"
+      },
+      "last_disconnect_reason": {
+        "name": "Raison de la dernière déconnexion"
+      },
+      "failed_connects": {
+        "name": "Échecs de connexion consécutifs"
+      },
+      "connected_via": {
+        "name": "Connecté via"
+      },
+      "signal_strength": {
+        "name": "Force du signal"
+      }
+    },
+    "switch": {
+      "diesel": {
+        "name": "Brûleur diesel"
+      },
+      "faster_water_heating": {
+        "name": "Chauffage rapide de l'eau"
+      },
+      "gas": {
+        "name": "Gaz"
+      },
+      "panel_screensaver": {
+        "name": "Économiseur d'écran"
+      },
+      "timer": {
+        "name": "Minuterie {slot}"
+      },
+      "water_autofill": {
+        "name": "Mode remplissage"
+      },
+      "water_boost": {
+        "name": "Boost eau chaude"
+      },
+      "water_heating": {
+        "name": "Eau chaude"
+      },
+      "water_pump": {
+        "name": "Pompe à eau propre"
+      },
+      "internal_lights": {
+        "name": "Éclairage intérieur"
+      },
+      "external_lights": {
+        "name": "Éclairage extérieur"
+      },
+      "ambient_light": {
+        "name": "Éclairage d'ambiance"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options de Truma iNet X",
+        "data": {
+          "poll_interval_seconds": "Intervalle de lecture (secondes, 0 = rester connecté)",
+          "detected_only": "Créer uniquement les entités du matériel détecté",
+          "alert_phones": "Téléphones à prévenir quand Truma est hors ligne",
+          "alert_after_minutes": "Minutes hors ligne avant l'alerte",
+          "tank_alert_phones": "Téléphones à prévenir pour les réservoirs d'eau",
+          "fresh_water_alert_level": "Alerte eau propre à ce niveau ou en dessous (%)",
+          "grey_water_alert_level": "Alerte eaux grises à ce niveau ou au-dessus (%)"
+        },
+        "data_description": {
+          "poll_interval_seconds": "0 garde la connexion ouverte : les changements s'affichent aussitôt. Avec une autre valeur, l'intégration se connecte, lit les valeurs puis se déconnecte. C'est plus lent, mais cela libère la connexion de l'adaptateur entre deux lectures, ce qui est utile si d'autres appareils Bluetooth partagent le même adaptateur.",
+          "detected_only": "Activé : seules les entités du matériel signalé par le panneau sont créées (par défaut). Désactivé : toutes les entités que cette intégration connaît sont créées. Celles du matériel absent de votre véhicule sont placées sur des appareils fictifs nommés d'après le matériel, comme « Truma Combi », et restent indisponibles ; vous pouvez masquer ou désactiver celles dont vous ne voulez pas. Modifier cette option recharge l'intégration.",
+          "alert_phones": "Cochez les téléphones qui ont l'application Home Assistant. Ils reçoivent un message quand le panneau est injoignable depuis la durée indiquée ci-dessous, et un autre quand il est de retour. Si rien n'est coché, aucune alerte n'est envoyée.",
+          "alert_after_minutes": "Les courtes coupures se rétablissent toutes seules, en général en moins d'une minute. 10 minutes est un bon point de départ.",
+          "tank_alert_phones": "Ils reçoivent un message quand un réservoir est resté 5 minutes au niveau indiqué ci-dessous. Le message suivant n'est envoyé qu'après avoir rempli ou vidé le réservoir. Si rien n'est coché, aucune alerte n'est envoyée.",
+          "fresh_water_alert_level": "Beaucoup de sondes ne mesurent que par quarts : 0, 25, 50, 75 et 100 %.",
+          "grey_water_alert_level": "Beaucoup de sondes ne mesurent que par quarts : 0, 25, 50, 75 et 100 %."
+        }
+      }
+    }
+  },
+  "services": {
+    "set_timer": {
+      "name": "Régler une minuterie",
+      "description": "Ajoute une minuterie Home Assistant ou en modifie une. Seuls les champs indiqués changent ; une nouvelle minuterie reprend les valeurs par défaut de la carte des minuteries.",
+      "fields": {
+        "timer": {
+          "name": "Minuterie à modifier",
+          "description": "Nom (ou identifiant) de la minuterie à modifier. Laissez vide pour en ajouter une."
+        },
+        "name": {
+          "name": "Nom",
+          "description": "Le nom de la minuterie. Obligatoire pour une nouvelle minuterie ; renomme celle que vous modifiez."
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "Ce que la minuterie met en marche : le chauffage, l'eau chaude ou les deux."
+        },
+        "start": {
+          "name": "Début",
+          "description": "L'heure à laquelle la minuterie commence."
+        },
+        "end": {
+          "name": "Fin",
+          "description": "L'heure à laquelle elle se termine. Si elle est avant le début, la minuterie se poursuit après minuit."
+        },
+        "days": {
+          "name": "Jours",
+          "description": "Les jours où elle fonctionne. Par défaut : tous les jours."
+        },
+        "temperature": {
+          "name": "Température",
+          "description": "Température de chauffage souhaitée, de 5 à 30 °C."
+        },
+        "priority": {
+          "name": "Énergie prioritaire",
+          "description": "Électricité ou gaz, selon ce que propose le chauffage."
+        },
+        "electric": {
+          "name": "Puissance électrique",
+          "description": "Puissance de la résistance électrique, selon ce que propose le chauffage (par exemple off, 1 kW, 2 kW, 3 kW)."
+        },
+        "gas": {
+          "name": "Gaz",
+          "description": "Indique si le gaz est activé pendant la minuterie."
+        },
+        "enabled": {
+          "name": "Activée",
+          "description": "Indique si la minuterie est activée."
+        },
+        "allow_overlap": {
+          "name": "Autoriser le chevauchement",
+          "description": "Enregistre même si une autre minuterie est en cours au même moment ; celle qui commence le plus tard prend le relais."
+        },
+        "entry_id": {
+          "name": "Entrée de l'intégration",
+          "description": "Nécessaire uniquement si vous avez plusieurs Truma iNet X."
+        }
+      }
+    },
+    "delete_timer": {
+      "name": "Supprimer une minuterie",
+      "description": "Supprime une minuterie Home Assistant et son interrupteur. Une minuterie en cours est d'abord arrêtée.",
+      "fields": {
+        "timer": {
+          "name": "Minuterie",
+          "description": "Nom (ou identifiant) de la minuterie à supprimer."
+        },
+        "entry_id": {
+          "name": "Entrée de l'intégration",
+          "description": "Nécessaire uniquement si vous avez plusieurs Truma iNet X."
+        }
+      }
+    }
+  },
+  "selector": {
+    "timer_mode": {
+      "options": {
+        "heating": "Chauffage",
+        "water": "Eau chaude",
+        "both": "Chauffage et eau chaude"
+      }
+    },
+    "timer_day": {
+      "options": {
+        "mon": "Lundi",
+        "tue": "Mardi",
+        "wed": "Mercredi",
+        "thu": "Jeudi",
+        "fri": "Vendredi",
+        "sat": "Samedi",
+        "sun": "Dimanche"
+      }
+    }
+  }
+}

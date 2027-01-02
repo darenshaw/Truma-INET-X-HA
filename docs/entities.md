@@ -108,6 +108,22 @@ The timer switches are the one "only where" driven by a flag rather than by
 the parameter arriving. A panel has six fixed slots and always publishes all
 six, with `avail` 0 on the empty ones, so only the filled slots get a switch.
 
+## Tank level alerts
+
+From 3.10.0b1 Home Assistant can send a message to your phone when fresh water runs low or
+grey water is getting full. Once the panel has reported a tank level, **Configure** on the
+integration (Settings → Devices & services → Truma iNet X) lists the phones that have the
+Home Assistant app. It's off until you tick one, and separate from the offline alert.
+
+- **Levels:** fresh water at or below 25% and grey water at or above 75%, unless you
+  change them. Many tank sensors only measure in quarters.
+- **Timing:** the level has to hold for 5 minutes, so water moving about while you drive
+  doesn't set it off.
+- **Repeats:** you get one message per tank. The next comes only after the tank has been
+  filled or emptied at least 5% past the level you set, also after a restart.
+
+Nothing is sent while the panel is offline.
+
 ## Showing every mapped entity
 
 By default an entity is created only once the hardware behind it reports, as

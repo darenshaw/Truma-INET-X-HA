@@ -15,6 +15,7 @@ tests pass a recorder.
 from __future__ import annotations
 
 import asyncio
+import time
 
 from .bus import Bus, MeasureMiss
 from .const import LOGGER
@@ -63,10 +64,14 @@ _MEASURE_GAP = 0.15  # seconds
 # keep. A healthy request pays nothing.
 _MEASURE_SETTLE = 3  # seconds
 # How many consecutive unanswered requests before a publisher stops being
-# asked. A device that has gone away is asked three times a minute apart and
-# then left alone; one that is merely slow gets three chances, and one that is
-# still publishing anything at all is asked again regardless (see below).
-_MEASURE_MISSES_BEFORE_GIVING_UP = 3
+# asked every round. A device that is still publishing anything at all is asked
+# again regardless (see below).
+_MEASURE_MISSES_BEFORE_SLOWING = 3
+# ...and how often it is asked after that. It used to be left alone until it
+# spoke, and a tank sensor speaks only when asked, so one bad spell froze its
+# level until Home Assistant restarted. A try costs one unanswered probe and
+# the settle after it, a few seconds of the link every ten minutes.
+_MEASURE_RETRY_AFTER = 600  # seconds
 
 
 class StartupFailed(Exception):
@@ -320,7 +325,10 @@ async def request_measurements(client, bus: Bus, name: str) -> None:
                     # silence was the request's, not the device's.
                     bus.measure_misses.pop((dest, topic), None)
                     missed = None
-                elif missed.count >= _MEASURE_MISSES_BEFORE_GIVING_UP:
+                elif (
+                    missed.count >= _MEASURE_MISSES_BEFORE_SLOWING
+                    and time.monotonic() - missed.asked_at < _MEASURE_RETRY_AFTER
+                ):
                     continue
             LOGGER.debug(
                 "Truma %s: asking 0x%04X for a fresh %s measurement",
@@ -352,11 +360,20 @@ async def request_measurements(client, bus: Bus, name: str) -> None:
             )
             if answered:
                 bus.measure_misses.pop((dest, topic), None)
+                if missed and missed.count >= _MEASURE_MISSES_BEFORE_SLOWING:
+                    LOGGER.info(
+                        "Truma %s: 0x%04X answers %s measurement requests again",
+                        name,
+                        dest,
+                        topic,
+                    )
                 await asyncio.sleep(_MEASURE_GAP)
                 continue
             count = (missed.count if missed else 0) + 1
-            bus.measure_misses[(dest, topic)] = MeasureMiss(count, device.last_seen)
-            if count == _MEASURE_MISSES_BEFORE_GIVING_UP:
+            bus.measure_misses[(dest, topic)] = MeasureMiss(
+                count, device.last_seen, time.monotonic()
+            )
+            if count == _MEASURE_MISSES_BEFORE_SLOWING:
                 # Said once, and out loud: a tank level that has stopped being
                 # refreshed still shows its last measurement, so the entity
                 # looks fine and the reading is simply old. That is issue #4
@@ -364,13 +381,14 @@ async def request_measurements(client, bus: Bus, name: str) -> None:
                 # would say so.
                 LOGGER.warning(
                     "Truma %s: 0x%04X has not answered %d %s measurement "
-                    "requests and has published nothing meanwhile; it will "
-                    "not be asked again until it does. Its last reading "
-                    "stands and will not refresh",
+                    "requests and has published nothing meanwhile; its last "
+                    "reading stands. It will be asked every %d minutes until "
+                    "it answers",
                     name,
                     dest,
                     count,
                     topic,
+                    _MEASURE_RETRY_AFTER // 60,
                 )
             else:
                 LOGGER.debug(

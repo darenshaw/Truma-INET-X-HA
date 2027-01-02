@@ -388,6 +388,13 @@ has no entity of its own gets a hidden **raw sensor** on the device that sent
 it. Enable them to see what your panel is saying: see
 [raw values](docs/entities.md#raw-values-for-hardware-this-does-not-know).
 
+From 3.10.0b1 your phone can tell you when fresh water runs low or grey water is getting
+full: see [tank level alerts](docs/entities.md#tank-level-alerts).
+
+Entity names, setup screens, repairs and phone alerts are in English, German and, from
+3.10.0b1, French and Dutch. They follow your Home Assistant language. The dashboard cards
+are in English.
+
 Full table: [entities](docs/entities.md). Why the devices are shaped this way,
 and what has been measured on which vehicle: [the bus model](docs/bus.md).
 

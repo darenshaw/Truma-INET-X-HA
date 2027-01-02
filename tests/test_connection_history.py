@@ -13,7 +13,9 @@ debug lines nobody had switched on. What it pins:
 4. the link sensors read those figures, stay available while the link is
    down, and sit in the diagnostic section,
 5. the diagnostics download carries the record, the slot use and the version,
-   with every address in them redacted and the counts kept.
+   with every address in them redacted and the counts kept,
+6. the record carries on over a restart, which is marked in it, and a damaged
+   one on disk costs nothing.
 
 Run: ``python3 tests/test_connection_history.py``
 """
@@ -127,6 +129,69 @@ def test_bounded_and_never_raises() -> None:
     assert broken.events == []
     h.record(HISTORY.DISCONNECTED, reason=_Bad())  # nor does a bad value
     json.dumps(h.as_dict())
+
+
+def test_the_record_survives_a_restart() -> None:
+    before = _history()
+    before.record(HISTORY.CONNECTED, via=PROXY_NAME)
+    before.record(HISTORY.DISCONNECTED, reason="no data for 90s")
+    before.record(HISTORY.CONNECTED, via=PROXY_NAME)
+    saved = json.loads(json.dumps(before.saved()))
+
+    after = _history()
+    after.restore(saved)
+    after.record(HISTORY.CONNECTED, via=PROXY_NAME)
+    assert [e["event"] for e in after.events] == [
+        "connected", "disconnected", "connected", "record_resumed", "connected"
+    ], "a connect on each side of a restart is two connects"
+    assert after.last_disconnect_reason == "no data for 90s"
+    assert after.last_disconnect_at == before.last_disconnect_at
+    assert after.since == before.since
+    # Restarts in a row are one line, and the cap still holds.
+    again = _history(length=4)
+    again.restore(after.saved())
+    third = _history(length=4)
+    third.restore(again.saved())
+    assert third.events[-1]["event"] == "record_resumed"
+    assert third.events[-1]["times"] == 2 and len(third.events) <= 4, third.events
+
+
+def test_a_damaged_record_costs_nothing() -> None:
+    for data in (None, [], {}, {"events": 1}, {"events": []}, {"events": ["x", {}]},
+                 {"events": [{"at": "x", "event": "connected"}], "since": "yesterday"}):
+        h = _history()
+        h.restore(data)
+        assert h.events == [], data
+        h.record(HISTORY.CONNECTED)
+        assert len(h.events) == 1
+
+
+def test_the_keeper_never_writes_over_what_it_has_not_read() -> None:
+    disk: dict = {}
+
+    class _Store:
+        def __init__(self, *_a) -> None:
+            pass
+
+        async def async_load(self):
+            return disk.get("record")
+
+        async def async_save(self, data) -> None:
+            disk["record"] = json.loads(json.dumps(data))
+
+    stubs.mod("homeassistant.helpers.storage", Store=_Store)
+    first = _history()
+    keeper = HISTORY.HistoryKeeper(None, "e", first)
+    first.record(HISTORY.DISCONNECTED, reason="x")
+    asyncio.run(keeper.async_flush())
+    assert disk == {}, "stopped before the saved record was read"
+    asyncio.run(keeper.async_load())
+    asyncio.run(keeper.async_flush())
+
+    second = _history()
+    asyncio.run(HISTORY.HistoryKeeper(None, "e", second).async_load())
+    assert second.last_disconnect_reason == "x"
+    keeper.schedule_save()  # this store has no delayed save: logged, not raised
 
 
 def test_slot_snapshot_for_a_record() -> None:
