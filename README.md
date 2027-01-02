@@ -5,6 +5,18 @@
 > Want to take part? Go to
 > [Beta versions](https://github.com/darenshaw/truma-inet-x-ha#beta-versions).
 
+> [!WARNING]
+> **Van light switches are still in beta testing.** Internal lights and
+> External lights only appear if your panel reports them, and switching them
+> has not been tried on a van yet. If you have them, please
+> [tell us whether they work](https://github.com/darenshaw/truma-inet-x-ha/issues).
+>
+> **Check what else is on your light circuit first.** Turning the lights off
+> may also cut the power to anything wired into it, such as an ESP32. If that
+> ESP32 is your Bluetooth proxy, Home Assistant loses the panel and can't turn
+> the lights back on. You'd have to use the panel or the van's own switch.
+> Power your proxy from a supply that stays on.
+
 > **This is a modified copy of [rpodgorny/hass-truma-inetx](https://github.com/rpodgorny/hass-truma-inetx)**
 > (GPL-3.0), based on its 0.9.0b25. It works with **Truma Combi boilers**
 > (Combi 4 / 6, E, D and D E, see [supported hardware](#supported-hardware)) and
