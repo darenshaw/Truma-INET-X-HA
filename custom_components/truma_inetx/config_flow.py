@@ -58,6 +58,16 @@ from .offline_alert import (
 from .pairing import ensure_bonded
 from .requirements import INSTALL_STEPS, async_install_check
 from .slots import all_full, async_slot_uses
+from .tank_alert import (
+    CONF_FRESH_BELOW,
+    CONF_GREY_ABOVE,
+    CONF_TANK_PHONES,
+    DEFAULT_FRESH_BELOW,
+    DEFAULT_GREY_ABOVE,
+    FRESH,
+    GREY,
+    tanks_on,
+)
 
 # How long the pairing step busy-loops Pair() while the panel is in add-device
 # mode before reporting failure.
@@ -93,10 +103,13 @@ class TrumaOptionsFlow(OptionsFlow):
             vol.Required(CONF_DETECTED_ONLY, default=detected_only): bool,
         }
         chosen = list(self.config_entry.options.get(CONF_ALERT_PHONES) or ())
+        for_tanks = list(self.config_entry.options.get(CONF_TANK_PHONES) or ())
         phones = async_phones(self.hass)
         # A chosen phone that is gone just now stays listed, or saving would
         # refuse it as a value the form does not offer.
-        phones |= {phone: phone for phone in chosen if phone not in phones}
+        phones |= {
+            phone: phone for phone in (*chosen, *for_tanks) if phone not in phones
+        }
         if phones:
             from homeassistant.helpers import config_validation as cv
 
@@ -107,6 +120,29 @@ class TrumaOptionsFlow(OptionsFlow):
             fields[vol.Required(CONF_ALERT_AFTER, default=after)] = vol.All(
                 vol.Coerce(int), vol.Range(min=2, max=1440)
             )
+            # Asked only about tanks this vehicle has reported. An entry that is
+            # not set up has no coordinator to ask.
+            bus = getattr(
+                getattr(self.config_entry, "runtime_data", None), "data", None
+            )
+            # The ranges leave room past the level for the alert to re-arm.
+            levels = [
+                (conf, default, limits)
+                for topic, conf, default, limits in (
+                    (FRESH, CONF_FRESH_BELOW, DEFAULT_FRESH_BELOW, (0, 95)),
+                    (GREY, CONF_GREY_ABOVE, DEFAULT_GREY_ABOVE, (5, 100)),
+                )
+                if tanks_on(bus, topic)
+            ]
+            if levels:
+                fields[vol.Optional(CONF_TANK_PHONES, default=for_tanks)] = (
+                    cv.multi_select(phones)
+                )
+            for conf, default, (low, high) in levels:
+                level = self.config_entry.options.get(conf, default)
+                fields[vol.Required(conf, default=level)] = vol.All(
+                    vol.Coerce(int), vol.Range(min=low, max=high)
+                )
         return self.async_show_form(step_id="init", data_schema=vol.Schema(fields))
 
 

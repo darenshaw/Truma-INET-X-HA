@@ -284,13 +284,14 @@ disconnect**, **Last disconnect reason**, **Failed connects in a row**,
 **Connected via** and **Signal strength** (off by default). They stay readable
 while the link is down, and their history shows patterns such as a drop at the
 same time every night. The diagnostics download has the
-[last 30 connection events](diagnostics.md#the-connection-record).
+[last 50 connection events](diagnostics.md#the-connection-record).
 
 **An alert on your phone.** From 3.9.0b1, **Configure** on the integration lists the phones
 that have the Home Assistant app. Tick the ones to tell when the panel has been offline for
 the time you set (2 minutes or more, 10 to begin with). They get one message, and another
 when it is back. Shorter drops send nothing. Home Assistant needs an internet connection
-to reach a phone, and a panel you switch off yourself counts as offline too.
+to reach a phone, and a panel you switch off yourself counts as offline too. For water tank
+alerts, see [Entities](entities.md#tank-level-alerts).
 
 If the integration hears the panel advertising but cannot connect to it
 repeatedly, it raises an issue under Settings → **Repairs** saying so, rather

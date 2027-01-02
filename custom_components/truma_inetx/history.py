@@ -7,6 +7,9 @@ nobody had switched on. This keeps the last few connects, drops and failed
 attempts in memory, so a diagnostics download taken afterwards has them, and
 the diagnostic sensors can show the latest of them.
 
+From 3.10 it is also kept on disk, because the restart people try first when a
+link is lost used to take the explanation with it.
+
 Nothing here touches the connection. Every entry point is safe to call with
 anything: a recording that went wrong costs the record, never the session.
 """
@@ -19,9 +22,15 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
+from .const import DOMAIN, LOGGER
+
 # Enough for a night of retries at the longest backoff, small enough that a
 # diagnostics download stays readable.
-HISTORY_LENGTH = 30
+HISTORY_LENGTH = 50
+
+STORAGE_VERSION = 1
+# Short, because a van's power can go without warning.
+_SAVE_DELAY = 15  # seconds
 
 # How many of the panel's own recent addresses to remember; it changes them.
 _ADDRESSES_KEPT = 20
@@ -36,6 +45,9 @@ PROXY_OFFLINE = "proxy_offline"
 # The session failed while the Bluetooth link stayed up, and was started again
 # on that link (coordinator._restart_in_link). Not a drop.
 SESSION_RESTARTED = "session_restarted"
+# Home Assistant or the integration started, and the record carried on from
+# what was saved. Without it a connect before and one after would read as one.
+RECORD_RESUMED = "record_resumed"
 
 # Reasons are free text from the session; a state longer than this is refused
 # by Home Assistant, and a reason this long is a traceback, not a reason.
@@ -53,6 +65,14 @@ def _short(text: Any) -> str | None:
     if len(text) > _MAX_TEXT:
         text = text[: _MAX_TEXT - 1] + "…"
     return text or None
+
+
+def _when(text: Any) -> datetime | None:
+    """A saved time, or None. Without a zone it would break the sensor."""
+    if not text:
+        return None
+    at = datetime.fromisoformat(text)
+    return at if at.tzinfo else at.replace(tzinfo=UTC)
 
 
 def _plain(value: Any) -> Any:
@@ -82,7 +102,7 @@ class ConnectionHistory:
         self.failed_in_a_row: int = 0
         self.connected_via: str | None = None
         self.rssi: int | None = None
-        # A restart of Home Assistant empties the record, so say when it began.
+        # When the record began, which a restart does not change.
         try:
             self.since: datetime | None = clock()
         except Exception:  # noqa: BLE001 - see record()
@@ -144,6 +164,51 @@ class ConnectionHistory:
         except Exception:  # noqa: BLE001 - a record must never cost a session
             return
 
+    def saved(self) -> dict[str, Any]:
+        """What is kept over a restart."""
+        return {
+            "since": self.since.isoformat() if self.since else None,
+            "last_disconnect_at": (
+                self.last_disconnect_at.isoformat() if self.last_disconnect_at else None
+            ),
+            "last_disconnect_reason": self.last_disconnect_reason,
+            "events": self.events,
+        }
+
+    def restore(self, data: Any) -> None:
+        """Carry on from a saved record. Never raises.
+
+        Only what happened comes back. The count of failed connects, the signal
+        and the adapter describe the link now, and start afresh with it.
+        """
+        try:
+            events = [
+                dict(event)
+                for event in data["events"]
+                if isinstance(event, dict) and "at" in event and "event" in event
+            ]
+            since = _when(data.get("since"))
+            dropped_at = _when(data.get("last_disconnect_at"))
+            reason = _short(data.get("last_disconnect_reason"))
+        except Exception:  # noqa: BLE001 - a damaged record is no record
+            return
+        if not events:
+            return
+        self._events.extend(events)
+        self.since = since or self.since
+        self.last_disconnect_at = dropped_at
+        self.last_disconnect_reason = reason
+        self._add_resumed()
+
+    def _add_resumed(self) -> None:
+        last = self._events[-1]
+        times = 1
+        if last["event"] == RECORD_RESUMED:
+            # Restarts with nothing between them are one line.
+            times += int(last.get("times", 1))
+            self._events.pop()
+        self.record(RECORD_RESUMED, times=times if times > 1 else None)
+
     @property
     def panel_addresses(self) -> tuple[str, ...]:
         return tuple(self._panel_addresses)
@@ -191,3 +256,48 @@ def slots_for_record(
     except Exception:  # noqa: BLE001
         return None
     return out or None
+
+
+def _store(hass: Any, entry_id: str) -> Any:
+    from homeassistant.helpers.storage import Store
+
+    return Store(hass, STORAGE_VERSION, f"{DOMAIN}.connection_history.{entry_id}")
+
+
+async def async_remove(hass: Any, entry_id: str) -> None:
+    """Drop the record with its panel."""
+    await _store(hass, entry_id).async_remove()
+
+
+class HistoryKeeper:
+    """Keeps one panel's record on disk. Nothing here raises."""
+
+    def __init__(self, hass: Any, entry_id: str, history: ConnectionHistory) -> None:
+        self._store = _store(hass, entry_id)
+        self._history = history
+        self._loaded = False
+
+    async def async_load(self) -> None:
+        """Take up the saved record, before the first connect is recorded."""
+        try:
+            if data := await self._store.async_load():
+                self._history.restore(data)
+        except Exception:  # noqa: BLE001 - a record must never cost a setup
+            LOGGER.debug("Truma: could not load the connection record", exc_info=True)
+        self._loaded = True
+
+    def schedule_save(self) -> None:
+        """Write the record shortly."""
+        try:
+            self._store.async_delay_save(self._history.saved, _SAVE_DELAY)
+        except Exception:  # noqa: BLE001
+            LOGGER.debug("Truma: could not save the connection record", exc_info=True)
+
+    async def async_flush(self) -> None:
+        """Write it now: a reload reads it back before a delayed save is due."""
+        if not self._loaded:
+            return  # it would write an empty record over the saved one
+        try:
+            await self._store.async_save(self._history.saved())
+        except Exception:  # noqa: BLE001
+            LOGGER.debug("Truma: could not save the connection record", exc_info=True)

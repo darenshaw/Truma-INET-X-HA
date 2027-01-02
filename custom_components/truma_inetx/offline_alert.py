@@ -36,6 +36,20 @@ _TEXTS = {
         "on_title": "Truma ist wieder da",
         "on": "Home Assistant ist wieder mit {name} verbunden.",
     },
+    "fr": {
+        "off_title": "Truma est hors ligne",
+        "off": "Home Assistant n'a pas pu joindre {name} depuis {minutes} minutes. "
+        "Les tentatives continuent automatiquement.",
+        "on_title": "Truma est de nouveau en ligne",
+        "on": "Home Assistant est de nouveau connecté à {name}.",
+    },
+    "nl": {
+        "off_title": "Truma is offline",
+        "off": "Home Assistant kan {name} al {minutes} minuten niet bereiken. "
+        "Het blijft het vanzelf proberen.",
+        "on_title": "Truma is weer online",
+        "on": "Home Assistant is weer verbonden met {name}.",
+    },
 }
 
 
@@ -47,6 +61,43 @@ def async_phones(hass: HomeAssistant) -> dict[str, str]:
         for action in sorted(actions)
         if action.startswith("mobile_app_")
     }
+
+
+def texts_for(hass: HomeAssistant, texts: dict[str, dict[str, str]]) -> dict[str, str]:
+    """The messages in Home Assistant's own language, or in English."""
+    language = str(getattr(hass.config, "language", "en")).split("-")[0]
+    return texts.get(language, texts["en"])
+
+
+def async_alert(
+    hass: HomeAssistant, phones: list[str], title: str, message: str, tag: str
+) -> None:
+    """Send one message to each phone. One that fails doesn't stop the others."""
+    data = {
+        "title": title,
+        "message": message,
+        "data": {
+            # A later message with the same tag takes the place of this one.
+            "tag": tag,
+            # Android delivers at once rather than when the phone wakes.
+            "ttl": 0,
+            "priority": "high",
+        },
+    }
+    for phone in phones:
+        if not hass.services.has_service("notify", phone):
+            LOGGER.warning(
+                "Truma: can't alert %s, Home Assistant no longer has it", phone
+            )
+            continue
+        hass.async_create_task(_async_send(hass, phone, data))
+
+
+async def _async_send(hass: HomeAssistant, phone: str, data: dict[str, Any]) -> None:
+    try:
+        await hass.services.async_call("notify", phone, data, blocking=True)
+    except Exception as exc:  # noqa: BLE001 - e.g. no internet in the van
+        LOGGER.warning("Truma: the alert to %s was not sent: %s", phone, exc)
 
 
 class OfflineAlert:
@@ -101,29 +152,12 @@ class OfflineAlert:
         self._send(phones, "off", minutes)
 
     def _send(self, phones: list[str], kind: str, minutes: int = 0) -> None:
-        language = str(getattr(self.hass.config, "language", "en")).split("-")[0]
-        texts = _TEXTS.get(language, _TEXTS["en"])
-        data = {
-            "title": texts[f"{kind}_title"],
-            "message": texts[kind].format(name=self._entry.title, minutes=minutes),
-            "data": {
-                # The same tag, so "back" takes the place of "offline".
-                "tag": f"truma_offline_{self._entry.entry_id}",
-                # Android delivers at once rather than when the phone wakes.
-                "ttl": 0,
-                "priority": "high",
-            },
-        }
-        for phone in phones:
-            if not self.hass.services.has_service("notify", phone):
-                LOGGER.warning(
-                    "Truma: can't alert %s, Home Assistant no longer has it", phone
-                )
-                continue
-            self.hass.async_create_task(self._async_send(phone, data))
-
-    async def _async_send(self, phone: str, data: dict[str, Any]) -> None:
-        try:
-            await self.hass.services.async_call("notify", phone, data, blocking=True)
-        except Exception as exc:  # noqa: BLE001 - e.g. no internet in the van
-            LOGGER.warning("Truma: the alert to %s was not sent: %s", phone, exc)
+        texts = texts_for(self.hass, _TEXTS)
+        async_alert(
+            self.hass,
+            phones,
+            texts[f"{kind}_title"],
+            texts[kind].format(name=self._entry.title, minutes=minutes),
+            # The same tag, so "back" takes the place of "offline".
+            f"truma_offline_{self._entry.entry_id}",
+        )

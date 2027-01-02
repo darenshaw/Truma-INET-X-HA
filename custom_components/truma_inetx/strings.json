@@ -401,13 +401,19 @@
           "poll_interval_seconds": "Poll interval (seconds, 0 = stay connected)",
           "detected_only": "Only create entities for detected hardware",
           "alert_phones": "Phones to alert when Truma goes offline",
-          "alert_after_minutes": "Minutes offline before the alert"
+          "alert_after_minutes": "Minutes offline before the alert",
+          "tank_alert_phones": "Phones to alert about the water tanks",
+          "fresh_water_alert_level": "Fresh water alert at this level or below (%)",
+          "grey_water_alert_level": "Grey water alert at this level or above (%)"
         },
         "data_description": {
           "poll_interval_seconds": "0 keeps the connection open, so changes show up instantly. A non-zero value connects, takes a reading and disconnects again -- slower, but it frees the adapter's connection slot between readings, which matters when other Bluetooth devices share the same adapter.",
           "detected_only": "On: entities appear only for hardware the panel reports (the default). Off: every entity this integration can map is created. Those for hardware not on your bus go on placeholder devices named by the hardware, such as \"Truma Combi\", and stay unavailable, so you can hide or disable the ones you don't want. Changing this reloads the integration.",
           "alert_phones": "Tick the phones that have the Home Assistant app. They get one message when the panel has been out of reach for the time below, and one when it is back. None ticked means no alerts.",
-          "alert_after_minutes": "Short drops mend themselves, usually within a minute, so 10 minutes is a good start."
+          "alert_after_minutes": "Short drops mend themselves, usually within a minute, so 10 minutes is a good start.",
+          "tank_alert_phones": "They get one message when a tank has been at the level below for 5 minutes. The next one comes only after the tank has been filled or emptied. None ticked means no alerts.",
+          "fresh_water_alert_level": "Many tank sensors only measure in quarters: 0, 25, 50, 75 and 100%.",
+          "grey_water_alert_level": "Many tank sensors only measure in quarters: 0, 25, 50, 75 and 100%."
         }
       }
     }

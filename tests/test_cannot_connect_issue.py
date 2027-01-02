@@ -85,6 +85,7 @@ class _Coord:
         self._end_reason = None
         self._last_kind = "rpa"
         self.refreshes = 0
+        self._history_keeper = types.SimpleNamespace(schedule_save=lambda: None)
 
     def async_update_listeners(self) -> None:
         self.refreshes += 1

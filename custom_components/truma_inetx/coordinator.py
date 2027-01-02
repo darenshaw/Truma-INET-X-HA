@@ -46,6 +46,7 @@ from .history import (
     REPAIR_ASKED,
     SESSION_RESTARTED,
     ConnectionHistory,
+    HistoryKeeper,
     slots_for_record,
 )
 from .proxies import (
@@ -390,6 +391,7 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         # not debug logging is on, for the diagnostics download and the
         # diagnostic sensors (issue #28). Recording never touches the link.
         self.history = ConnectionHistory()
+        self._history_keeper = HistoryKeeper(hass, entry.entry_id, self.history)
         # Set by __init__.py: what this Home Assistant has against what the
         # panel needs, which counts connects and drops towards each setup.
         self.requirements: RequirementsWatch | None = None
@@ -602,6 +604,7 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
             if "rssi" not in fields:
                 _source, fields["rssi"] = async_panel_signal(self.hass, self.unique_id)
             self.history.record(kind, **fields)
+            self._history_keeper.schedule_save()
         except Exception:  # noqa: BLE001
             LOGGER.debug("Truma %s: could not record %s", self.unique_id, kind, exc_info=True)
             return
@@ -681,6 +684,7 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
     async def async_start(self) -> None:
         """Load identity and launch the background BLE session."""
         await self._load_stored_state()
+        await self._history_keeper.async_load()
         # Kept so async_stop can end the session itself. Not the entry's own
         # background task: Home Assistant cancels those on every unload, and
         # over a reload the session carries on (see __init__._async_park).
@@ -744,6 +748,7 @@ class TrumaCoordinator(DataUpdateCoordinator[Bus]):
         await self._stop_session_task()
         await self._disconnect_client()
         await self._release_initial_client()
+        await self._history_keeper.async_flush()
 
     async def _stop_session_task(self) -> None:
         """End the background session, cancelling it if it will not end.

@@ -361,6 +361,8 @@ class MeasureMiss:
 
     count: int
     heard_at: float
+    # When the request was made, for the slower tries after the first few.
+    asked_at: float = 0.0
 
 
 @dataclass
