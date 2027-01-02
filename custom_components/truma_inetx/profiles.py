@@ -1249,13 +1249,16 @@ ROWS: dict[tuple[str, str], tuple[Row, ...]] = {
     # Showroom mode. The panel names its own values -- Off / On / On and
     # configured -- and in either "on" the readings are staged rather than
     # measured. Read, never written: a vehicle in demo mode reports a
-    # plausible temperature from a heater that is not running, and somebody
-    # has to be able to see that from here. Turning it *on* from Home
-    # Assistant serves nobody.
+    # plausible temperature from a heater that is not running. Turning it *on*
+    # from Home Assistant serves nobody.
+    #
+    # Off by default: a showroom setting tells an owner nothing useful.
+    # Diagnostics carry the raw value either way.
     ("System", "DemoMode"): (
         Row(
             platform=Platform.BINARY_SENSOR,
             translation_key="demo_mode",
+            enabled_default=False,
             entity_category=EntityCategory.DIAGNOSTIC,
         ),
     ),

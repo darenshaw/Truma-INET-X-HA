@@ -57,7 +57,7 @@ Every entity sits on the bus device that reported it, below the panel — see
 | All Home Assistant timers | `switch` | On the **Timers (HA)** device. Master on/off for the Home Assistant timers: off ends anything running and starts nothing; back on, each timer runs again from its next start. See [timers card](card.md#timers-card) |
 | Timer *name* | `switch` | On the **Timers (HA)** device, one per Home Assistant timer: arms or disarms it. Set up on the timers card or with the **Set timer** / **Delete timer** actions |
 | Panel clock | `sensor` | Diagnostic — the clock the timers fire off, as the panel keeps it. The integration sets it at every connect, so a timer an hour out has something to look at |
-| Demo mode | `binary_sensor` | Diagnostic — whether the panel is staging its readings instead of measuring them. Read here, never written |
+| Demo mode | `binary_sensor` | Diagnostic, disabled by default — whether the panel is staging its readings instead of measuring them. Read here, never written |
 | No heat source selected | `binary_sensor` | On when heating or hot water is on and every heat source the heater has (gas, diesel, electric) is off, so nothing can heat. From 3.9.0b1; the basic card shows it as a warning |
 | Requesting energy | `binary_sensor` | Diagnostic — whether the appliance is asking for gas, diesel or electricity right now, on the appliance asking |
 | Logic supply | `sensor` | Diagnostic, disabled by default — V, the panel's 5 V rail beside its 12 V supply |
@@ -203,8 +203,8 @@ reset with no undo and a firmware flash over a link that drops when the van is
 driven. Neither is worth one tap in a dashboard.
 
 `System.DemoMode` is writable too, and is read without being offered: in demo
-mode the panel stages every reading, so seeing that it is on is worth an entity
-and switching it on is not.
+mode the panel stages every reading, so switching it on is not worth offering.
+The entity that reads it is disabled by default.
 
 `Panel.Language` is writable and the panel publishes no list of what it accepts,
 unlike every other enumerated parameter it describes. A guessed value would
