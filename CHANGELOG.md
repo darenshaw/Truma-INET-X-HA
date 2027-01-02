@@ -5,6 +5,45 @@ Truma iNet X integration), for Truma Combi and Alde boilers.
 Versions follow `manifest.json`. Up to 0.9.0b25+alde3020.7 they were
 `<upstream>+alde3020.<n>`; from 3.4.0 the build has its own version number.
 
+## 3.9.0 — 2027-01-02
+
+Everything from the 3.9.0 betas below.
+
+Panel software tested up to: **3.6.18.1** (with 3.9.0b4).
+
+**Van light switches are still in beta testing**, and so is using an ESP32 Bluetooth
+proxy. **If an ESP32 is powered from your light circuit, turning the lights off may turn
+it off too.** If it's your Bluetooth proxy, you won't be able to turn the lights back on
+from Home Assistant.
+
+### Added
+- Phone alert when Truma goes offline, and when it's back. Off until you pick a phone
+  under **Configure**.
+- Warning when heating or hot water is on but no heat source is.
+- **Off** in the heat source list on an Alde.
+- A check of your Home Assistant, ESPHome and Bluetooth setup, with a repair if something
+  needs attention.
+- Where your van reports them: internal and external light switches (beta), solar charging
+  current, leisure battery type and grey water heating status.
+- A panel timeline and setup record in the diagnostics download.
+
+### Changed
+- Changing a setting no longer drops the Truma connection.
+- Home Assistant 2025.3 is now the oldest supported version.
+
+### Fixed
+- Leisure battery current read ten times too high. Older readings in your history aren't
+  corrected, so graphs will show a step. If you use this reading in a helper or
+  automation, check it after updating.
+- No more request to pair again when the Bluetooth proxy is offline.
+- The panel's device page now shows its current software version.
+- Demo mode, a showroom setting, is now hidden by default. If you already have the sensor it
+  stays, and you can turn it off in its settings.
+
+### Known issue
+- If the integration reloads while Truma is offline, the phone alert may be sent twice, or
+  the "back" message may be missed.
+
 ## 3.9.0b6 — 2026-12-31 (beta)
 
 Panel software tested up to: **3.6.18.1** (with 3.9.0b4).

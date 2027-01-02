@@ -225,6 +225,10 @@ other one further from the panel.
 ESPHome with `esp-idf` and `active: true`, before the `on_boot:` part was added: a user paired a panel with a Combi D 6 E fresh
 through it and everything works. Other ESP32 boards should work the same way.
 
+**Power the proxy from a supply that stays on, not from a light circuit.** If switching
+the lights off also switches the proxy off, Home Assistant loses the panel and can't turn
+the lights back on.
+
 **Listen-only proxies don't work.** The panel needs a proxy that can make connections.
 Shelly and SMLIGHT devices, and ESPHome on BK72xx or LN882x boards, only listen for
 adverts. An ESP32-S2 has no Bluetooth at all.

@@ -183,11 +183,10 @@ def test_none_of_it_clutters_the_device_page() -> None:
     for key, entity in made.items():
         assert entity._attr_entity_category == "diagnostic", key
 
-    # On by default: a fault the appliance is raising, a vehicle whose
-    # readings are staged rather than measured, and the clock the timers fire
-    # off are all things somebody has to be able to see without being told to
-    # go and enable an entity first.
-    on_by_default = {"panel_clock", "demo_mode", "needs_energy"}
+    # On by default: a fault the appliance is raising and the clock the timers
+    # fire off are things somebody has to be able to see without being told to
+    # go and enable an entity first. Demo mode, a showroom setting, is not.
+    on_by_default = {"panel_clock", "needs_energy"}
     for key, entity in made.items():
         want = key in on_by_default
         assert entity._attr_entity_registry_enabled_default is want, key
