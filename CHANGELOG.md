@@ -37,6 +37,8 @@ from Home Assistant.
   automation, check it after updating.
 - No more request to pair again when the Bluetooth proxy is offline.
 - The panel's device page now shows its current software version.
+- Demo mode, a showroom setting, is now hidden by default. If you already have the sensor it
+  stays, and you can turn it off in its settings.
 
 ### Known issue
 - If the integration reloads while Truma is offline, the phone alert may be sent twice, or
